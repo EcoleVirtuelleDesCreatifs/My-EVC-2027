@@ -14,7 +14,7 @@
         @php($others = $conv->participants->where('id', '!=', $u->id))
         @php($unread = $conv->isUnreadFor($u))
         <button type="button" class="msg-item {{ $c?->id === $conv->id ? 'on' : '' }} {{ $unread ? 'unread' : '' }}" wire:click="ouvrir({{ $conv->id }})">
-          <span class="ini">{{ $others->first()?->initials() ?? '?' }}</span>
+          <x-avatar :src="($others->first()?->avatarUrl() ?? $others->first()?->student?->photoUrl())" :name="$others->first()?->name ?? 'Conversation'" />
           <span class="mi-main"><span class="mi-top"><b>{{ $others->pluck('name')->implode(', ') ?: 'Moi' }}</b><small>{{ $conv->last_message_at?->diffForHumans(short: true) }}</small></span>
             <span class="mi-sub">{{ $conv->subject }}</span>
             <span class="mi-prev">{{ $conv->lastMessage?->user_id === $u->id ? 'Vous : ' : '' }}{{ \Illuminate\Support\Str::limit($conv->lastMessage?->body, 70) }}</span></span>
@@ -74,7 +74,7 @@
           <input class="form-control mb-2" placeholder="Rechercher un nom ou un rôle…" wire:model.live.debounce.250ms="filtreDest">
           <div class="border rounded-3 p-2" style="max-height:220px;overflow:auto">
             @forelse ($recipients as $r)
-              <label class="d-flex align-items-center gap-2 p-1 small"><input type="checkbox" class="form-check-input mt-0" value="{{ $r->id }}" wire:model="destinataires"><span class="ini" style="width:26px;height:26px;font-size:11px">{{ $r->initials() }}</span><b>{{ $r->name }}</b><span class="muted">{{ $r->roleLabel() }}</span></label>
+              <label class="d-flex align-items-center gap-2 p-1 small"><input type="checkbox" class="form-check-input mt-0" value="{{ $r->id }}" wire:model="destinataires"><x-avatar :src="($r->avatarUrl() ?? $r->student?->photoUrl())" :name="$r->name" :size="26" style="font-size:11px" /><b>{{ $r->name }}</b><span class="muted">{{ $r->roleLabel() }}</span></label>
             @empty
               <p class="small muted mb-0 p-2">Aucun destinataire trouvé.</p>
             @endforelse

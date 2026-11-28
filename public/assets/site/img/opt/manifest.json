@@ -225,10 +225,1830 @@
         }
     },
     "/assets/site/img/fondateur.jpg": {
-        "width": 495,
-        "height": 719,
+        "width": 682,
+        "height": 1024,
         "variants": {
-            "495": "/assets/site/img/opt/fondateur-495.webp?v=1795376304"
+            "480": "/assets/site/img/opt/fondateur-480.webp?v=1795763548",
+            "682": "/assets/site/img/opt/fondateur-682.webp?v=1795763548"
+        }
+    },
+    "/assets/site/img/galerie/apprendre/001.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--apprendre--001-480.webp?v=1795836559",
+            "960": "/assets/site/img/opt/galerie--apprendre--001-960.webp?v=1795836559",
+            "1440": "/assets/site/img/opt/galerie--apprendre--001-1440.webp?v=1795836559"
+        }
+    },
+    "/assets/site/img/galerie/apprendre/002.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--apprendre--002-480.webp?v=1795836558",
+            "960": "/assets/site/img/opt/galerie--apprendre--002-960.webp?v=1795836558",
+            "1440": "/assets/site/img/opt/galerie--apprendre--002-1440.webp?v=1795836558"
+        }
+    },
+    "/assets/site/img/galerie/apprendre/003.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--apprendre--003-480.webp?v=1795836558",
+            "960": "/assets/site/img/opt/galerie--apprendre--003-960.webp?v=1795836558",
+            "1440": "/assets/site/img/opt/galerie--apprendre--003-1440.webp?v=1795836558"
+        }
+    },
+    "/assets/site/img/galerie/apprendre/004.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--apprendre--004-480.webp?v=1795836559",
+            "960": "/assets/site/img/opt/galerie--apprendre--004-960.webp?v=1795836559",
+            "1440": "/assets/site/img/opt/galerie--apprendre--004-1440.webp?v=1795836559"
+        }
+    },
+    "/assets/site/img/galerie/apprendre/005.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--apprendre--005-480.webp?v=1795836560",
+            "960": "/assets/site/img/opt/galerie--apprendre--005-960.webp?v=1795836560",
+            "1440": "/assets/site/img/opt/galerie--apprendre--005-1440.webp?v=1795836561"
+        }
+    },
+    "/assets/site/img/galerie/apprendre/006.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--apprendre--006-480.webp?v=1795836561",
+            "960": "/assets/site/img/opt/galerie--apprendre--006-960.webp?v=1795836561",
+            "1440": "/assets/site/img/opt/galerie--apprendre--006-1440.webp?v=1795836561"
+        }
+    },
+    "/assets/site/img/galerie/apprendre/007.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--apprendre--007-480.webp?v=1795836561",
+            "960": "/assets/site/img/opt/galerie--apprendre--007-960.webp?v=1795836561",
+            "1440": "/assets/site/img/opt/galerie--apprendre--007-1440.webp?v=1795836561"
+        }
+    },
+    "/assets/site/img/galerie/apprendre/008.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--apprendre--008-480.webp?v=1795836562",
+            "960": "/assets/site/img/opt/galerie--apprendre--008-960.webp?v=1795836562",
+            "1440": "/assets/site/img/opt/galerie--apprendre--008-1440.webp?v=1795836562"
+        }
+    },
+    "/assets/site/img/galerie/apprendre/009.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--apprendre--009-480.webp?v=1795836562",
+            "960": "/assets/site/img/opt/galerie--apprendre--009-960.webp?v=1795836562",
+            "1440": "/assets/site/img/opt/galerie--apprendre--009-1440.webp?v=1795836562"
+        }
+    },
+    "/assets/site/img/galerie/apprendre/010.jpg": {
+        "width": 4064,
+        "height": 3039,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--apprendre--010-480.webp?v=1795836559",
+            "960": "/assets/site/img/opt/galerie--apprendre--010-960.webp?v=1795836560",
+            "1440": "/assets/site/img/opt/galerie--apprendre--010-1440.webp?v=1795836560"
+        }
+    },
+    "/assets/site/img/galerie/apprendre/011.jpg": {
+        "width": 4064,
+        "height": 3022,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--apprendre--011-480.webp?v=1795836560",
+            "960": "/assets/site/img/opt/galerie--apprendre--011-960.webp?v=1795836560",
+            "1440": "/assets/site/img/opt/galerie--apprendre--011-1440.webp?v=1795836560"
+        }
+    },
+    "/assets/site/img/galerie/certifies/001.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--certifies--001-480.webp?v=1795836539",
+            "960": "/assets/site/img/opt/galerie--certifies--001-960.webp?v=1795836539",
+            "1440": "/assets/site/img/opt/galerie--certifies--001-1440.webp?v=1795836539"
+        }
+    },
+    "/assets/site/img/galerie/certifies/002.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--certifies--002-480.webp?v=1795836537",
+            "960": "/assets/site/img/opt/galerie--certifies--002-960.webp?v=1795836538",
+            "1440": "/assets/site/img/opt/galerie--certifies--002-1440.webp?v=1795836538"
+        }
+    },
+    "/assets/site/img/galerie/certifies/003.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--certifies--003-480.webp?v=1795836538",
+            "960": "/assets/site/img/opt/galerie--certifies--003-960.webp?v=1795836538",
+            "1440": "/assets/site/img/opt/galerie--certifies--003-1440.webp?v=1795836539"
+        }
+    },
+    "/assets/site/img/galerie/certifies/004.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--certifies--004-480.webp?v=1795836541",
+            "960": "/assets/site/img/opt/galerie--certifies--004-960.webp?v=1795836541",
+            "1440": "/assets/site/img/opt/galerie--certifies--004-1440.webp?v=1795836542"
+        }
+    },
+    "/assets/site/img/galerie/certifies/005.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--certifies--005-480.webp?v=1795836543",
+            "960": "/assets/site/img/opt/galerie--certifies--005-960.webp?v=1795836543",
+            "1440": "/assets/site/img/opt/galerie--certifies--005-1440.webp?v=1795836544"
+        }
+    },
+    "/assets/site/img/galerie/certifies/006.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--certifies--006-480.webp?v=1795836545",
+            "960": "/assets/site/img/opt/galerie--certifies--006-960.webp?v=1795836546",
+            "1440": "/assets/site/img/opt/galerie--certifies--006-1440.webp?v=1795836546"
+        }
+    },
+    "/assets/site/img/galerie/certifies/007.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--certifies--007-480.webp?v=1795836545",
+            "960": "/assets/site/img/opt/galerie--certifies--007-960.webp?v=1795836545",
+            "1440": "/assets/site/img/opt/galerie--certifies--007-1440.webp?v=1795836545"
+        }
+    },
+    "/assets/site/img/galerie/certifies/008.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--certifies--008-480.webp?v=1795836547",
+            "960": "/assets/site/img/opt/galerie--certifies--008-960.webp?v=1795836547",
+            "1440": "/assets/site/img/opt/galerie--certifies--008-1440.webp?v=1795836547"
+        }
+    },
+    "/assets/site/img/galerie/certifies/009.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--certifies--009-480.webp?v=1795836548",
+            "960": "/assets/site/img/opt/galerie--certifies--009-960.webp?v=1795836548",
+            "1440": "/assets/site/img/opt/galerie--certifies--009-1440.webp?v=1795836548"
+        }
+    },
+    "/assets/site/img/galerie/certifies/010.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--certifies--010-480.webp?v=1795836542",
+            "960": "/assets/site/img/opt/galerie--certifies--010-960.webp?v=1795836542",
+            "1440": "/assets/site/img/opt/galerie--certifies--010-1440.webp?v=1795836542"
+        }
+    },
+    "/assets/site/img/galerie/certifies/011.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--certifies--011-480.webp?v=1795836542",
+            "960": "/assets/site/img/opt/galerie--certifies--011-960.webp?v=1795836543",
+            "1440": "/assets/site/img/opt/galerie--certifies--011-1440.webp?v=1795836543"
+        }
+    },
+    "/assets/site/img/galerie/certifies/012.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--certifies--012-480.webp?v=1795836546",
+            "960": "/assets/site/img/opt/galerie--certifies--012-960.webp?v=1795836546",
+            "1440": "/assets/site/img/opt/galerie--certifies--012-1440.webp?v=1795836547"
+        }
+    },
+    "/assets/site/img/galerie/certifies/013.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--certifies--013-480.webp?v=1795836544",
+            "960": "/assets/site/img/opt/galerie--certifies--013-960.webp?v=1795836544",
+            "1440": "/assets/site/img/opt/galerie--certifies--013-1440.webp?v=1795836545"
+        }
+    },
+    "/assets/site/img/galerie/certifies/014.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--certifies--014-480.webp?v=1795836540",
+            "960": "/assets/site/img/opt/galerie--certifies--014-960.webp?v=1795836540",
+            "1440": "/assets/site/img/opt/galerie--certifies--014-1440.webp?v=1795836541"
+        }
+    },
+    "/assets/site/img/galerie/certifies/015.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--certifies--015-480.webp?v=1795836539",
+            "960": "/assets/site/img/opt/galerie--certifies--015-960.webp?v=1795836540",
+            "1440": "/assets/site/img/opt/galerie--certifies--015-1440.webp?v=1795836540"
+        }
+    },
+    "/assets/site/img/galerie/covers-about/001.jpg": {
+        "width": 2048,
+        "height": 2048,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--covers-about--001-480.webp?v=1795836548",
+            "960": "/assets/site/img/opt/galerie--covers-about--001-960.webp?v=1795836548",
+            "1440": "/assets/site/img/opt/galerie--covers-about--001-1440.webp?v=1795836548"
+        }
+    },
+    "/assets/site/img/galerie/covers-ceremonie/001.jpg": {
+        "width": 2048,
+        "height": 2048,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--covers-ceremonie--001-480.webp?v=1795836556",
+            "960": "/assets/site/img/opt/galerie--covers-ceremonie--001-960.webp?v=1795836556",
+            "1440": "/assets/site/img/opt/galerie--covers-ceremonie--001-1440.webp?v=1795836556"
+        }
+    },
+    "/assets/site/img/galerie/covers-ceremonie/002.jpg": {
+        "width": 1640,
+        "height": 624,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--covers-ceremonie--002-480.webp?v=1795836556",
+            "960": "/assets/site/img/opt/galerie--covers-ceremonie--002-960.webp?v=1795836556",
+            "1440": "/assets/site/img/opt/galerie--covers-ceremonie--002-1440.webp?v=1795836556"
+        }
+    },
+    "/assets/site/img/galerie/covers-ceremonie/003.jpg": {
+        "width": 1584,
+        "height": 396,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--covers-ceremonie--003-480.webp?v=1795836556",
+            "960": "/assets/site/img/opt/galerie--covers-ceremonie--003-960.webp?v=1795836556",
+            "1440": "/assets/site/img/opt/galerie--covers-ceremonie--003-1440.webp?v=1795836556"
+        }
+    },
+    "/assets/site/img/galerie/direction/001.jpg": {
+        "width": 1480,
+        "height": 1480,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--direction--001-480.webp?v=1795836557",
+            "960": "/assets/site/img/opt/galerie--direction--001-960.webp?v=1795836557",
+            "1440": "/assets/site/img/opt/galerie--direction--001-1440.webp?v=1795836557"
+        }
+    },
+    "/assets/site/img/galerie/direction/002.jpg": {
+        "width": 3508,
+        "height": 2480,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--direction--002-480.webp?v=1795836556",
+            "960": "/assets/site/img/opt/galerie--direction--002-960.webp?v=1795836557",
+            "1440": "/assets/site/img/opt/galerie--direction--002-1440.webp?v=1795836557"
+        }
+    },
+    "/assets/site/img/galerie/direction/003.jpg": {
+        "width": 1480,
+        "height": 1480,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--direction--003-480.webp?v=1795836557",
+            "960": "/assets/site/img/opt/galerie--direction--003-960.webp?v=1795836557",
+            "1440": "/assets/site/img/opt/galerie--direction--003-1440.webp?v=1795836557"
+        }
+    },
+    "/assets/site/img/galerie/direction/004.jpg": {
+        "width": 1640,
+        "height": 624,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--direction--004-480.webp?v=1795836557",
+            "960": "/assets/site/img/opt/galerie--direction--004-960.webp?v=1795836557",
+            "1440": "/assets/site/img/opt/galerie--direction--004-1440.webp?v=1795836558"
+        }
+    },
+    "/assets/site/img/galerie/direction/005.jpg": {
+        "width": 1584,
+        "height": 396,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--direction--005-480.webp?v=1795836558",
+            "960": "/assets/site/img/opt/galerie--direction--005-960.webp?v=1795836558",
+            "1440": "/assets/site/img/opt/galerie--direction--005-1440.webp?v=1795836558"
+        }
+    },
+    "/assets/site/img/galerie/formations/community-management.png": {
+        "width": 1127,
+        "height": 1395,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--formations--community-management-480.webp?v=1795836472",
+            "960": "/assets/site/img/opt/galerie--formations--community-management-960.webp?v=1795836472",
+            "1127": "/assets/site/img/opt/galerie--formations--community-management-1127.webp?v=1795836472"
+        }
+    },
+    "/assets/site/img/galerie/formations/gestion-informatique.png": {
+        "width": 1447,
+        "height": 1087,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--formations--gestion-informatique-480.webp?v=1795836472",
+            "960": "/assets/site/img/opt/galerie--formations--gestion-informatique-960.webp?v=1795836472",
+            "1440": "/assets/site/img/opt/galerie--formations--gestion-informatique-1440.webp?v=1795836472"
+        }
+    },
+    "/assets/site/img/galerie/formations/infographie.png": {
+        "width": 1121,
+        "height": 1403,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--formations--infographie-480.webp?v=1795836472",
+            "960": "/assets/site/img/opt/galerie--formations--infographie-960.webp?v=1795836472",
+            "1121": "/assets/site/img/opt/galerie--formations--infographie-1121.webp?v=1795836472"
+        }
+    },
+    "/assets/site/img/galerie/inclusion/001.jpeg": {
+        "width": 1000,
+        "height": 563,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--inclusion--001-480.webp?v=1795836536",
+            "1000": "/assets/site/img/opt/galerie--inclusion--001-1000.webp?v=1795836536"
+        }
+    },
+    "/assets/site/img/galerie/inclusion/002.jpeg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--inclusion--002-480.webp?v=1795836537",
+            "1000": "/assets/site/img/opt/galerie--inclusion--002-1000.webp?v=1795836537"
+        }
+    },
+    "/assets/site/img/galerie/inclusion/003.jpeg": {
+        "width": 750,
+        "height": 1000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--inclusion--003-480.webp?v=1795836537",
+            "750": "/assets/site/img/opt/galerie--inclusion--003-750.webp?v=1795836537"
+        }
+    },
+    "/assets/site/img/galerie/inclusion/004.jpeg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--inclusion--004-480.webp?v=1795836537",
+            "1000": "/assets/site/img/opt/galerie--inclusion--004-1000.webp?v=1795836537"
+        }
+    },
+    "/assets/site/img/galerie/inclusion/005.jpeg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--inclusion--005-480.webp?v=1795836537",
+            "1000": "/assets/site/img/opt/galerie--inclusion--005-1000.webp?v=1795836537"
+        }
+    },
+    "/assets/site/img/galerie/inclusion/006.jpeg": {
+        "width": 896,
+        "height": 1194,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--inclusion--006-480.webp?v=1795836537",
+            "896": "/assets/site/img/opt/galerie--inclusion--006-896.webp?v=1795836537"
+        }
+    },
+    "/assets/site/img/galerie/inclusion/007.jpeg": {
+        "width": 896,
+        "height": 1194,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--inclusion--007-480.webp?v=1795836536",
+            "896": "/assets/site/img/opt/galerie--inclusion--007-896.webp?v=1795836537"
+        }
+    },
+    "/assets/site/img/galerie/inclusion/008.jpeg": {
+        "width": 896,
+        "height": 1194,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--inclusion--008-480.webp?v=1795836537",
+            "896": "/assets/site/img/opt/galerie--inclusion--008-896.webp?v=1795836537"
+        }
+    },
+    "/assets/site/img/galerie/inclusion/009.jpeg": {
+        "width": 976,
+        "height": 1094,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--inclusion--009-480.webp?v=1795836537",
+            "976": "/assets/site/img/opt/galerie--inclusion--009-976.webp?v=1795836537"
+        }
+    },
+    "/assets/site/img/galerie/remise/001.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--001-480.webp?v=1795836476",
+            "960": "/assets/site/img/opt/galerie--remise--001-960.webp?v=1795836476",
+            "1440": "/assets/site/img/opt/galerie--remise--001-1440.webp?v=1795836476"
+        }
+    },
+    "/assets/site/img/galerie/remise/002.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--002-480.webp?v=1795836473",
+            "960": "/assets/site/img/opt/galerie--remise--002-960.webp?v=1795836473",
+            "1440": "/assets/site/img/opt/galerie--remise--002-1440.webp?v=1795836474"
+        }
+    },
+    "/assets/site/img/galerie/remise/003.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--003-480.webp?v=1795836474",
+            "960": "/assets/site/img/opt/galerie--remise--003-960.webp?v=1795836474",
+            "1440": "/assets/site/img/opt/galerie--remise--003-1440.webp?v=1795836474"
+        }
+    },
+    "/assets/site/img/galerie/remise/004.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--004-480.webp?v=1795836478",
+            "960": "/assets/site/img/opt/galerie--remise--004-960.webp?v=1795836478",
+            "1440": "/assets/site/img/opt/galerie--remise--004-1440.webp?v=1795836478"
+        }
+    },
+    "/assets/site/img/galerie/remise/005.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--005-480.webp?v=1795836481",
+            "960": "/assets/site/img/opt/galerie--remise--005-960.webp?v=1795836481",
+            "1440": "/assets/site/img/opt/galerie--remise--005-1440.webp?v=1795836481"
+        }
+    },
+    "/assets/site/img/galerie/remise/006.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--006-480.webp?v=1795836482",
+            "960": "/assets/site/img/opt/galerie--remise--006-960.webp?v=1795836483",
+            "1440": "/assets/site/img/opt/galerie--remise--006-1440.webp?v=1795836483"
+        }
+    },
+    "/assets/site/img/galerie/remise/007.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--007-480.webp?v=1795836482",
+            "960": "/assets/site/img/opt/galerie--remise--007-960.webp?v=1795836482",
+            "1440": "/assets/site/img/opt/galerie--remise--007-1440.webp?v=1795836482"
+        }
+    },
+    "/assets/site/img/galerie/remise/008.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--008-480.webp?v=1795836513",
+            "960": "/assets/site/img/opt/galerie--remise--008-960.webp?v=1795836513",
+            "1440": "/assets/site/img/opt/galerie--remise--008-1440.webp?v=1795836513"
+        }
+    },
+    "/assets/site/img/galerie/remise/009.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--009-480.webp?v=1795836516",
+            "960": "/assets/site/img/opt/galerie--remise--009-960.webp?v=1795836516",
+            "1440": "/assets/site/img/opt/galerie--remise--009-1440.webp?v=1795836516"
+        }
+    },
+    "/assets/site/img/galerie/remise/010.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--010-480.webp?v=1795836478",
+            "960": "/assets/site/img/opt/galerie--remise--010-960.webp?v=1795836479",
+            "1440": "/assets/site/img/opt/galerie--remise--010-1440.webp?v=1795836479"
+        }
+    },
+    "/assets/site/img/galerie/remise/011.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--011-480.webp?v=1795836480",
+            "960": "/assets/site/img/opt/galerie--remise--011-960.webp?v=1795836480",
+            "1440": "/assets/site/img/opt/galerie--remise--011-1440.webp?v=1795836481"
+        }
+    },
+    "/assets/site/img/galerie/remise/012.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--012-480.webp?v=1795836483",
+            "960": "/assets/site/img/opt/galerie--remise--012-960.webp?v=1795836483",
+            "1440": "/assets/site/img/opt/galerie--remise--012-1440.webp?v=1795836484"
+        }
+    },
+    "/assets/site/img/galerie/remise/013.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--013-480.webp?v=1795836481",
+            "960": "/assets/site/img/opt/galerie--remise--013-960.webp?v=1795836481",
+            "1440": "/assets/site/img/opt/galerie--remise--013-1440.webp?v=1795836482"
+        }
+    },
+    "/assets/site/img/galerie/remise/014.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--014-480.webp?v=1795836477",
+            "960": "/assets/site/img/opt/galerie--remise--014-960.webp?v=1795836477",
+            "1440": "/assets/site/img/opt/galerie--remise--014-1440.webp?v=1795836477"
+        }
+    },
+    "/assets/site/img/galerie/remise/015.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--015-480.webp?v=1795836476",
+            "960": "/assets/site/img/opt/galerie--remise--015-960.webp?v=1795836476",
+            "1440": "/assets/site/img/opt/galerie--remise--015-1440.webp?v=1795836477"
+        }
+    },
+    "/assets/site/img/galerie/remise/016.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--016-480.webp?v=1795836473",
+            "960": "/assets/site/img/opt/galerie--remise--016-960.webp?v=1795836473",
+            "1440": "/assets/site/img/opt/galerie--remise--016-1440.webp?v=1795836473"
+        }
+    },
+    "/assets/site/img/galerie/remise/017.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--017-480.webp?v=1795836474",
+            "960": "/assets/site/img/opt/galerie--remise--017-960.webp?v=1795836475",
+            "1440": "/assets/site/img/opt/galerie--remise--017-1440.webp?v=1795836475"
+        }
+    },
+    "/assets/site/img/galerie/remise/018.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--018-480.webp?v=1795836518",
+            "960": "/assets/site/img/opt/galerie--remise--018-960.webp?v=1795836518",
+            "1440": "/assets/site/img/opt/galerie--remise--018-1440.webp?v=1795836518"
+        }
+    },
+    "/assets/site/img/galerie/remise/019.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--019-480.webp?v=1795836517",
+            "960": "/assets/site/img/opt/galerie--remise--019-960.webp?v=1795836517",
+            "1440": "/assets/site/img/opt/galerie--remise--019-1440.webp?v=1795836518"
+        }
+    },
+    "/assets/site/img/galerie/remise/020.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--020-480.webp?v=1795836514",
+            "960": "/assets/site/img/opt/galerie--remise--020-960.webp?v=1795836514",
+            "1440": "/assets/site/img/opt/galerie--remise--020-1440.webp?v=1795836514"
+        }
+    },
+    "/assets/site/img/galerie/remise/021.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--021-480.webp?v=1795836515",
+            "960": "/assets/site/img/opt/galerie--remise--021-960.webp?v=1795836515",
+            "1440": "/assets/site/img/opt/galerie--remise--021-1440.webp?v=1795836515"
+        }
+    },
+    "/assets/site/img/galerie/remise/022.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--022-480.webp?v=1795836512",
+            "960": "/assets/site/img/opt/galerie--remise--022-960.webp?v=1795836512",
+            "1440": "/assets/site/img/opt/galerie--remise--022-1440.webp?v=1795836512"
+        }
+    },
+    "/assets/site/img/galerie/remise/023.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--023-480.webp?v=1795836511",
+            "960": "/assets/site/img/opt/galerie--remise--023-960.webp?v=1795836511",
+            "1440": "/assets/site/img/opt/galerie--remise--023-1440.webp?v=1795836512"
+        }
+    },
+    "/assets/site/img/galerie/remise/024.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--024-480.webp?v=1795836519",
+            "960": "/assets/site/img/opt/galerie--remise--024-960.webp?v=1795836519",
+            "1440": "/assets/site/img/opt/galerie--remise--024-1440.webp?v=1795836520"
+        }
+    },
+    "/assets/site/img/galerie/remise/025.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--025-480.webp?v=1795836516",
+            "960": "/assets/site/img/opt/galerie--remise--025-960.webp?v=1795836516",
+            "1440": "/assets/site/img/opt/galerie--remise--025-1440.webp?v=1795836517"
+        }
+    },
+    "/assets/site/img/galerie/remise/026.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--026-480.webp?v=1795836520",
+            "960": "/assets/site/img/opt/galerie--remise--026-960.webp?v=1795836520",
+            "1440": "/assets/site/img/opt/galerie--remise--026-1440.webp?v=1795836521"
+        }
+    },
+    "/assets/site/img/galerie/remise/027.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--027-480.webp?v=1795836521",
+            "960": "/assets/site/img/opt/galerie--remise--027-960.webp?v=1795836521",
+            "1440": "/assets/site/img/opt/galerie--remise--027-1440.webp?v=1795836521"
+        }
+    },
+    "/assets/site/img/galerie/remise/028.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--028-480.webp?v=1795836477",
+            "960": "/assets/site/img/opt/galerie--remise--028-960.webp?v=1795836478",
+            "1440": "/assets/site/img/opt/galerie--remise--028-1440.webp?v=1795836478"
+        }
+    },
+    "/assets/site/img/galerie/remise/029.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--029-480.webp?v=1795836475",
+            "960": "/assets/site/img/opt/galerie--remise--029-960.webp?v=1795836475",
+            "1440": "/assets/site/img/opt/galerie--remise--029-1440.webp?v=1795836476"
+        }
+    },
+    "/assets/site/img/galerie/remise/030.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--030-480.webp?v=1795836519",
+            "960": "/assets/site/img/opt/galerie--remise--030-960.webp?v=1795836519",
+            "1440": "/assets/site/img/opt/galerie--remise--030-1440.webp?v=1795836519"
+        }
+    },
+    "/assets/site/img/galerie/remise/031.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--031-480.webp?v=1795836517",
+            "960": "/assets/site/img/opt/galerie--remise--031-960.webp?v=1795836517",
+            "1440": "/assets/site/img/opt/galerie--remise--031-1440.webp?v=1795836517"
+        }
+    },
+    "/assets/site/img/galerie/remise/032.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--032-480.webp?v=1795836520",
+            "960": "/assets/site/img/opt/galerie--remise--032-960.webp?v=1795836520",
+            "1440": "/assets/site/img/opt/galerie--remise--032-1440.webp?v=1795836520"
+        }
+    },
+    "/assets/site/img/galerie/remise/033.jpg": {
+        "width": 3608,
+        "height": 1868,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--033-480.webp?v=1795836521",
+            "960": "/assets/site/img/opt/galerie--remise--033-960.webp?v=1795836521",
+            "1440": "/assets/site/img/opt/galerie--remise--033-1440.webp?v=1795836521"
+        }
+    },
+    "/assets/site/img/galerie/remise/034.jpg": {
+        "width": 3361,
+        "height": 1868,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--034-480.webp?v=1795836514",
+            "960": "/assets/site/img/opt/galerie--remise--034-960.webp?v=1795836514",
+            "1440": "/assets/site/img/opt/galerie--remise--034-1440.webp?v=1795836514"
+        }
+    },
+    "/assets/site/img/galerie/remise/035.jpg": {
+        "width": 3316,
+        "height": 1868,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--035-480.webp?v=1795836514",
+            "960": "/assets/site/img/opt/galerie--remise--035-960.webp?v=1795836515",
+            "1440": "/assets/site/img/opt/galerie--remise--035-1440.webp?v=1795836515"
+        }
+    },
+    "/assets/site/img/galerie/remise/036.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--036-480.webp?v=1795836512",
+            "960": "/assets/site/img/opt/galerie--remise--036-960.webp?v=1795836513",
+            "1440": "/assets/site/img/opt/galerie--remise--036-1440.webp?v=1795836513"
+        }
+    },
+    "/assets/site/img/galerie/remise/037.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--037-480.webp?v=1795836511",
+            "960": "/assets/site/img/opt/galerie--remise--037-960.webp?v=1795836511",
+            "1440": "/assets/site/img/opt/galerie--remise--037-1440.webp?v=1795836511"
+        }
+    },
+    "/assets/site/img/galerie/remise/038.jpg": {
+        "width": 2929,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--038-480.webp?v=1795836479",
+            "960": "/assets/site/img/opt/galerie--remise--038-960.webp?v=1795836479",
+            "1440": "/assets/site/img/opt/galerie--remise--038-1440.webp?v=1795836479"
+        }
+    },
+    "/assets/site/img/galerie/remise/039.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--039-480.webp?v=1795836480",
+            "960": "/assets/site/img/opt/galerie--remise--039-960.webp?v=1795836480",
+            "1440": "/assets/site/img/opt/galerie--remise--039-1440.webp?v=1795836480"
+        }
+    },
+    "/assets/site/img/galerie/remise/040.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--040-480.webp?v=1795836496",
+            "960": "/assets/site/img/opt/galerie--remise--040-960.webp?v=1795836496",
+            "1440": "/assets/site/img/opt/galerie--remise--040-1440.webp?v=1795836496"
+        }
+    },
+    "/assets/site/img/galerie/remise/041.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--041-480.webp?v=1795836497",
+            "960": "/assets/site/img/opt/galerie--remise--041-960.webp?v=1795836497",
+            "1440": "/assets/site/img/opt/galerie--remise--041-1440.webp?v=1795836497"
+        }
+    },
+    "/assets/site/img/galerie/remise/042.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--042-480.webp?v=1795836501",
+            "960": "/assets/site/img/opt/galerie--remise--042-960.webp?v=1795836501",
+            "1440": "/assets/site/img/opt/galerie--remise--042-1440.webp?v=1795836501"
+        }
+    },
+    "/assets/site/img/galerie/remise/043.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--043-480.webp?v=1795836499",
+            "960": "/assets/site/img/opt/galerie--remise--043-960.webp?v=1795836499",
+            "1440": "/assets/site/img/opt/galerie--remise--043-1440.webp?v=1795836500"
+        }
+    },
+    "/assets/site/img/galerie/remise/044.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--044-480.webp?v=1795836509",
+            "960": "/assets/site/img/opt/galerie--remise--044-960.webp?v=1795836509",
+            "1440": "/assets/site/img/opt/galerie--remise--044-1440.webp?v=1795836509"
+        }
+    },
+    "/assets/site/img/galerie/remise/045.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--045-480.webp?v=1795836507",
+            "960": "/assets/site/img/opt/galerie--remise--045-960.webp?v=1795836508",
+            "1440": "/assets/site/img/opt/galerie--remise--045-1440.webp?v=1795836508"
+        }
+    },
+    "/assets/site/img/galerie/remise/046.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--046-480.webp?v=1795836503",
+            "960": "/assets/site/img/opt/galerie--remise--046-960.webp?v=1795836503",
+            "1440": "/assets/site/img/opt/galerie--remise--046-1440.webp?v=1795836504"
+        }
+    },
+    "/assets/site/img/galerie/remise/047.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--047-480.webp?v=1795836505",
+            "960": "/assets/site/img/opt/galerie--remise--047-960.webp?v=1795836505",
+            "1440": "/assets/site/img/opt/galerie--remise--047-1440.webp?v=1795836505"
+        }
+    },
+    "/assets/site/img/galerie/remise/048.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--048-480.webp?v=1795836486",
+            "960": "/assets/site/img/opt/galerie--remise--048-960.webp?v=1795836486",
+            "1440": "/assets/site/img/opt/galerie--remise--048-1440.webp?v=1795836486"
+        }
+    },
+    "/assets/site/img/galerie/remise/049.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--049-480.webp?v=1795836484",
+            "960": "/assets/site/img/opt/galerie--remise--049-960.webp?v=1795836484",
+            "1440": "/assets/site/img/opt/galerie--remise--049-1440.webp?v=1795836484"
+        }
+    },
+    "/assets/site/img/galerie/remise/050.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--050-480.webp?v=1795836509",
+            "960": "/assets/site/img/opt/galerie--remise--050-960.webp?v=1795836510",
+            "1440": "/assets/site/img/opt/galerie--remise--050-1440.webp?v=1795836510"
+        }
+    },
+    "/assets/site/img/galerie/remise/051.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--051-480.webp?v=1795836507",
+            "960": "/assets/site/img/opt/galerie--remise--051-960.webp?v=1795836507",
+            "1440": "/assets/site/img/opt/galerie--remise--051-1440.webp?v=1795836507"
+        }
+    },
+    "/assets/site/img/galerie/remise/052.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--052-480.webp?v=1795836504",
+            "960": "/assets/site/img/opt/galerie--remise--052-960.webp?v=1795836504",
+            "1440": "/assets/site/img/opt/galerie--remise--052-1440.webp?v=1795836504"
+        }
+    },
+    "/assets/site/img/galerie/remise/053.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--053-480.webp?v=1795836504",
+            "960": "/assets/site/img/opt/galerie--remise--053-960.webp?v=1795836504",
+            "1440": "/assets/site/img/opt/galerie--remise--053-1440.webp?v=1795836505"
+        }
+    },
+    "/assets/site/img/galerie/remise/054.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--054-480.webp?v=1795836495",
+            "960": "/assets/site/img/opt/galerie--remise--054-960.webp?v=1795836496",
+            "1440": "/assets/site/img/opt/galerie--remise--054-1440.webp?v=1795836496"
+        }
+    },
+    "/assets/site/img/galerie/remise/055.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--055-480.webp?v=1795836497",
+            "960": "/assets/site/img/opt/galerie--remise--055-960.webp?v=1795836497",
+            "1440": "/assets/site/img/opt/galerie--remise--055-1440.webp?v=1795836497"
+        }
+    },
+    "/assets/site/img/galerie/remise/056.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--056-480.webp?v=1795836500",
+            "960": "/assets/site/img/opt/galerie--remise--056-960.webp?v=1795836501",
+            "1440": "/assets/site/img/opt/galerie--remise--056-1440.webp?v=1795836501"
+        }
+    },
+    "/assets/site/img/galerie/remise/057.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--057-480.webp?v=1795836500",
+            "960": "/assets/site/img/opt/galerie--remise--057-960.webp?v=1795836500",
+            "1440": "/assets/site/img/opt/galerie--remise--057-1440.webp?v=1795836500"
+        }
+    },
+    "/assets/site/img/galerie/remise/058.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--058-480.webp?v=1795836492",
+            "960": "/assets/site/img/opt/galerie--remise--058-960.webp?v=1795836492",
+            "1440": "/assets/site/img/opt/galerie--remise--058-1440.webp?v=1795836492"
+        }
+    },
+    "/assets/site/img/galerie/remise/059.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--059-480.webp?v=1795836492",
+            "960": "/assets/site/img/opt/galerie--remise--059-960.webp?v=1795836493",
+            "1440": "/assets/site/img/opt/galerie--remise--059-1440.webp?v=1795836493"
+        }
+    },
+    "/assets/site/img/galerie/remise/060.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--060-480.webp?v=1795836485",
+            "960": "/assets/site/img/opt/galerie--remise--060-960.webp?v=1795836485",
+            "1440": "/assets/site/img/opt/galerie--remise--060-1440.webp?v=1795836486"
+        }
+    },
+    "/assets/site/img/galerie/remise/061.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--061-480.webp?v=1795836485",
+            "960": "/assets/site/img/opt/galerie--remise--061-960.webp?v=1795836485",
+            "1440": "/assets/site/img/opt/galerie--remise--061-1440.webp?v=1795836485"
+        }
+    },
+    "/assets/site/img/galerie/remise/062.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--062-480.webp?v=1795836486",
+            "960": "/assets/site/img/opt/galerie--remise--062-960.webp?v=1795836487",
+            "1440": "/assets/site/img/opt/galerie--remise--062-1440.webp?v=1795836487"
+        }
+    },
+    "/assets/site/img/galerie/remise/063.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--063-480.webp?v=1795836488",
+            "960": "/assets/site/img/opt/galerie--remise--063-960.webp?v=1795836488",
+            "1440": "/assets/site/img/opt/galerie--remise--063-1440.webp?v=1795836488"
+        }
+    },
+    "/assets/site/img/galerie/remise/064.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--064-480.webp?v=1795836491",
+            "960": "/assets/site/img/opt/galerie--remise--064-960.webp?v=1795836492",
+            "1440": "/assets/site/img/opt/galerie--remise--064-1440.webp?v=1795836492"
+        }
+    },
+    "/assets/site/img/galerie/remise/065.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--065-480.webp?v=1795836493",
+            "960": "/assets/site/img/opt/galerie--remise--065-960.webp?v=1795836493",
+            "1440": "/assets/site/img/opt/galerie--remise--065-1440.webp?v=1795836493"
+        }
+    },
+    "/assets/site/img/galerie/remise/066.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--066-480.webp?v=1795836490",
+            "960": "/assets/site/img/opt/galerie--remise--066-960.webp?v=1795836490",
+            "1440": "/assets/site/img/opt/galerie--remise--066-1440.webp?v=1795836491"
+        }
+    },
+    "/assets/site/img/galerie/remise/067.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--067-480.webp?v=1795836489",
+            "960": "/assets/site/img/opt/galerie--remise--067-960.webp?v=1795836489",
+            "1440": "/assets/site/img/opt/galerie--remise--067-1440.webp?v=1795836489"
+        }
+    },
+    "/assets/site/img/galerie/remise/068.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--068-480.webp?v=1795836495",
+            "960": "/assets/site/img/opt/galerie--remise--068-960.webp?v=1795836495",
+            "1440": "/assets/site/img/opt/galerie--remise--068-1440.webp?v=1795836495"
+        }
+    },
+    "/assets/site/img/galerie/remise/069.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--069-480.webp?v=1795836498",
+            "960": "/assets/site/img/opt/galerie--remise--069-960.webp?v=1795836498",
+            "1440": "/assets/site/img/opt/galerie--remise--069-1440.webp?v=1795836498"
+        }
+    },
+    "/assets/site/img/galerie/remise/070.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--070-480.webp?v=1795836491",
+            "960": "/assets/site/img/opt/galerie--remise--070-960.webp?v=1795836491",
+            "1440": "/assets/site/img/opt/galerie--remise--070-1440.webp?v=1795836491"
+        }
+    },
+    "/assets/site/img/galerie/remise/071.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--071-480.webp?v=1795836494",
+            "960": "/assets/site/img/opt/galerie--remise--071-960.webp?v=1795836494",
+            "1440": "/assets/site/img/opt/galerie--remise--071-1440.webp?v=1795836494"
+        }
+    },
+    "/assets/site/img/galerie/remise/072.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--072-480.webp?v=1795836490",
+            "960": "/assets/site/img/opt/galerie--remise--072-960.webp?v=1795836490",
+            "1440": "/assets/site/img/opt/galerie--remise--072-1440.webp?v=1795836490"
+        }
+    },
+    "/assets/site/img/galerie/remise/073.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--073-480.webp?v=1795836490",
+            "960": "/assets/site/img/opt/galerie--remise--073-960.webp?v=1795836490",
+            "1440": "/assets/site/img/opt/galerie--remise--073-1440.webp?v=1795836490"
+        }
+    },
+    "/assets/site/img/galerie/remise/074.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--074-480.webp?v=1795836486",
+            "960": "/assets/site/img/opt/galerie--remise--074-960.webp?v=1795836486",
+            "1440": "/assets/site/img/opt/galerie--remise--074-1440.webp?v=1795836486"
+        }
+    },
+    "/assets/site/img/galerie/remise/075.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--075-480.webp?v=1795836484",
+            "960": "/assets/site/img/opt/galerie--remise--075-960.webp?v=1795836484",
+            "1440": "/assets/site/img/opt/galerie--remise--075-1440.webp?v=1795836484"
+        }
+    },
+    "/assets/site/img/galerie/remise/076.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--076-480.webp?v=1795836487",
+            "960": "/assets/site/img/opt/galerie--remise--076-960.webp?v=1795836487",
+            "1440": "/assets/site/img/opt/galerie--remise--076-1440.webp?v=1795836487"
+        }
+    },
+    "/assets/site/img/galerie/remise/077.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--077-480.webp?v=1795836487",
+            "960": "/assets/site/img/opt/galerie--remise--077-960.webp?v=1795836487",
+            "1440": "/assets/site/img/opt/galerie--remise--077-1440.webp?v=1795836488"
+        }
+    },
+    "/assets/site/img/galerie/remise/078.jpg": {
+        "width": 3000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--078-480.webp?v=1795836508",
+            "960": "/assets/site/img/opt/galerie--remise--078-960.webp?v=1795836508",
+            "1440": "/assets/site/img/opt/galerie--remise--078-1440.webp?v=1795836509"
+        }
+    },
+    "/assets/site/img/galerie/remise/079.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--079-480.webp?v=1795836508",
+            "960": "/assets/site/img/opt/galerie--remise--079-960.webp?v=1795836508",
+            "1440": "/assets/site/img/opt/galerie--remise--079-1440.webp?v=1795836508"
+        }
+    },
+    "/assets/site/img/galerie/remise/080.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--080-480.webp?v=1795836499",
+            "960": "/assets/site/img/opt/galerie--remise--080-960.webp?v=1795836499",
+            "1440": "/assets/site/img/opt/galerie--remise--080-1440.webp?v=1795836499"
+        }
+    },
+    "/assets/site/img/galerie/remise/081.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--081-480.webp?v=1795836502",
+            "960": "/assets/site/img/opt/galerie--remise--081-960.webp?v=1795836502",
+            "1440": "/assets/site/img/opt/galerie--remise--081-1440.webp?v=1795836502"
+        }
+    },
+    "/assets/site/img/galerie/remise/082.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--082-480.webp?v=1795836498",
+            "960": "/assets/site/img/opt/galerie--remise--082-960.webp?v=1795836498",
+            "1440": "/assets/site/img/opt/galerie--remise--082-1440.webp?v=1795836499"
+        }
+    },
+    "/assets/site/img/galerie/remise/083.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--083-480.webp?v=1795836494",
+            "960": "/assets/site/img/opt/galerie--remise--083-960.webp?v=1795836494",
+            "1440": "/assets/site/img/opt/galerie--remise--083-1440.webp?v=1795836495"
+        }
+    },
+    "/assets/site/img/galerie/remise/084.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--084-480.webp?v=1795836505",
+            "960": "/assets/site/img/opt/galerie--remise--084-960.webp?v=1795836506",
+            "1440": "/assets/site/img/opt/galerie--remise--084-1440.webp?v=1795836506"
+        }
+    },
+    "/assets/site/img/galerie/remise/085.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--085-480.webp?v=1795836502",
+            "960": "/assets/site/img/opt/galerie--remise--085-960.webp?v=1795836503",
+            "1440": "/assets/site/img/opt/galerie--remise--085-1440.webp?v=1795836503"
+        }
+    },
+    "/assets/site/img/galerie/remise/086.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--086-480.webp?v=1795836506",
+            "960": "/assets/site/img/opt/galerie--remise--086-960.webp?v=1795836507",
+            "1440": "/assets/site/img/opt/galerie--remise--086-1440.webp?v=1795836507"
+        }
+    },
+    "/assets/site/img/galerie/remise/087.jpg": {
+        "width": 2252,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--087-480.webp?v=1795836510",
+            "960": "/assets/site/img/opt/galerie--remise--087-960.webp?v=1795836510",
+            "1440": "/assets/site/img/opt/galerie--remise--087-1440.webp?v=1795836510"
+        }
+    },
+    "/assets/site/img/galerie/remise/088.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--remise--088-480.webp?v=1795836489",
+            "960": "/assets/site/img/opt/galerie--remise--088-960.webp?v=1795836489",
+            "1440": "/assets/site/img/opt/galerie--remise--088-1440.webp?v=1795836489"
+        }
+    },
+    "/assets/site/img/galerie/slides/001.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--001-480.webp?v=1795836550",
+            "960": "/assets/site/img/opt/galerie--slides--001-960.webp?v=1795836550",
+            "1440": "/assets/site/img/opt/galerie--slides--001-1440.webp?v=1795836551"
+        }
+    },
+    "/assets/site/img/galerie/slides/002.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--002-480.webp?v=1795836549",
+            "960": "/assets/site/img/opt/galerie--slides--002-960.webp?v=1795836549",
+            "1440": "/assets/site/img/opt/galerie--slides--002-1440.webp?v=1795836549"
+        }
+    },
+    "/assets/site/img/galerie/slides/003.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--003-480.webp?v=1795836549",
+            "960": "/assets/site/img/opt/galerie--slides--003-960.webp?v=1795836550",
+            "1440": "/assets/site/img/opt/galerie--slides--003-1440.webp?v=1795836550"
+        }
+    },
+    "/assets/site/img/galerie/slides/004.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--004-480.webp?v=1795836552",
+            "960": "/assets/site/img/opt/galerie--slides--004-960.webp?v=1795836552",
+            "1440": "/assets/site/img/opt/galerie--slides--004-1440.webp?v=1795836552"
+        }
+    },
+    "/assets/site/img/galerie/slides/005.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--005-480.webp?v=1795836553",
+            "960": "/assets/site/img/opt/galerie--slides--005-960.webp?v=1795836553",
+            "1440": "/assets/site/img/opt/galerie--slides--005-1440.webp?v=1795836553"
+        }
+    },
+    "/assets/site/img/galerie/slides/006.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--006-480.webp?v=1795836554",
+            "960": "/assets/site/img/opt/galerie--slides--006-960.webp?v=1795836554",
+            "1440": "/assets/site/img/opt/galerie--slides--006-1440.webp?v=1795836554"
+        }
+    },
+    "/assets/site/img/galerie/slides/007.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--007-480.webp?v=1795836554",
+            "960": "/assets/site/img/opt/galerie--slides--007-960.webp?v=1795836554",
+            "1440": "/assets/site/img/opt/galerie--slides--007-1440.webp?v=1795836554"
+        }
+    },
+    "/assets/site/img/galerie/slides/008.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--008-480.webp?v=1795836555",
+            "960": "/assets/site/img/opt/galerie--slides--008-960.webp?v=1795836555",
+            "1440": "/assets/site/img/opt/galerie--slides--008-1440.webp?v=1795836555"
+        }
+    },
+    "/assets/site/img/galerie/slides/009.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--009-480.webp?v=1795836555",
+            "960": "/assets/site/img/opt/galerie--slides--009-960.webp?v=1795836555",
+            "1440": "/assets/site/img/opt/galerie--slides--009-1440.webp?v=1795836556"
+        }
+    },
+    "/assets/site/img/galerie/slides/010.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--010-480.webp?v=1795836552",
+            "960": "/assets/site/img/opt/galerie--slides--010-960.webp?v=1795836552",
+            "1440": "/assets/site/img/opt/galerie--slides--010-1440.webp?v=1795836552"
+        }
+    },
+    "/assets/site/img/galerie/slides/011.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--011-480.webp?v=1795836552",
+            "960": "/assets/site/img/opt/galerie--slides--011-960.webp?v=1795836553",
+            "1440": "/assets/site/img/opt/galerie--slides--011-1440.webp?v=1795836553"
+        }
+    },
+    "/assets/site/img/galerie/slides/012.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--012-480.webp?v=1795836555",
+            "960": "/assets/site/img/opt/galerie--slides--012-960.webp?v=1795836555",
+            "1440": "/assets/site/img/opt/galerie--slides--012-1440.webp?v=1795836555"
+        }
+    },
+    "/assets/site/img/galerie/slides/013.jpg": {
+        "width": 4064,
+        "height": 3031,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--013-480.webp?v=1795836553",
+            "960": "/assets/site/img/opt/galerie--slides--013-960.webp?v=1795836553",
+            "1440": "/assets/site/img/opt/galerie--slides--013-1440.webp?v=1795836554"
+        }
+    },
+    "/assets/site/img/galerie/slides/014.jpg": {
+        "width": 4064,
+        "height": 3039,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--014-480.webp?v=1795836551",
+            "960": "/assets/site/img/opt/galerie--slides--014-960.webp?v=1795836551",
+            "1440": "/assets/site/img/opt/galerie--slides--014-1440.webp?v=1795836551"
+        }
+    },
+    "/assets/site/img/galerie/slides/015.jpg": {
+        "width": 4064,
+        "height": 3022,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--015-480.webp?v=1795836551",
+            "960": "/assets/site/img/opt/galerie--slides--015-960.webp?v=1795836551",
+            "1440": "/assets/site/img/opt/galerie--slides--015-1440.webp?v=1795836551"
+        }
+    },
+    "/assets/site/img/galerie/slides/016.jpg": {
+        "width": 4064,
+        "height": 3050,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--016-480.webp?v=1795836549",
+            "960": "/assets/site/img/opt/galerie--slides--016-960.webp?v=1795836549",
+            "1440": "/assets/site/img/opt/galerie--slides--016-1440.webp?v=1795836549"
+        }
+    },
+    "/assets/site/img/galerie/slides/017.jpg": {
+        "width": 4064,
+        "height": 2312,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--017-480.webp?v=1795836550",
+            "960": "/assets/site/img/opt/galerie--slides--017-960.webp?v=1795836550",
+            "1440": "/assets/site/img/opt/galerie--slides--017-1440.webp?v=1795836550"
+        }
+    },
+    "/assets/site/img/galerie/slides/018.jpeg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--018-480.webp?v=1795836556",
+            "1000": "/assets/site/img/opt/galerie--slides--018-1000.webp?v=1795836556"
+        }
+    },
+    "/assets/site/img/galerie/slides/019.jpeg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--slides--019-480.webp?v=1795836555",
+            "1000": "/assets/site/img/opt/galerie--slides--019-1000.webp?v=1795836555"
+        }
+    },
+    "/assets/site/img/galerie/vie/001.png": {
+        "width": 1045,
+        "height": 1505,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--001-480.webp?v=1795836522",
+            "1045": "/assets/site/img/opt/galerie--vie--001-1045.webp?v=1795836522"
+        }
+    },
+    "/assets/site/img/galerie/vie/002.jpeg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--002-480.webp?v=1795836533",
+            "1000": "/assets/site/img/opt/galerie--vie--002-1000.webp?v=1795836533"
+        }
+    },
+    "/assets/site/img/galerie/vie/003.jpeg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--003-480.webp?v=1795836533",
+            "1000": "/assets/site/img/opt/galerie--vie--003-1000.webp?v=1795836533"
+        }
+    },
+    "/assets/site/img/galerie/vie/004.jpg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--004-480.webp?v=1795836524",
+            "1000": "/assets/site/img/opt/galerie--vie--004-1000.webp?v=1795836524"
+        }
+    },
+    "/assets/site/img/galerie/vie/005.png": {
+        "width": 1045,
+        "height": 1505,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--005-480.webp?v=1795836525",
+            "1045": "/assets/site/img/opt/galerie--vie--005-1045.webp?v=1795836526"
+        }
+    },
+    "/assets/site/img/galerie/vie/006.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--006-480.webp?v=1795836526",
+            "960": "/assets/site/img/opt/galerie--vie--006-960.webp?v=1795836527",
+            "1440": "/assets/site/img/opt/galerie--vie--006-1440.webp?v=1795836527"
+        }
+    },
+    "/assets/site/img/galerie/vie/007.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--007-480.webp?v=1795836526",
+            "960": "/assets/site/img/opt/galerie--vie--007-960.webp?v=1795836526",
+            "1440": "/assets/site/img/opt/galerie--vie--007-1440.webp?v=1795836526"
+        }
+    },
+    "/assets/site/img/galerie/vie/008.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--008-480.webp?v=1795836530",
+            "960": "/assets/site/img/opt/galerie--vie--008-960.webp?v=1795836530",
+            "1440": "/assets/site/img/opt/galerie--vie--008-1440.webp?v=1795836530"
+        }
+    },
+    "/assets/site/img/galerie/vie/009.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--009-480.webp?v=1795836532",
+            "960": "/assets/site/img/opt/galerie--vie--009-960.webp?v=1795836532",
+            "1440": "/assets/site/img/opt/galerie--vie--009-1440.webp?v=1795836533"
+        }
+    },
+    "/assets/site/img/galerie/vie/010.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--010-480.webp?v=1795836524",
+            "960": "/assets/site/img/opt/galerie--vie--010-960.webp?v=1795836525",
+            "1440": "/assets/site/img/opt/galerie--vie--010-1440.webp?v=1795836525"
+        }
+    },
+    "/assets/site/img/galerie/vie/011.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--011-480.webp?v=1795836525",
+            "960": "/assets/site/img/opt/galerie--vie--011-960.webp?v=1795836525",
+            "1440": "/assets/site/img/opt/galerie--vie--011-1440.webp?v=1795836525"
+        }
+    },
+    "/assets/site/img/galerie/vie/012.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--012-480.webp?v=1795836527",
+            "960": "/assets/site/img/opt/galerie--vie--012-960.webp?v=1795836527",
+            "1440": "/assets/site/img/opt/galerie--vie--012-1440.webp?v=1795836527"
+        }
+    },
+    "/assets/site/img/galerie/vie/013.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--013-480.webp?v=1795836526",
+            "960": "/assets/site/img/opt/galerie--vie--013-960.webp?v=1795836526",
+            "1440": "/assets/site/img/opt/galerie--vie--013-1440.webp?v=1795836526"
+        }
+    },
+    "/assets/site/img/galerie/vie/014.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--014-480.webp?v=1795836524",
+            "960": "/assets/site/img/opt/galerie--vie--014-960.webp?v=1795836524",
+            "1440": "/assets/site/img/opt/galerie--vie--014-1440.webp?v=1795836524"
+        }
+    },
+    "/assets/site/img/galerie/vie/015.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--015-480.webp?v=1795836523",
+            "960": "/assets/site/img/opt/galerie--vie--015-960.webp?v=1795836523",
+            "1440": "/assets/site/img/opt/galerie--vie--015-1440.webp?v=1795836523"
+        }
+    },
+    "/assets/site/img/galerie/vie/016.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--016-480.webp?v=1795836521",
+            "960": "/assets/site/img/opt/galerie--vie--016-960.webp?v=1795836521",
+            "1440": "/assets/site/img/opt/galerie--vie--016-1440.webp?v=1795836522"
+        }
+    },
+    "/assets/site/img/galerie/vie/017.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--017-480.webp?v=1795836522",
+            "960": "/assets/site/img/opt/galerie--vie--017-960.webp?v=1795836522",
+            "1440": "/assets/site/img/opt/galerie--vie--017-1440.webp?v=1795836522"
+        }
+    },
+    "/assets/site/img/galerie/vie/018.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--018-480.webp?v=1795836534",
+            "960": "/assets/site/img/opt/galerie--vie--018-960.webp?v=1795836534",
+            "1440": "/assets/site/img/opt/galerie--vie--018-1440.webp?v=1795836535"
+        }
+    },
+    "/assets/site/img/galerie/vie/019.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--019-480.webp?v=1795836534",
+            "960": "/assets/site/img/opt/galerie--vie--019-960.webp?v=1795836534",
+            "1440": "/assets/site/img/opt/galerie--vie--019-1440.webp?v=1795836534"
+        }
+    },
+    "/assets/site/img/galerie/vie/020.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--020-480.webp?v=1795836530",
+            "960": "/assets/site/img/opt/galerie--vie--020-960.webp?v=1795836530",
+            "1440": "/assets/site/img/opt/galerie--vie--020-1440.webp?v=1795836530"
+        }
+    },
+    "/assets/site/img/galerie/vie/021.jpg": {
+        "width": 4000,
+        "height": 2252,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--021-480.webp?v=1795836532",
+            "960": "/assets/site/img/opt/galerie--vie--021-960.webp?v=1795836532",
+            "1440": "/assets/site/img/opt/galerie--vie--021-1440.webp?v=1795836532"
+        }
+    },
+    "/assets/site/img/galerie/vie/022.png": {
+        "width": 940,
+        "height": 1673,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--022-480.webp?v=1795836530",
+            "940": "/assets/site/img/opt/galerie--vie--022-940.webp?v=1795836530"
+        }
+    },
+    "/assets/site/img/galerie/vie/023.jpg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--023-480.webp?v=1795836529",
+            "1000": "/assets/site/img/opt/galerie--vie--023-1000.webp?v=1795836529"
+        }
+    },
+    "/assets/site/img/galerie/vie/024.jpg": {
+        "width": 1080,
+        "height": 940,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--024-480.webp?v=1795836535",
+            "960": "/assets/site/img/opt/galerie--vie--024-960.webp?v=1795836535",
+            "1080": "/assets/site/img/opt/galerie--vie--024-1080.webp?v=1795836535"
+        }
+    },
+    "/assets/site/img/galerie/vie/025.jpeg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--025-480.webp?v=1795836528",
+            "1000": "/assets/site/img/opt/galerie--vie--025-1000.webp?v=1795836528"
+        }
+    },
+    "/assets/site/img/galerie/vie/026.jpeg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--026-480.webp?v=1795836527",
+            "1000": "/assets/site/img/opt/galerie--vie--026-1000.webp?v=1795836527"
+        }
+    },
+    "/assets/site/img/galerie/vie/027.jpg": {
+        "width": 4064,
+        "height": 2190,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--027-480.webp?v=1795836536",
+            "960": "/assets/site/img/opt/galerie--vie--027-960.webp?v=1795836536",
+            "1440": "/assets/site/img/opt/galerie--vie--027-1440.webp?v=1795836536"
+        }
+    },
+    "/assets/site/img/galerie/vie/028.jpg": {
+        "width": 4064,
+        "height": 3029,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--028-480.webp?v=1795836524",
+            "960": "/assets/site/img/opt/galerie--vie--028-960.webp?v=1795836524",
+            "1440": "/assets/site/img/opt/galerie--vie--028-1440.webp?v=1795836524"
+        }
+    },
+    "/assets/site/img/galerie/vie/029.jpg": {
+        "width": 4064,
+        "height": 3031,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--029-480.webp?v=1795836523",
+            "960": "/assets/site/img/opt/galerie--vie--029-960.webp?v=1795836523",
+            "1440": "/assets/site/img/opt/galerie--vie--029-1440.webp?v=1795836523"
+        }
+    },
+    "/assets/site/img/galerie/vie/030.jpg": {
+        "width": 4064,
+        "height": 3039,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--030-480.webp?v=1795836535",
+            "960": "/assets/site/img/opt/galerie--vie--030-960.webp?v=1795836535",
+            "1440": "/assets/site/img/opt/galerie--vie--030-1440.webp?v=1795836535"
+        }
+    },
+    "/assets/site/img/galerie/vie/031.jpg": {
+        "width": 4064,
+        "height": 3022,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--031-480.webp?v=1795836533",
+            "960": "/assets/site/img/opt/galerie--vie--031-960.webp?v=1795836533",
+            "1440": "/assets/site/img/opt/galerie--vie--031-1440.webp?v=1795836534"
+        }
+    },
+    "/assets/site/img/galerie/vie/032.jpg": {
+        "width": 4064,
+        "height": 3050,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--032-480.webp?v=1795836535",
+            "960": "/assets/site/img/opt/galerie--vie--032-960.webp?v=1795836536",
+            "1440": "/assets/site/img/opt/galerie--vie--032-1440.webp?v=1795836536"
+        }
+    },
+    "/assets/site/img/galerie/vie/033.jpg": {
+        "width": 4064,
+        "height": 2312,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--033-480.webp?v=1795836536",
+            "960": "/assets/site/img/opt/galerie--vie--033-960.webp?v=1795836536",
+            "1440": "/assets/site/img/opt/galerie--vie--033-1440.webp?v=1795836536"
+        }
+    },
+    "/assets/site/img/galerie/vie/034.jpg": {
+        "width": 3048,
+        "height": 4022,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--034-480.webp?v=1795836531",
+            "960": "/assets/site/img/opt/galerie--vie--034-960.webp?v=1795836531",
+            "1440": "/assets/site/img/opt/galerie--vie--034-1440.webp?v=1795836531"
+        }
+    },
+    "/assets/site/img/galerie/vie/035.jpg": {
+        "width": 3048,
+        "height": 4034,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--035-480.webp?v=1795836531",
+            "960": "/assets/site/img/opt/galerie--vie--035-960.webp?v=1795836532",
+            "1440": "/assets/site/img/opt/galerie--vie--035-1440.webp?v=1795836532"
+        }
+    },
+    "/assets/site/img/galerie/vie/036.jpg": {
+        "width": 3048,
+        "height": 4024,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--036-480.webp?v=1795836529",
+            "960": "/assets/site/img/opt/galerie--vie--036-960.webp?v=1795836529",
+            "1440": "/assets/site/img/opt/galerie--vie--036-1440.webp?v=1795836529"
+        }
+    },
+    "/assets/site/img/galerie/vie/037.jpeg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--037-480.webp?v=1795836522",
+            "1000": "/assets/site/img/opt/galerie--vie--037-1000.webp?v=1795836522"
+        }
+    },
+    "/assets/site/img/galerie/vie/038.jpeg": {
+        "width": 1000,
+        "height": 563,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--038-480.webp?v=1795836535",
+            "1000": "/assets/site/img/opt/galerie--vie--038-1000.webp?v=1795836535"
+        }
+    },
+    "/assets/site/img/galerie/vie/039.jpeg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--039-480.webp?v=1795836531",
+            "1000": "/assets/site/img/opt/galerie--vie--039-1000.webp?v=1795836531"
+        }
+    },
+    "/assets/site/img/galerie/vie/040.jpeg": {
+        "width": 1000,
+        "height": 563,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--040-480.webp?v=1795836522",
+            "1000": "/assets/site/img/opt/galerie--vie--040-1000.webp?v=1795836523"
+        }
+    },
+    "/assets/site/img/galerie/vie/041.jpeg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--041-480.webp?v=1795836525",
+            "1000": "/assets/site/img/opt/galerie--vie--041-1000.webp?v=1795836525"
+        }
+    },
+    "/assets/site/img/galerie/vie/042.jpeg": {
+        "width": 750,
+        "height": 1000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--042-480.webp?v=1795836533",
+            "750": "/assets/site/img/opt/galerie--vie--042-750.webp?v=1795836533"
+        }
+    },
+    "/assets/site/img/galerie/vie/043.jpeg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--043-480.webp?v=1795836533",
+            "1000": "/assets/site/img/opt/galerie--vie--043-1000.webp?v=1795836533"
+        }
+    },
+    "/assets/site/img/galerie/vie/044.jpeg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--044-480.webp?v=1795836528",
+            "1000": "/assets/site/img/opt/galerie--vie--044-1000.webp?v=1795836528"
+        }
+    },
+    "/assets/site/img/galerie/vie/045.jpeg": {
+        "width": 750,
+        "height": 1000,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--045-480.webp?v=1795836529",
+            "750": "/assets/site/img/opt/galerie--vie--045-750.webp?v=1795836529"
+        }
+    },
+    "/assets/site/img/galerie/vie/046.jpeg": {
+        "width": 896,
+        "height": 1194,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--046-480.webp?v=1795836527",
+            "896": "/assets/site/img/opt/galerie--vie--046-896.webp?v=1795836527"
+        }
+    },
+    "/assets/site/img/galerie/vie/047.jpeg": {
+        "width": 1000,
+        "height": 563,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--047-480.webp?v=1795836527",
+            "1000": "/assets/site/img/opt/galerie--vie--047-1000.webp?v=1795836528"
+        }
+    },
+    "/assets/site/img/galerie/vie/048.jpeg": {
+        "width": 896,
+        "height": 1194,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--048-480.webp?v=1795836528",
+            "896": "/assets/site/img/opt/galerie--vie--048-896.webp?v=1795836528"
+        }
+    },
+    "/assets/site/img/galerie/vie/049.jpeg": {
+        "width": 896,
+        "height": 1194,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--049-480.webp?v=1795836528",
+            "896": "/assets/site/img/opt/galerie--vie--049-896.webp?v=1795836529"
+        }
+    },
+    "/assets/site/img/galerie/vie/050.jpeg": {
+        "width": 976,
+        "height": 1094,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--050-480.webp?v=1795836527",
+            "976": "/assets/site/img/opt/galerie--vie--050-976.webp?v=1795836527"
+        }
+    },
+    "/assets/site/img/galerie/vie/051.jpeg": {
+        "width": 1000,
+        "height": 750,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--051-480.webp?v=1795836528",
+            "1000": "/assets/site/img/opt/galerie--vie--051-1000.webp?v=1795836528"
+        }
+    },
+    "/assets/site/img/galerie/vie/052.jpg": {
+        "width": 4064,
+        "height": 3039,
+        "variants": {
+            "480": "/assets/site/img/opt/galerie--vie--052-480.webp?v=1795836528",
+            "960": "/assets/site/img/opt/galerie--vie--052-960.webp?v=1795836528",
+            "1440": "/assets/site/img/opt/galerie--vie--052-1440.webp?v=1795836528"
         }
     },
     "/assets/site/img/illus/carriere.svg": {
@@ -258,6 +2078,348 @@
     "/assets/site/img/illus/pratiquer.svg": {
         "width": 480,
         "height": 380
+    },
+    "/assets/site/img/jury/Abdoul-Latif-Senior-Graphiste-Burkina-Faso.jpg": {
+        "width": 1435,
+        "height": 2102,
+        "variants": {
+            "480": "/assets/site/img/opt/jury--Abdoul-Latif-Senior-Graphiste-Burkina-Faso-480.webp?v=1795763551",
+            "960": "/assets/site/img/opt/jury--Abdoul-Latif-Senior-Graphiste-Burkina-Faso-960.webp?v=1795763551",
+            "1435": "/assets/site/img/opt/jury--Abdoul-Latif-Senior-Graphiste-Burkina-Faso-1435.webp?v=1795763552"
+        }
+    },
+    "/assets/site/img/jury/Adaeze-Chukwu-Creative-Designer-Nigeria.jpg": {
+        "width": 2849,
+        "height": 3055,
+        "variants": {
+            "480": "/assets/site/img/opt/jury--Adaeze-Chukwu-Creative-Designer-Nigeria-480.webp?v=1795763550",
+            "960": "/assets/site/img/opt/jury--Adaeze-Chukwu-Creative-Designer-Nigeria-960.webp?v=1795763550",
+            "1440": "/assets/site/img/opt/jury--Adaeze-Chukwu-Creative-Designer-Nigeria-1440.webp?v=1795763550"
+        }
+    },
+    "/assets/site/img/jury/Alban-M-Lan-Chef-d-Entreprise-Cote-d-Ivoire.jpg": {
+        "width": 703,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/jury--Alban-M-Lan-Chef-d-Entreprise-Cote-d-Ivoire-480.webp?v=1795763553",
+            "703": "/assets/site/img/opt/jury--Alban-M-Lan-Chef-d-Entreprise-Cote-d-Ivoire-703.webp?v=1795763553"
+        }
+    },
+    "/assets/site/img/jury/Armel-ABE-Graphiste-Photographe-Cote-d-Ivoire.jpg": {
+        "width": 999,
+        "height": 1177,
+        "variants": {
+            "480": "/assets/site/img/opt/jury--Armel-ABE-Graphiste-Photographe-Cote-d-Ivoire-480.webp?v=1795763553",
+            "999": "/assets/site/img/opt/jury--Armel-ABE-Graphiste-Photographe-Cote-d-Ivoire-999.webp?v=1795763553"
+        }
+    },
+    "/assets/site/img/jury/Bernice-Alikpa-Graphiste-designer-Senior-Benin.jpg": {
+        "width": 2969,
+        "height": 3257,
+        "variants": {
+            "480": "/assets/site/img/opt/jury--Bernice-Alikpa-Graphiste-designer-Senior-Benin-480.webp?v=1795763552",
+            "960": "/assets/site/img/opt/jury--Bernice-Alikpa-Graphiste-designer-Senior-Benin-960.webp?v=1795763552",
+            "1440": "/assets/site/img/opt/jury--Bernice-Alikpa-Graphiste-designer-Senior-Benin-1440.webp?v=1795763553"
+        }
+    },
+    "/assets/site/img/jury/Bini-Nazaire-Kouame-Directeur-de-creation-Cote-d-ivoire.jpg": {
+        "width": 4424,
+        "height": 4706,
+        "variants": {
+            "480": "/assets/site/img/opt/jury--Bini-Nazaire-Kouame-Directeur-de-creation-Cote-d-ivoire-480.webp?v=1795763551",
+            "960": "/assets/site/img/opt/jury--Bini-Nazaire-Kouame-Directeur-de-creation-Cote-d-ivoire-960.webp?v=1795763551",
+            "1440": "/assets/site/img/opt/jury--Bini-Nazaire-Kouame-Directeur-de-creation-Cote-d-ivoire-1440.webp?v=1795763551"
+        }
+    },
+    "/assets/site/img/jury/Check-Maiga-Graphiste-Imprimeur-Burkina-Faso.jpg": {
+        "width": 485,
+        "height": 588,
+        "variants": {
+            "485": "/assets/site/img/opt/jury--Check-Maiga-Graphiste-Imprimeur-Burkina-Faso-485.webp?v=1795763548"
+        }
+    },
+    "/assets/site/img/jury/Cisse-Moctar-Journaliste-Bilinge-Cote-d-Ivoire.jpg": {
+        "width": 615,
+        "height": 739,
+        "variants": {
+            "480": "/assets/site/img/opt/jury--Cisse-Moctar-Journaliste-Bilinge-Cote-d-Ivoire-480.webp?v=1795763553",
+            "615": "/assets/site/img/opt/jury--Cisse-Moctar-Journaliste-Bilinge-Cote-d-Ivoire-615.webp?v=1795763553"
+        }
+    },
+    "/assets/site/img/jury/Danielle-Attebi-Epse-Kouyo-Chef-de-projet-web-Cote-d-Ivoire.jpg": {
+        "width": 485,
+        "height": 588,
+        "variants": {
+            "485": "/assets/site/img/opt/jury--Danielle-Attebi-Epse-Kouyo-Chef-de-projet-web-Cote-d-Ivoire-485.webp?v=1795763552"
+        }
+    },
+    "/assets/site/img/jury/Delima-Aby-Infographiste-senior-Cote-d-Ivoire.jpg": {
+        "width": 485,
+        "height": 588,
+        "variants": {
+            "485": "/assets/site/img/opt/jury--Delima-Aby-Infographiste-senior-Cote-d-Ivoire-485.webp?v=1795763553"
+        }
+    },
+    "/assets/site/img/jury/Desire-Ganh-Professeur-en-Design-Graphic-Cote-d-Ivoire.jpg": {
+        "width": 485,
+        "height": 588,
+        "variants": {
+            "485": "/assets/site/img/opt/jury--Desire-Ganh-Professeur-en-Design-Graphic-Cote-d-Ivoire-485.webp?v=1795763549"
+        }
+    },
+    "/assets/site/img/jury/Doris-Dagri-Graphiste-Senior-Cote-d-Ivoire.jpg": {
+        "width": 459,
+        "height": 610,
+        "variants": {
+            "459": "/assets/site/img/opt/jury--Doris-Dagri-Graphiste-Senior-Cote-d-Ivoire-459.webp?v=1795763552"
+        }
+    },
+    "/assets/site/img/jury/Elie-Foua-Bi-Directeur-Artistique-Cote-Ivoire.jpg": {
+        "width": 1059,
+        "height": 1284,
+        "variants": {
+            "480": "/assets/site/img/opt/jury--Elie-Foua-Bi-Directeur-Artistique-Cote-Ivoire-480.webp?v=1795763553",
+            "1059": "/assets/site/img/opt/jury--Elie-Foua-Bi-Directeur-Artistique-Cote-Ivoire-1059.webp?v=1795763553"
+        }
+    },
+    "/assets/site/img/jury/Eugene-Ndiolene-Brand-Identity-Designer-Senegal.jpg": {
+        "width": 485,
+        "height": 588,
+        "variants": {
+            "485": "/assets/site/img/opt/jury--Eugene-Ndiolene-Brand-Identity-Designer-Senegal-485.webp?v=1795763553"
+        }
+    },
+    "/assets/site/img/jury/Frank-Ouedraogo-Graphiste-Burkina-Faso.jpg": {
+        "width": 485,
+        "height": 588,
+        "variants": {
+            "485": "/assets/site/img/opt/jury--Frank-Ouedraogo-Graphiste-Burkina-Faso-485.webp?v=1795763552"
+        }
+    },
+    "/assets/site/img/jury/Ingrid-Zate-Graphic-Designer-Cote-d-Ivoire.jpg": {
+        "width": 2947,
+        "height": 3549,
+        "variants": {
+            "480": "/assets/site/img/opt/jury--Ingrid-Zate-Graphic-Designer-Cote-d-Ivoire-480.webp?v=1795763552",
+            "960": "/assets/site/img/opt/jury--Ingrid-Zate-Graphic-Designer-Cote-d-Ivoire-960.webp?v=1795763552",
+            "1440": "/assets/site/img/opt/jury--Ingrid-Zate-Graphic-Designer-Cote-d-Ivoire-1440.webp?v=1795763552"
+        }
+    },
+    "/assets/site/img/jury/Jean-Michel-Createur-d-experience-360-Cote-d-Ivoire.jpg": {
+        "width": 485,
+        "height": 588,
+        "variants": {
+            "485": "/assets/site/img/opt/jury--Jean-Michel-Createur-d-experience-360-Cote-d-Ivoire-485.webp?v=1795763549"
+        }
+    },
+    "/assets/site/img/jury/K-Steven-Lanyan-Graphiste-Designer-Benin.jpg": {
+        "width": 485,
+        "height": 588,
+        "variants": {
+            "485": "/assets/site/img/opt/jury--K-Steven-Lanyan-Graphiste-Designer-Benin-485.webp?v=1795763549"
+        }
+    },
+    "/assets/site/img/jury/Lydie-Wendkuuni-Graphic-Designer-Burkina-Faso.jpg": {
+        "width": 2711,
+        "height": 3030,
+        "variants": {
+            "480": "/assets/site/img/opt/jury--Lydie-Wendkuuni-Graphic-Designer-Burkina-Faso-480.webp?v=1795763549",
+            "960": "/assets/site/img/opt/jury--Lydie-Wendkuuni-Graphic-Designer-Burkina-Faso-960.webp?v=1795763549",
+            "1440": "/assets/site/img/opt/jury--Lydie-Wendkuuni-Graphic-Designer-Burkina-Faso-1440.webp?v=1795763549"
+        }
+    },
+    "/assets/site/img/jury/Marc-Aurele-Directeur-Creatif-Chez-Agence-X-Cote-d-Ivoire.jpg": {
+        "width": 485,
+        "height": 588,
+        "variants": {
+            "485": "/assets/site/img/opt/jury--Marc-Aurele-Directeur-Creatif-Chez-Agence-X-Cote-d-Ivoire-485.webp?v=1795763549"
+        }
+    },
+    "/assets/site/img/jury/Monsieur-H-Directeur-Artistique-Cote-d-Ivoire.jpg": {
+        "width": 734,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/jury--Monsieur-H-Directeur-Artistique-Cote-d-Ivoire-480.webp?v=1795763549",
+            "734": "/assets/site/img/opt/jury--Monsieur-H-Directeur-Artistique-Cote-d-Ivoire-734.webp?v=1795763549"
+        }
+    },
+    "/assets/site/img/jury/Nebout-Alfred-Desire-Directeur-Artistique-Cote-d-Ivoire.jpg": {
+        "width": 4424,
+        "height": 4706,
+        "variants": {
+            "480": "/assets/site/img/opt/jury--Nebout-Alfred-Desire-Directeur-Artistique-Cote-d-Ivoire-480.webp?v=1795763549",
+            "960": "/assets/site/img/opt/jury--Nebout-Alfred-Desire-Directeur-Artistique-Cote-d-Ivoire-960.webp?v=1795763550",
+            "1440": "/assets/site/img/opt/jury--Nebout-Alfred-Desire-Directeur-Artistique-Cote-d-Ivoire-1440.webp?v=1795763550"
+        }
+    },
+    "/assets/site/img/jury/Somey-Amegnibo-Designer-Createur-de-Contenus-Cote-d-Ivoire.jpg": {
+        "width": 485,
+        "height": 588,
+        "variants": {
+            "485": "/assets/site/img/opt/jury--Somey-Amegnibo-Designer-Createur-de-Contenus-Cote-d-Ivoire-485.webp?v=1795763553"
+        }
+    },
+    "/assets/site/img/jury/Sylla-Rokia-Journaliste-Professionnelle-Cote-d-Ivoire.jpg": {
+        "width": 532,
+        "height": 696,
+        "variants": {
+            "532": "/assets/site/img/opt/jury--Sylla-Rokia-Journaliste-Professionnelle-Cote-d-Ivoire-532.webp?v=1795763549"
+        }
+    },
+    "/assets/site/img/laureats/edition-2022-2023/Adobley-Innocent-Togo.jpg": {
+        "width": 550,
+        "height": 500,
+        "variants": {
+            "480": "/assets/site/img/opt/laureats--edition-2022-2023--Adobley-Innocent-Togo-480.webp?v=1795763627",
+            "550": "/assets/site/img/opt/laureats--edition-2022-2023--Adobley-Innocent-Togo-550.webp?v=1795763627"
+        }
+    },
+    "/assets/site/img/laureats/edition-2022-2023/Bianca-Defo-Dubai.jpg": {
+        "width": 550,
+        "height": 500,
+        "variants": {
+            "480": "/assets/site/img/opt/laureats--edition-2022-2023--Bianca-Defo-Dubai-480.webp?v=1795763627",
+            "550": "/assets/site/img/opt/laureats--edition-2022-2023--Bianca-Defo-Dubai-550.webp?v=1795763627"
+        }
+    },
+    "/assets/site/img/laureats/edition-2022-2023/Dely-Ahileu-Cote-d-Ivoire.jpg": {
+        "width": 550,
+        "height": 500,
+        "variants": {
+            "480": "/assets/site/img/opt/laureats--edition-2022-2023--Dely-Ahileu-Cote-d-Ivoire-480.webp?v=1795763627",
+            "550": "/assets/site/img/opt/laureats--edition-2022-2023--Dely-Ahileu-Cote-d-Ivoire-550.webp?v=1795763627"
+        }
+    },
+    "/assets/site/img/laureats/edition-2022-2023/Eve-Adingra-Ghana.jpg": {
+        "width": 550,
+        "height": 500,
+        "variants": {
+            "480": "/assets/site/img/opt/laureats--edition-2022-2023--Eve-Adingra-Ghana-480.webp?v=1795763627",
+            "550": "/assets/site/img/opt/laureats--edition-2022-2023--Eve-Adingra-Ghana-550.webp?v=1795763627"
+        }
+    },
+    "/assets/site/img/laureats/edition-2022-2023/Kouame-Yvannes-Cote-d-Ivoire.jpg": {
+        "width": 550,
+        "height": 500,
+        "variants": {
+            "480": "/assets/site/img/opt/laureats--edition-2022-2023--Kouame-Yvannes-Cote-d-Ivoire-480.webp?v=1795763627",
+            "550": "/assets/site/img/opt/laureats--edition-2022-2023--Kouame-Yvannes-Cote-d-Ivoire-550.webp?v=1795763627"
+        }
+    },
+    "/assets/site/img/laureats/edition-2022-2023/Nagalo-Parfait-Burkina-Faso.jpg": {
+        "width": 550,
+        "height": 500,
+        "variants": {
+            "480": "/assets/site/img/opt/laureats--edition-2022-2023--Nagalo-Parfait-Burkina-Faso-480.webp?v=1795763627",
+            "550": "/assets/site/img/opt/laureats--edition-2022-2023--Nagalo-Parfait-Burkina-Faso-550.webp?v=1795763627"
+        }
+    },
+    "/assets/site/img/laureats/edition-2024/Adobley-Innocent-Togo.jpg": {
+        "width": 550,
+        "height": 500,
+        "variants": {
+            "480": "/assets/site/img/opt/laureats--edition-2024--Adobley-Innocent-Togo-480.webp?v=1795763628",
+            "550": "/assets/site/img/opt/laureats--edition-2024--Adobley-Innocent-Togo-550.webp?v=1795763628"
+        }
+    },
+    "/assets/site/img/laureats/edition-2024/Dakouri-Isaie-Cote-d-Ivoire.jpg": {
+        "width": 485,
+        "height": 588,
+        "variants": {
+            "485": "/assets/site/img/opt/laureats--edition-2024--Dakouri-Isaie-Cote-d-Ivoire-485.webp?v=1795763628"
+        }
+    },
+    "/assets/site/img/laureats/edition-2024/Fatou-Rebecca-Cote-d-Ivoire.jpg": {
+        "width": 485,
+        "height": 588,
+        "variants": {
+            "485": "/assets/site/img/opt/laureats--edition-2024--Fatou-Rebecca-Cote-d-Ivoire-485.webp?v=1795763628"
+        }
+    },
+    "/assets/site/img/laureats/edition-2024/Jean-Baptiste-Cote-d-Ivoire.jpg": {
+        "width": 485,
+        "height": 588,
+        "variants": {
+            "485": "/assets/site/img/opt/laureats--edition-2024--Jean-Baptiste-Cote-d-Ivoire-485.webp?v=1795763628"
+        }
+    },
+    "/assets/site/img/laureats/edition-2024/Mathieu-Teyotonmin-Cote-d-Ivoire.jpg": {
+        "width": 485,
+        "height": 588,
+        "variants": {
+            "485": "/assets/site/img/opt/laureats--edition-2024--Mathieu-Teyotonmin-Cote-d-Ivoire-485.webp?v=1795763628"
+        }
+    },
+    "/assets/site/img/laureats/edition-2024/Yakouba-Adam-Cote-d-Ivoire.jpg": {
+        "width": 485,
+        "height": 588,
+        "variants": {
+            "485": "/assets/site/img/opt/laureats--edition-2024--Yakouba-Adam-Cote-d-Ivoire-485.webp?v=1795763628"
+        }
+    },
+    "/assets/site/img/laureats/edition-2026/Afi-Constance-Sitsofe-Ayim-Togo.png": {
+        "width": 2844,
+        "height": 3556,
+        "variants": {
+            "480": "/assets/site/img/opt/laureats--edition-2026--Afi-Constance-Sitsofe-Ayim-Togo-480.webp?v=1795763627",
+            "960": "/assets/site/img/opt/laureats--edition-2026--Afi-Constance-Sitsofe-Ayim-Togo-960.webp?v=1795763627",
+            "1440": "/assets/site/img/opt/laureats--edition-2026--Afi-Constance-Sitsofe-Ayim-Togo-1440.webp?v=1795763627"
+        }
+    },
+    "/assets/site/img/laureats/edition-2026/Anna-Mae-Priscille-Apphiwa-Loukou-Yao-Cote-d-ivoire.jpg": {
+        "width": 1254,
+        "height": 1254,
+        "variants": {
+            "480": "/assets/site/img/opt/laureats--edition-2026--Anna-Mae-Priscille-Apphiwa-Loukou-Yao-Cote-d-ivoire-480.webp?v=1795763626",
+            "960": "/assets/site/img/opt/laureats--edition-2026--Anna-Mae-Priscille-Apphiwa-Loukou-Yao-Cote-d-ivoire-960.webp?v=1795763626",
+            "1254": "/assets/site/img/opt/laureats--edition-2026--Anna-Mae-Priscille-Apphiwa-Loukou-Yao-Cote-d-ivoire-1254.webp?v=1795763626"
+        }
+    },
+    "/assets/site/img/laureats/edition-2026/Yao-Desire-Aime-Avonyo-Cote-d-Ivoire.png": {
+        "width": 1443,
+        "height": 2001,
+        "variants": {
+            "480": "/assets/site/img/opt/laureats--edition-2026--Yao-Desire-Aime-Avonyo-Cote-d-Ivoire-480.webp?v=1795763553",
+            "960": "/assets/site/img/opt/laureats--edition-2026--Yao-Desire-Aime-Avonyo-Cote-d-Ivoire-960.webp?v=1795763554",
+            "1440": "/assets/site/img/opt/laureats--edition-2026--Yao-Desire-Aime-Avonyo-Cote-d-Ivoire-1440.webp?v=1795763554"
+        }
+    },
+    "/assets/site/img/laureats/edition-2026/jean-yves-roland-n-cho-Maroc.jpg": {
+        "width": 1200,
+        "height": 1600,
+        "variants": {
+            "480": "/assets/site/img/opt/laureats--edition-2026--jean-yves-roland-n-cho-Maroc-480.webp?v=1795763554",
+            "960": "/assets/site/img/opt/laureats--edition-2026--jean-yves-roland-n-cho-Maroc-960.webp?v=1795763554",
+            "1200": "/assets/site/img/opt/laureats--edition-2026--jean-yves-roland-n-cho-Maroc-1200.webp?v=1795763554"
+        }
+    },
+    "/assets/site/img/laureats/edition-4-2025/Agnero-Alexandre-Cote-D-Ivoire.png": {
+        "width": 432,
+        "height": 604,
+        "variants": {
+            "432": "/assets/site/img/opt/laureats--edition-4-2025--Agnero-Alexandre-Cote-D-Ivoire-432.webp?v=1795763628"
+        }
+    },
+    "/assets/site/img/laureats/edition-4-2025/Dao-Sidiki-Burkina-Faso.png": {
+        "width": 434,
+        "height": 588,
+        "variants": {
+            "434": "/assets/site/img/opt/laureats--edition-4-2025--Dao-Sidiki-Burkina-Faso-434.webp?v=1795763628"
+        }
+    },
+    "/assets/site/img/laureats/edition-4-2025/Pascal-Adjiri-Cote-d-Ivoire.png": {
+        "width": 470,
+        "height": 646,
+        "variants": {
+            "470": "/assets/site/img/opt/laureats--edition-4-2025--Pascal-Adjiri-Cote-d-Ivoire-470.webp?v=1795763628"
+        }
+    },
+    "/assets/site/img/laureats/edition-4-2025/Soma-Roseline-Burkina-Faso.png": {
+        "width": 412,
+        "height": 564,
+        "variants": {
+            "412": "/assets/site/img/opt/laureats--edition-4-2025--Soma-Roseline-Burkina-Faso-412.webp?v=1795763628"
+        }
     },
     "/assets/site/img/logo-white.png": {
         "width": 640,
@@ -421,6 +2583,1329 @@
         "height": 408,
         "variants": {
             "296": "/assets/site/img/opt/remise-3-296.webp?v=1795376306"
+        }
+    },
+    "/assets/site/img/travaux/affiches/1.jpg": {
+        "width": 2480,
+        "height": 3508,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--1-480.webp?v=1795763645",
+            "960": "/assets/site/img/opt/travaux--affiches--1-960.webp?v=1795763645",
+            "1440": "/assets/site/img/opt/travaux--affiches--1-1440.webp?v=1795763646"
+        }
+    },
+    "/assets/site/img/travaux/affiches/103.jpg": {
+        "width": 720,
+        "height": 720,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--103-480.webp?v=1795763638",
+            "720": "/assets/site/img/opt/travaux--affiches--103-720.webp?v=1795763638"
+        }
+    },
+    "/assets/site/img/travaux/affiches/104.jpg": {
+        "width": 1080,
+        "height": 1077,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--104-480.webp?v=1795763639",
+            "960": "/assets/site/img/opt/travaux--affiches--104-960.webp?v=1795763639",
+            "1080": "/assets/site/img/opt/travaux--affiches--104-1080.webp?v=1795763640"
+        }
+    },
+    "/assets/site/img/travaux/affiches/105.jpg": {
+        "width": 720,
+        "height": 872,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--105-480.webp?v=1795763640",
+            "720": "/assets/site/img/opt/travaux--affiches--105-720.webp?v=1795763640"
+        }
+    },
+    "/assets/site/img/travaux/affiches/106.jpg": {
+        "width": 1100,
+        "height": 1100,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--106-480.webp?v=1795763639",
+            "960": "/assets/site/img/opt/travaux--affiches--106-960.webp?v=1795763639",
+            "1100": "/assets/site/img/opt/travaux--affiches--106-1100.webp?v=1795763639"
+        }
+    },
+    "/assets/site/img/travaux/affiches/107.jpg": {
+        "width": 1200,
+        "height": 1200,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--107-480.webp?v=1795763638",
+            "960": "/assets/site/img/opt/travaux--affiches--107-960.webp?v=1795763639",
+            "1200": "/assets/site/img/opt/travaux--affiches--107-1200.webp?v=1795763639"
+        }
+    },
+    "/assets/site/img/travaux/affiches/108.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--108-480.webp?v=1795763640",
+            "960": "/assets/site/img/opt/travaux--affiches--108-960.webp?v=1795763640",
+            "1440": "/assets/site/img/opt/travaux--affiches--108-1440.webp?v=1795763640"
+        }
+    },
+    "/assets/site/img/travaux/affiches/109.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--109-480.webp?v=1795763641",
+            "960": "/assets/site/img/opt/travaux--affiches--109-960.webp?v=1795763641",
+            "1440": "/assets/site/img/opt/travaux--affiches--109-1440.webp?v=1795763641"
+        }
+    },
+    "/assets/site/img/travaux/affiches/110.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--110-480.webp?v=1795763640",
+            "960": "/assets/site/img/opt/travaux--affiches--110-960.webp?v=1795763640",
+            "1440": "/assets/site/img/opt/travaux--affiches--110-1440.webp?v=1795763640"
+        }
+    },
+    "/assets/site/img/travaux/affiches/112.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--112-480.webp?v=1795763639",
+            "960": "/assets/site/img/opt/travaux--affiches--112-960.webp?v=1795763639",
+            "1440": "/assets/site/img/opt/travaux--affiches--112-1440.webp?v=1795763639"
+        }
+    },
+    "/assets/site/img/travaux/affiches/116.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--116-480.webp?v=1795763638",
+            "960": "/assets/site/img/opt/travaux--affiches--116-960.webp?v=1795763638",
+            "1440": "/assets/site/img/opt/travaux--affiches--116-1440.webp?v=1795763638"
+        }
+    },
+    "/assets/site/img/travaux/affiches/123.jpg": {
+        "width": 1000,
+        "height": 1000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--123-480.webp?v=1795763641",
+            "1000": "/assets/site/img/opt/travaux--affiches--123-1000.webp?v=1795763641"
+        }
+    },
+    "/assets/site/img/travaux/affiches/125.jpg": {
+        "width": 1080,
+        "height": 1174,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--125-480.webp?v=1795763641",
+            "960": "/assets/site/img/opt/travaux--affiches--125-960.webp?v=1795763641",
+            "1080": "/assets/site/img/opt/travaux--affiches--125-1080.webp?v=1795763642"
+        }
+    },
+    "/assets/site/img/travaux/affiches/129.jpg": {
+        "width": 842,
+        "height": 595,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--129-480.webp?v=1795763637",
+            "842": "/assets/site/img/opt/travaux--affiches--129-842.webp?v=1795763637"
+        }
+    },
+    "/assets/site/img/travaux/affiches/16.jpg": {
+        "width": 4096,
+        "height": 4096,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--16-480.webp?v=1795763638",
+            "960": "/assets/site/img/opt/travaux--affiches--16-960.webp?v=1795763638",
+            "1440": "/assets/site/img/opt/travaux--affiches--16-1440.webp?v=1795763638"
+        }
+    },
+    "/assets/site/img/travaux/affiches/17.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--17-480.webp?v=1795763637",
+            "960": "/assets/site/img/opt/travaux--affiches--17-960.webp?v=1795763637",
+            "1440": "/assets/site/img/opt/travaux--affiches--17-1440.webp?v=1795763637"
+        }
+    },
+    "/assets/site/img/travaux/affiches/19.jpg": {
+        "width": 2480,
+        "height": 3508,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--19-480.webp?v=1795763642",
+            "960": "/assets/site/img/opt/travaux--affiches--19-960.webp?v=1795763642",
+            "1440": "/assets/site/img/opt/travaux--affiches--19-1440.webp?v=1795763642"
+        }
+    },
+    "/assets/site/img/travaux/affiches/29.jpg": {
+        "width": 3508,
+        "height": 2480,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--29-480.webp?v=1795763637",
+            "960": "/assets/site/img/opt/travaux--affiches--29-960.webp?v=1795763637",
+            "1440": "/assets/site/img/opt/travaux--affiches--29-1440.webp?v=1795763637"
+        }
+    },
+    "/assets/site/img/travaux/affiches/31.jpg": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--31-480.webp?v=1795763642",
+            "960": "/assets/site/img/opt/travaux--affiches--31-960.webp?v=1795763642",
+            "1080": "/assets/site/img/opt/travaux--affiches--31-1080.webp?v=1795763642"
+        }
+    },
+    "/assets/site/img/travaux/affiches/40.jpg": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--40-480.webp?v=1795763644",
+            "960": "/assets/site/img/opt/travaux--affiches--40-960.webp?v=1795763644",
+            "1080": "/assets/site/img/opt/travaux--affiches--40-1080.webp?v=1795763644"
+        }
+    },
+    "/assets/site/img/travaux/affiches/41.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--41-480.webp?v=1795763643",
+            "960": "/assets/site/img/opt/travaux--affiches--41-960.webp?v=1795763643",
+            "1440": "/assets/site/img/opt/travaux--affiches--41-1440.webp?v=1795763644"
+        }
+    },
+    "/assets/site/img/travaux/affiches/42.png": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--42-480.webp?v=1795763643",
+            "960": "/assets/site/img/opt/travaux--affiches--42-960.webp?v=1795763643",
+            "1440": "/assets/site/img/opt/travaux--affiches--42-1440.webp?v=1795763643"
+        }
+    },
+    "/assets/site/img/travaux/affiches/43.png": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--43-480.webp?v=1795763643",
+            "960": "/assets/site/img/opt/travaux--affiches--43-960.webp?v=1795763643",
+            "1440": "/assets/site/img/opt/travaux--affiches--43-1440.webp?v=1795763643"
+        }
+    },
+    "/assets/site/img/travaux/affiches/44.png": {
+        "width": 600,
+        "height": 600,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--44-480.webp?v=1795763645",
+            "600": "/assets/site/img/opt/travaux--affiches--44-600.webp?v=1795763645"
+        }
+    },
+    "/assets/site/img/travaux/affiches/46.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--46-480.webp?v=1795763646",
+            "960": "/assets/site/img/opt/travaux--affiches--46-960.webp?v=1795763646",
+            "1440": "/assets/site/img/opt/travaux--affiches--46-1440.webp?v=1795763647"
+        }
+    },
+    "/assets/site/img/travaux/affiches/65.png": {
+        "width": 1080,
+        "height": 1137,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--65-480.webp?v=1795763636",
+            "960": "/assets/site/img/opt/travaux--affiches--65-960.webp?v=1795763636",
+            "1080": "/assets/site/img/opt/travaux--affiches--65-1080.webp?v=1795763636"
+        }
+    },
+    "/assets/site/img/travaux/affiches/66.png": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--66-480.webp?v=1795763636",
+            "960": "/assets/site/img/opt/travaux--affiches--66-960.webp?v=1795763636",
+            "1080": "/assets/site/img/opt/travaux--affiches--66-1080.webp?v=1795763636"
+        }
+    },
+    "/assets/site/img/travaux/affiches/67.png": {
+        "width": 1280,
+        "height": 1280,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--67-480.webp?v=1795763636",
+            "960": "/assets/site/img/opt/travaux--affiches--67-960.webp?v=1795763637",
+            "1280": "/assets/site/img/opt/travaux--affiches--67-1280.webp?v=1795763637"
+        }
+    },
+    "/assets/site/img/travaux/affiches/77.jpg": {
+        "width": 1000,
+        "height": 1000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--77-480.webp?v=1795763636",
+            "1000": "/assets/site/img/opt/travaux--affiches--77-1000.webp?v=1795763636"
+        }
+    },
+    "/assets/site/img/travaux/affiches/86.jpg": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--86-480.webp?v=1795763645",
+            "960": "/assets/site/img/opt/travaux--affiches--86-960.webp?v=1795763645",
+            "1080": "/assets/site/img/opt/travaux--affiches--86-1080.webp?v=1795763645"
+        }
+    },
+    "/assets/site/img/travaux/affiches/88.jpg": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--88-480.webp?v=1795763636",
+            "960": "/assets/site/img/opt/travaux--affiches--88-960.webp?v=1795763636",
+            "1080": "/assets/site/img/opt/travaux--affiches--88-1080.webp?v=1795763636"
+        }
+    },
+    "/assets/site/img/travaux/affiches/90.jpg": {
+        "width": 720,
+        "height": 720,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--90-480.webp?v=1795763646",
+            "720": "/assets/site/img/opt/travaux--affiches--90-720.webp?v=1795763646"
+        }
+    },
+    "/assets/site/img/travaux/affiches/91.jpg": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--91-480.webp?v=1795763646",
+            "960": "/assets/site/img/opt/travaux--affiches--91-960.webp?v=1795763646",
+            "1080": "/assets/site/img/opt/travaux--affiches--91-1080.webp?v=1795763646"
+        }
+    },
+    "/assets/site/img/travaux/affiches/92.jpg": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--92-480.webp?v=1795763645",
+            "960": "/assets/site/img/opt/travaux--affiches--92-960.webp?v=1795763645",
+            "1080": "/assets/site/img/opt/travaux--affiches--92-1080.webp?v=1795763645"
+        }
+    },
+    "/assets/site/img/travaux/affiches/93.jpg": {
+        "width": 720,
+        "height": 720,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--93-480.webp?v=1795763644",
+            "720": "/assets/site/img/opt/travaux--affiches--93-720.webp?v=1795763644"
+        }
+    },
+    "/assets/site/img/travaux/affiches/95.jpg": {
+        "width": 720,
+        "height": 872,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--95-480.webp?v=1795763642",
+            "720": "/assets/site/img/opt/travaux--affiches--95-720.webp?v=1795763642"
+        }
+    },
+    "/assets/site/img/travaux/affiches/96.jpg": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--96-480.webp?v=1795763644",
+            "960": "/assets/site/img/opt/travaux--affiches--96-960.webp?v=1795763644",
+            "1080": "/assets/site/img/opt/travaux--affiches--96-1080.webp?v=1795763644"
+        }
+    },
+    "/assets/site/img/travaux/affiches/97.jpg": {
+        "width": 2480,
+        "height": 2480,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--97-480.webp?v=1795763644",
+            "960": "/assets/site/img/opt/travaux--affiches--97-960.webp?v=1795763644",
+            "1440": "/assets/site/img/opt/travaux--affiches--97-1440.webp?v=1795763644"
+        }
+    },
+    "/assets/site/img/travaux/affiches/cover_1.jpg": {
+        "width": 5000,
+        "height": 3333,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--cover_1-480.webp?v=1795763646",
+            "960": "/assets/site/img/opt/travaux--affiches--cover_1-960.webp?v=1795763646",
+            "1440": "/assets/site/img/opt/travaux--affiches--cover_1-1440.webp?v=1795763646"
+        }
+    },
+    "/assets/site/img/travaux/affiches/crea.png": {
+        "width": 842,
+        "height": 595,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--crea-480.webp?v=1795763636",
+            "842": "/assets/site/img/opt/travaux--affiches--crea-842.webp?v=1795763636"
+        }
+    },
+    "/assets/site/img/travaux/affiches/rs_2.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--affiches--rs_2-480.webp?v=1795763641",
+            "960": "/assets/site/img/opt/travaux--affiches--rs_2-960.webp?v=1795763641",
+            "1440": "/assets/site/img/opt/travaux--affiches--rs_2-1440.webp?v=1795763641"
+        }
+    },
+    "/assets/site/img/travaux/crea/102.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--crea--102-480.webp?v=1795763670",
+            "960": "/assets/site/img/opt/travaux--crea--102-960.webp?v=1795763670",
+            "1440": "/assets/site/img/opt/travaux--crea--102-1440.webp?v=1795763670"
+        }
+    },
+    "/assets/site/img/travaux/crea/117.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--crea--117-480.webp?v=1795763670",
+            "960": "/assets/site/img/opt/travaux--crea--117-960.webp?v=1795763670",
+            "1440": "/assets/site/img/opt/travaux--crea--117-1440.webp?v=1795763671"
+        }
+    },
+    "/assets/site/img/travaux/crea/118.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--crea--118-480.webp?v=1795763672",
+            "960": "/assets/site/img/opt/travaux--crea--118-960.webp?v=1795763672",
+            "1440": "/assets/site/img/opt/travaux--crea--118-1440.webp?v=1795763672"
+        }
+    },
+    "/assets/site/img/travaux/crea/33.jpg": {
+        "width": 1748,
+        "height": 2480,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--crea--33-480.webp?v=1795763671",
+            "960": "/assets/site/img/opt/travaux--crea--33-960.webp?v=1795763671",
+            "1440": "/assets/site/img/opt/travaux--crea--33-1440.webp?v=1795763671"
+        }
+    },
+    "/assets/site/img/travaux/crea/45.png": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--crea--45-480.webp?v=1795763673",
+            "960": "/assets/site/img/opt/travaux--crea--45-960.webp?v=1795763673",
+            "1440": "/assets/site/img/opt/travaux--crea--45-1440.webp?v=1795763674"
+        }
+    },
+    "/assets/site/img/travaux/crea/57.jpg": {
+        "width": 5000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--crea--57-480.webp?v=1795763672",
+            "960": "/assets/site/img/opt/travaux--crea--57-960.webp?v=1795763672",
+            "1440": "/assets/site/img/opt/travaux--crea--57-1440.webp?v=1795763672"
+        }
+    },
+    "/assets/site/img/travaux/crea/58.jpg": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--crea--58-480.webp?v=1795763669",
+            "960": "/assets/site/img/opt/travaux--crea--58-960.webp?v=1795763670",
+            "1080": "/assets/site/img/opt/travaux--crea--58-1080.webp?v=1795763670"
+        }
+    },
+    "/assets/site/img/travaux/crea/62.png": {
+        "width": 960,
+        "height": 960,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--crea--62-480.webp?v=1795763668",
+            "960": "/assets/site/img/opt/travaux--crea--62-960.webp?v=1795763668"
+        }
+    },
+    "/assets/site/img/travaux/crea/63.jpg": {
+        "width": 2480,
+        "height": 3508,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--crea--63-480.webp?v=1795763668",
+            "960": "/assets/site/img/opt/travaux--crea--63-960.webp?v=1795763668",
+            "1440": "/assets/site/img/opt/travaux--crea--63-1440.webp?v=1795763668"
+        }
+    },
+    "/assets/site/img/travaux/crea/75.jpg": {
+        "width": 4000,
+        "height": 4000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--crea--75-480.webp?v=1795763669",
+            "960": "/assets/site/img/opt/travaux--crea--75-960.webp?v=1795763669",
+            "1440": "/assets/site/img/opt/travaux--crea--75-1440.webp?v=1795763669"
+        }
+    },
+    "/assets/site/img/travaux/crea/82.jpg": {
+        "width": 8334,
+        "height": 8334,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--crea--82-480.webp?v=1795763673",
+            "960": "/assets/site/img/opt/travaux--crea--82-960.webp?v=1795763673",
+            "1440": "/assets/site/img/opt/travaux--crea--82-1440.webp?v=1795763673"
+        }
+    },
+    "/assets/site/img/travaux/crea/84.jpg": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--crea--84-480.webp?v=1795763674",
+            "960": "/assets/site/img/opt/travaux--crea--84-960.webp?v=1795763674",
+            "1080": "/assets/site/img/opt/travaux--crea--84-1080.webp?v=1795763674"
+        }
+    },
+    "/assets/site/img/travaux/crea/autre_1.jpg": {
+        "width": 640,
+        "height": 640,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--crea--autre_1-480.webp?v=1795763671",
+            "640": "/assets/site/img/opt/travaux--crea--autre_1-640.webp?v=1795763671"
+        }
+    },
+    "/assets/site/img/travaux/crea/autre_2.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--crea--autre_2-480.webp?v=1795763671",
+            "960": "/assets/site/img/opt/travaux--crea--autre_2-960.webp?v=1795763671",
+            "1440": "/assets/site/img/opt/travaux--crea--autre_2-1440.webp?v=1795763671"
+        }
+    },
+    "/assets/site/img/travaux/crea/autre_3.jpg": {
+        "width": 1000,
+        "height": 1000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--crea--autre_3-480.webp?v=1795763671",
+            "1000": "/assets/site/img/opt/travaux--crea--autre_3-1000.webp?v=1795763671"
+        }
+    },
+    "/assets/site/img/travaux/events/1.jpg": {
+        "width": 2471,
+        "height": 3089,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--1-480.webp?v=1795763666",
+            "960": "/assets/site/img/opt/travaux--events--1-960.webp?v=1795763666",
+            "1440": "/assets/site/img/opt/travaux--events--1-1440.webp?v=1795763667"
+        }
+    },
+    "/assets/site/img/travaux/events/10.jpg": {
+        "width": 2480,
+        "height": 3508,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--10-480.webp?v=1795763659",
+            "960": "/assets/site/img/opt/travaux--events--10-960.webp?v=1795763659",
+            "1440": "/assets/site/img/opt/travaux--events--10-1440.webp?v=1795763660"
+        }
+    },
+    "/assets/site/img/travaux/events/100.jpg": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--100-480.webp?v=1795763657",
+            "960": "/assets/site/img/opt/travaux--events--100-960.webp?v=1795763657",
+            "1080": "/assets/site/img/opt/travaux--events--100-1080.webp?v=1795763657"
+        }
+    },
+    "/assets/site/img/travaux/events/101.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--101-480.webp?v=1795763656",
+            "960": "/assets/site/img/opt/travaux--events--101-960.webp?v=1795763656",
+            "1440": "/assets/site/img/opt/travaux--events--101-1440.webp?v=1795763657"
+        }
+    },
+    "/assets/site/img/travaux/events/11.jpg": {
+        "width": 1600,
+        "height": 1600,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--11-480.webp?v=1795763659",
+            "960": "/assets/site/img/opt/travaux--events--11-960.webp?v=1795763659",
+            "1440": "/assets/site/img/opt/travaux--events--11-1440.webp?v=1795763659"
+        }
+    },
+    "/assets/site/img/travaux/events/113.jpg": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--113-480.webp?v=1795763658",
+            "960": "/assets/site/img/opt/travaux--events--113-960.webp?v=1795763658",
+            "1080": "/assets/site/img/opt/travaux--events--113-1080.webp?v=1795763658"
+        }
+    },
+    "/assets/site/img/travaux/events/114.jpg": {
+        "width": 3000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--114-480.webp?v=1795763657",
+            "960": "/assets/site/img/opt/travaux--events--114-960.webp?v=1795763657",
+            "1440": "/assets/site/img/opt/travaux--events--114-1440.webp?v=1795763657"
+        }
+    },
+    "/assets/site/img/travaux/events/115.jpg": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--115-480.webp?v=1795763657",
+            "960": "/assets/site/img/opt/travaux--events--115-960.webp?v=1795763657",
+            "1080": "/assets/site/img/opt/travaux--events--115-1080.webp?v=1795763657"
+        }
+    },
+    "/assets/site/img/travaux/events/119.jpg": {
+        "width": 2120,
+        "height": 2180,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--119-480.webp?v=1795763662",
+            "960": "/assets/site/img/opt/travaux--events--119-960.webp?v=1795763662",
+            "1440": "/assets/site/img/opt/travaux--events--119-1440.webp?v=1795763663"
+        }
+    },
+    "/assets/site/img/travaux/events/121.jpg": {
+        "width": 480,
+        "height": 480,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--121-480.webp?v=1795763660"
+        }
+    },
+    "/assets/site/img/travaux/events/127.jpg": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--127-480.webp?v=1795763661",
+            "960": "/assets/site/img/opt/travaux--events--127-960.webp?v=1795763661",
+            "1080": "/assets/site/img/opt/travaux--events--127-1080.webp?v=1795763661"
+        }
+    },
+    "/assets/site/img/travaux/events/128.jpg": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--128-480.webp?v=1795763657",
+            "960": "/assets/site/img/opt/travaux--events--128-960.webp?v=1795763658",
+            "1080": "/assets/site/img/opt/travaux--events--128-1080.webp?v=1795763658"
+        }
+    },
+    "/assets/site/img/travaux/events/15.jpg": {
+        "width": 2480,
+        "height": 3508,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--15-480.webp?v=1795763658",
+            "960": "/assets/site/img/opt/travaux--events--15-960.webp?v=1795763658",
+            "1440": "/assets/site/img/opt/travaux--events--15-1440.webp?v=1795763658"
+        }
+    },
+    "/assets/site/img/travaux/events/18.jpg": {
+        "width": 3020,
+        "height": 3020,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--18-480.webp?v=1795763662",
+            "960": "/assets/site/img/opt/travaux--events--18-960.webp?v=1795763662",
+            "1440": "/assets/site/img/opt/travaux--events--18-1440.webp?v=1795763662"
+        }
+    },
+    "/assets/site/img/travaux/events/2.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--2-480.webp?v=1795763665",
+            "960": "/assets/site/img/opt/travaux--events--2-960.webp?v=1795763665",
+            "1440": "/assets/site/img/opt/travaux--events--2-1440.webp?v=1795763665"
+        }
+    },
+    "/assets/site/img/travaux/events/20.jpg": {
+        "width": 480,
+        "height": 480,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--20-480.webp?v=1795763660"
+        }
+    },
+    "/assets/site/img/travaux/events/21.jpg": {
+        "width": 480,
+        "height": 480,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--21-480.webp?v=1795763660"
+        }
+    },
+    "/assets/site/img/travaux/events/23.jpg": {
+        "width": 1350,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--23-480.webp?v=1795763660",
+            "960": "/assets/site/img/opt/travaux--events--23-960.webp?v=1795763661",
+            "1350": "/assets/site/img/opt/travaux--events--23-1350.webp?v=1795763661"
+        }
+    },
+    "/assets/site/img/travaux/events/25.jpg": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--25-480.webp?v=1795763663",
+            "960": "/assets/site/img/opt/travaux--events--25-960.webp?v=1795763663",
+            "1080": "/assets/site/img/opt/travaux--events--25-1080.webp?v=1795763663"
+        }
+    },
+    "/assets/site/img/travaux/events/26.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--26-480.webp?v=1795763661",
+            "960": "/assets/site/img/opt/travaux--events--26-960.webp?v=1795763662",
+            "1440": "/assets/site/img/opt/travaux--events--26-1440.webp?v=1795763662"
+        }
+    },
+    "/assets/site/img/travaux/events/35.jpg": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--35-480.webp?v=1795763660",
+            "960": "/assets/site/img/opt/travaux--events--35-960.webp?v=1795763660",
+            "1080": "/assets/site/img/opt/travaux--events--35-1080.webp?v=1795763660"
+        }
+    },
+    "/assets/site/img/travaux/events/36.jpg": {
+        "width": 640,
+        "height": 360,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--36-480.webp?v=1795763660",
+            "640": "/assets/site/img/opt/travaux--events--36-640.webp?v=1795763660"
+        }
+    },
+    "/assets/site/img/travaux/events/37.jpg": {
+        "width": 4500,
+        "height": 3440,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--37-480.webp?v=1795763661",
+            "960": "/assets/site/img/opt/travaux--events--37-960.webp?v=1795763661",
+            "1440": "/assets/site/img/opt/travaux--events--37-1440.webp?v=1795763661"
+        }
+    },
+    "/assets/site/img/travaux/events/38.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--38-480.webp?v=1795763660",
+            "960": "/assets/site/img/opt/travaux--events--38-960.webp?v=1795763660",
+            "1440": "/assets/site/img/opt/travaux--events--38-1440.webp?v=1795763660"
+        }
+    },
+    "/assets/site/img/travaux/events/39.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--39-480.webp?v=1795763659",
+            "960": "/assets/site/img/opt/travaux--events--39-960.webp?v=1795763659",
+            "1440": "/assets/site/img/opt/travaux--events--39-1440.webp?v=1795763659"
+        }
+    },
+    "/assets/site/img/travaux/events/47.jpg": {
+        "width": 1748,
+        "height": 2480,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--47-480.webp?v=1795763665",
+            "960": "/assets/site/img/opt/travaux--events--47-960.webp?v=1795763666",
+            "1440": "/assets/site/img/opt/travaux--events--47-1440.webp?v=1795763666"
+        }
+    },
+    "/assets/site/img/travaux/events/50.jpg": {
+        "width": 1600,
+        "height": 1600,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--50-480.webp?v=1795763665",
+            "960": "/assets/site/img/opt/travaux--events--50-960.webp?v=1795763665",
+            "1440": "/assets/site/img/opt/travaux--events--50-1440.webp?v=1795763665"
+        }
+    },
+    "/assets/site/img/travaux/events/52.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--52-480.webp?v=1795763667",
+            "960": "/assets/site/img/opt/travaux--events--52-960.webp?v=1795763667",
+            "1440": "/assets/site/img/opt/travaux--events--52-1440.webp?v=1795763667"
+        }
+    },
+    "/assets/site/img/travaux/events/53.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--53-480.webp?v=1795763666",
+            "960": "/assets/site/img/opt/travaux--events--53-960.webp?v=1795763666",
+            "1440": "/assets/site/img/opt/travaux--events--53-1440.webp?v=1795763666"
+        }
+    },
+    "/assets/site/img/travaux/events/56.jpg": {
+        "width": 3240,
+        "height": 4050,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--56-480.webp?v=1795763663",
+            "960": "/assets/site/img/opt/travaux--events--56-960.webp?v=1795763663",
+            "1440": "/assets/site/img/opt/travaux--events--56-1440.webp?v=1795763663"
+        }
+    },
+    "/assets/site/img/travaux/events/60.png": {
+        "width": 480,
+        "height": 480,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--60-480.webp?v=1795763655"
+        }
+    },
+    "/assets/site/img/travaux/events/61.png": {
+        "width": 480,
+        "height": 480,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--61-480.webp?v=1795763655"
+        }
+    },
+    "/assets/site/img/travaux/events/68.png": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--68-480.webp?v=1795763664",
+            "960": "/assets/site/img/opt/travaux--events--68-960.webp?v=1795763664",
+            "1080": "/assets/site/img/opt/travaux--events--68-1080.webp?v=1795763664"
+        }
+    },
+    "/assets/site/img/travaux/events/69.png": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--69-480.webp?v=1795763664",
+            "960": "/assets/site/img/opt/travaux--events--69-960.webp?v=1795763664",
+            "1080": "/assets/site/img/opt/travaux--events--69-1080.webp?v=1795763664"
+        }
+    },
+    "/assets/site/img/travaux/events/73.jpg": {
+        "width": 2480,
+        "height": 3508,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--73-480.webp?v=1795763655",
+            "960": "/assets/site/img/opt/travaux--events--73-960.webp?v=1795763656",
+            "1440": "/assets/site/img/opt/travaux--events--73-1440.webp?v=1795763656"
+        }
+    },
+    "/assets/site/img/travaux/events/74.jpg": {
+        "width": 1000,
+        "height": 1000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--74-480.webp?v=1795763655",
+            "1000": "/assets/site/img/opt/travaux--events--74-1000.webp?v=1795763655"
+        }
+    },
+    "/assets/site/img/travaux/events/8.jpg": {
+        "width": 2480,
+        "height": 3508,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--8-480.webp?v=1795763655",
+            "960": "/assets/site/img/opt/travaux--events--8-960.webp?v=1795763655",
+            "1440": "/assets/site/img/opt/travaux--events--8-1440.webp?v=1795763655"
+        }
+    },
+    "/assets/site/img/travaux/events/81.jpg": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--81-480.webp?v=1795763663",
+            "960": "/assets/site/img/opt/travaux--events--81-960.webp?v=1795763664",
+            "1080": "/assets/site/img/opt/travaux--events--81-1080.webp?v=1795763664"
+        }
+    },
+    "/assets/site/img/travaux/events/83.jpg": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--83-480.webp?v=1795763664",
+            "960": "/assets/site/img/opt/travaux--events--83-960.webp?v=1795763664",
+            "1080": "/assets/site/img/opt/travaux--events--83-1080.webp?v=1795763665"
+        }
+    },
+    "/assets/site/img/travaux/events/85.jpg": {
+        "width": 1200,
+        "height": 1200,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--85-480.webp?v=1795763667",
+            "960": "/assets/site/img/opt/travaux--events--85-960.webp?v=1795763667",
+            "1200": "/assets/site/img/opt/travaux--events--85-1200.webp?v=1795763667"
+        }
+    },
+    "/assets/site/img/travaux/events/87.jpg": {
+        "width": 736,
+        "height": 952,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--87-480.webp?v=1795763665",
+            "736": "/assets/site/img/opt/travaux--events--87-736.webp?v=1795763665"
+        }
+    },
+    "/assets/site/img/travaux/events/9.jpg": {
+        "width": 1600,
+        "height": 1600,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--events--9-480.webp?v=1795763656",
+            "960": "/assets/site/img/opt/travaux--events--9-960.webp?v=1795763656",
+            "1440": "/assets/site/img/opt/travaux--events--9-1440.webp?v=1795763656"
+        }
+    },
+    "/assets/site/img/travaux/identite/12.jpg": {
+        "width": 640,
+        "height": 360,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--12-480.webp?v=1795763628",
+            "640": "/assets/site/img/opt/travaux--identite--12-640.webp?v=1795763628"
+        }
+    },
+    "/assets/site/img/travaux/identite/126.jpg": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--126-480.webp?v=1795763630",
+            "960": "/assets/site/img/opt/travaux--identite--126-960.webp?v=1795763630",
+            "1080": "/assets/site/img/opt/travaux--identite--126-1080.webp?v=1795763630"
+        }
+    },
+    "/assets/site/img/travaux/identite/126.png": {
+        "width": 2001,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--126-480.webp?v=1795763630",
+            "960": "/assets/site/img/opt/travaux--identite--126-960.webp?v=1795763630",
+            "1440": "/assets/site/img/opt/travaux--identite--126-1440.webp?v=1795763630"
+        }
+    },
+    "/assets/site/img/travaux/identite/27.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--27-480.webp?v=1795763629",
+            "960": "/assets/site/img/opt/travaux--identite--27-960.webp?v=1795763629",
+            "1440": "/assets/site/img/opt/travaux--identite--27-1440.webp?v=1795763630"
+        }
+    },
+    "/assets/site/img/travaux/identite/78.jpg": {
+        "width": 3509,
+        "height": 2510,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--78-480.webp?v=1795763632",
+            "960": "/assets/site/img/opt/travaux--identite--78-960.webp?v=1795763632",
+            "1440": "/assets/site/img/opt/travaux--identite--78-1440.webp?v=1795763632"
+        }
+    },
+    "/assets/site/img/travaux/identite/79.jpg": {
+        "width": 2667,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--79-480.webp?v=1795763632",
+            "960": "/assets/site/img/opt/travaux--identite--79-960.webp?v=1795763632",
+            "1440": "/assets/site/img/opt/travaux--identite--79-1440.webp?v=1795763633"
+        }
+    },
+    "/assets/site/img/travaux/identite/80.jpg": {
+        "width": 4500,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--80-480.webp?v=1795763631",
+            "960": "/assets/site/img/opt/travaux--identite--80-960.webp?v=1795763631",
+            "1440": "/assets/site/img/opt/travaux--identite--80-1440.webp?v=1795763631"
+        }
+    },
+    "/assets/site/img/travaux/identite/autre_4.jpg": {
+        "width": 994,
+        "height": 1013,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--autre_4-480.webp?v=1795763629",
+            "994": "/assets/site/img/opt/travaux--identite--autre_4-994.webp?v=1795763629"
+        }
+    },
+    "/assets/site/img/travaux/identite/autre_5.jpg": {
+        "width": 1001,
+        "height": 1013,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--autre_5-480.webp?v=1795763629",
+            "1001": "/assets/site/img/opt/travaux--identite--autre_5-1001.webp?v=1795763629"
+        }
+    },
+    "/assets/site/img/travaux/identite/autre_6.jpg": {
+        "width": 1001,
+        "height": 1000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--autre_6-480.webp?v=1795763629",
+            "1001": "/assets/site/img/opt/travaux--identite--autre_6-1001.webp?v=1795763629"
+        }
+    },
+    "/assets/site/img/travaux/identite/idenity_3.jpg": {
+        "width": 4000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--idenity_3-480.webp?v=1795763628",
+            "960": "/assets/site/img/opt/travaux--identite--idenity_3-960.webp?v=1795763628",
+            "1440": "/assets/site/img/opt/travaux--identite--idenity_3-1440.webp?v=1795763628"
+        }
+    },
+    "/assets/site/img/travaux/identite/idenity_5.jpg": {
+        "width": 4134,
+        "height": 4134,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--idenity_5-480.webp?v=1795763628",
+            "960": "/assets/site/img/opt/travaux--identite--idenity_5-960.webp?v=1795763628",
+            "1440": "/assets/site/img/opt/travaux--identite--idenity_5-1440.webp?v=1795763629"
+        }
+    },
+    "/assets/site/img/travaux/identite/idenity_6.jpg": {
+        "width": 3900,
+        "height": 2600,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--idenity_6-480.webp?v=1795763629",
+            "960": "/assets/site/img/opt/travaux--identite--idenity_6-960.webp?v=1795763629",
+            "1440": "/assets/site/img/opt/travaux--identite--idenity_6-1440.webp?v=1795763629"
+        }
+    },
+    "/assets/site/img/travaux/identite/logo_1.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--logo_1-480.webp?v=1795763630",
+            "960": "/assets/site/img/opt/travaux--identite--logo_1-960.webp?v=1795763630",
+            "1440": "/assets/site/img/opt/travaux--identite--logo_1-1440.webp?v=1795763631"
+        }
+    },
+    "/assets/site/img/travaux/identite/logo_2.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--logo_2-480.webp?v=1795763631",
+            "960": "/assets/site/img/opt/travaux--identite--logo_2-960.webp?v=1795763631",
+            "1440": "/assets/site/img/opt/travaux--identite--logo_2-1440.webp?v=1795763632"
+        }
+    },
+    "/assets/site/img/travaux/identite/logo_3.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--logo_3-480.webp?v=1795763631",
+            "960": "/assets/site/img/opt/travaux--identite--logo_3-960.webp?v=1795763631",
+            "1440": "/assets/site/img/opt/travaux--identite--logo_3-1440.webp?v=1795763631"
+        }
+    },
+    "/assets/site/img/travaux/identite/logo_4.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--logo_4-480.webp?v=1795763633",
+            "960": "/assets/site/img/opt/travaux--identite--logo_4-960.webp?v=1795763633",
+            "1440": "/assets/site/img/opt/travaux--identite--logo_4-1440.webp?v=1795763633"
+        }
+    },
+    "/assets/site/img/travaux/identite/logo_5.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--logo_5-480.webp?v=1795763633",
+            "960": "/assets/site/img/opt/travaux--identite--logo_5-960.webp?v=1795763633",
+            "1440": "/assets/site/img/opt/travaux--identite--logo_5-1440.webp?v=1795763633"
+        }
+    },
+    "/assets/site/img/travaux/identite/logo_6.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--logo_6-480.webp?v=1795763632",
+            "960": "/assets/site/img/opt/travaux--identite--logo_6-960.webp?v=1795763632",
+            "1440": "/assets/site/img/opt/travaux--identite--logo_6-1440.webp?v=1795763632"
+        }
+    },
+    "/assets/site/img/travaux/identite/logo_7.jpg": {
+        "width": 1130,
+        "height": 1345,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--identite--logo_7-480.webp?v=1795763632",
+            "960": "/assets/site/img/opt/travaux--identite--logo_7-960.webp?v=1795763632",
+            "1130": "/assets/site/img/opt/travaux--identite--logo_7-1130.webp?v=1795763632"
+        }
+    },
+    "/assets/site/img/travaux/logos/111.jpg": {
+        "width": 4015,
+        "height": 4001,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--logos--111-480.webp?v=1795763635",
+            "960": "/assets/site/img/opt/travaux--logos--111-960.webp?v=1795763635",
+            "1440": "/assets/site/img/opt/travaux--logos--111-1440.webp?v=1795763636"
+        }
+    },
+    "/assets/site/img/travaux/logos/28.jpg": {
+        "width": 1001,
+        "height": 1001,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--logos--28-480.webp?v=1795763635",
+            "1001": "/assets/site/img/opt/travaux--logos--28-1001.webp?v=1795763635"
+        }
+    },
+    "/assets/site/img/travaux/logos/48.jpg": {
+        "width": 2001,
+        "height": 2001,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--logos--48-480.webp?v=1795763634",
+            "960": "/assets/site/img/opt/travaux--logos--48-960.webp?v=1795763634",
+            "1440": "/assets/site/img/opt/travaux--logos--48-1440.webp?v=1795763634"
+        }
+    },
+    "/assets/site/img/travaux/logos/49.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--logos--49-480.webp?v=1795763634",
+            "960": "/assets/site/img/opt/travaux--logos--49-960.webp?v=1795763634",
+            "1440": "/assets/site/img/opt/travaux--logos--49-1440.webp?v=1795763634"
+        }
+    },
+    "/assets/site/img/travaux/logos/59.png": {
+        "width": 6000,
+        "height": 6000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--logos--59-480.webp?v=1795763634",
+            "960": "/assets/site/img/opt/travaux--logos--59-960.webp?v=1795763635",
+            "1440": "/assets/site/img/opt/travaux--logos--59-1440.webp?v=1795763635"
+        }
+    },
+    "/assets/site/img/travaux/logos/89.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--logos--89-480.webp?v=1795763633",
+            "960": "/assets/site/img/opt/travaux--logos--89-960.webp?v=1795763633",
+            "1440": "/assets/site/img/opt/travaux--logos--89-1440.webp?v=1795763633"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/120.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--120-480.webp?v=1795763650",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--120-960.webp?v=1795763650",
+            "1440": "/assets/site/img/opt/travaux--reseaux_sociaux--120-1440.webp?v=1795763650"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/124.jpg": {
+        "width": 2000,
+        "height": 1936,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--124-480.webp?v=1795763651",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--124-960.webp?v=1795763651",
+            "1440": "/assets/site/img/opt/travaux--reseaux_sociaux--124-1440.webp?v=1795763651"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/13.jpg": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--13-480.webp?v=1795763650",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--13-960.webp?v=1795763650",
+            "1080": "/assets/site/img/opt/travaux--reseaux_sociaux--13-1080.webp?v=1795763650"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/14.jpg": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--14-480.webp?v=1795763649",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--14-960.webp?v=1795763649",
+            "1080": "/assets/site/img/opt/travaux--reseaux_sociaux--14-1080.webp?v=1795763649"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/3.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--3-480.webp?v=1795763654",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--3-960.webp?v=1795763654",
+            "1440": "/assets/site/img/opt/travaux--reseaux_sociaux--3-1440.webp?v=1795763654"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/32.jpg": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--32-480.webp?v=1795763651",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--32-960.webp?v=1795763651",
+            "1080": "/assets/site/img/opt/travaux--reseaux_sociaux--32-1080.webp?v=1795763651"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/34.jpg": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--34-480.webp?v=1795763650",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--34-960.webp?v=1795763651",
+            "1080": "/assets/site/img/opt/travaux--reseaux_sociaux--34-1080.webp?v=1795763651"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/4.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--4-480.webp?v=1795763652",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--4-960.webp?v=1795763652",
+            "1440": "/assets/site/img/opt/travaux--reseaux_sociaux--4-1440.webp?v=1795763652"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/5.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--5-480.webp?v=1795763652",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--5-960.webp?v=1795763652",
+            "1440": "/assets/site/img/opt/travaux--reseaux_sociaux--5-1440.webp?v=1795763652"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/51.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--51-480.webp?v=1795763654",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--51-960.webp?v=1795763654",
+            "1440": "/assets/site/img/opt/travaux--reseaux_sociaux--51-1440.webp?v=1795763655"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/54.jpg": {
+        "width": 2160,
+        "height": 2700,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--54-480.webp?v=1795763653",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--54-960.webp?v=1795763653",
+            "1440": "/assets/site/img/opt/travaux--reseaux_sociaux--54-1440.webp?v=1795763654"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/55.jpg": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--55-480.webp?v=1795763652",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--55-960.webp?v=1795763653",
+            "1080": "/assets/site/img/opt/travaux--reseaux_sociaux--55-1080.webp?v=1795763653"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/6.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--6-480.webp?v=1795763654",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--6-960.webp?v=1795763654",
+            "1440": "/assets/site/img/opt/travaux--reseaux_sociaux--6-1440.webp?v=1795763654"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/64.png": {
+        "width": 480,
+        "height": 480,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--64-480.webp?v=1795763647"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/7.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--7-480.webp?v=1795763653",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--7-960.webp?v=1795763653",
+            "1440": "/assets/site/img/opt/travaux--reseaux_sociaux--7-1440.webp?v=1795763653"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/70.png": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--70-480.webp?v=1795763647",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--70-960.webp?v=1795763647",
+            "1080": "/assets/site/img/opt/travaux--reseaux_sociaux--70-1080.webp?v=1795763647"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/71.png": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--71-480.webp?v=1795763647",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--71-960.webp?v=1795763647",
+            "1080": "/assets/site/img/opt/travaux--reseaux_sociaux--71-1080.webp?v=1795763647"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/72.png": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--72-480.webp?v=1795763648",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--72-960.webp?v=1795763648",
+            "1080": "/assets/site/img/opt/travaux--reseaux_sociaux--72-1080.webp?v=1795763648"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/76.jpg": {
+        "width": 1000,
+        "height": 1000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--76-480.webp?v=1795763647",
+            "1000": "/assets/site/img/opt/travaux--reseaux_sociaux--76-1000.webp?v=1795763647"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/94.jpg": {
+        "width": 1080,
+        "height": 1080,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--94-480.webp?v=1795763652",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--94-960.webp?v=1795763652",
+            "1080": "/assets/site/img/opt/travaux--reseaux_sociaux--94-1080.webp?v=1795763652"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/98.jpg": {
+        "width": 3000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--98-480.webp?v=1795763648",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--98-960.webp?v=1795763648",
+            "1440": "/assets/site/img/opt/travaux--reseaux_sociaux--98-1440.webp?v=1795763648"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/99.jpg": {
+        "width": 3000,
+        "height": 3000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--99-480.webp?v=1795763647",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--99-960.webp?v=1795763648",
+            "1440": "/assets/site/img/opt/travaux--reseaux_sociaux--99-1440.webp?v=1795763648"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/autre_9.png": {
+        "width": 1080,
+        "height": 1350,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--autre_9-480.webp?v=1795763649",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--autre_9-960.webp?v=1795763650",
+            "1080": "/assets/site/img/opt/travaux--reseaux_sociaux--autre_9-1080.webp?v=1795763650"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/idenity_1.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--idenity_1-480.webp?v=1795763649",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--idenity_1-960.webp?v=1795763649",
+            "1440": "/assets/site/img/opt/travaux--reseaux_sociaux--idenity_1-1440.webp?v=1795763649"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/idenity_2.jpg": {
+        "width": 2000,
+        "height": 2000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--idenity_2-480.webp?v=1795763649",
+            "960": "/assets/site/img/opt/travaux--reseaux_sociaux--idenity_2-960.webp?v=1795763649",
+            "1440": "/assets/site/img/opt/travaux--reseaux_sociaux--idenity_2-1440.webp?v=1795763649"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/idenity_4.jpg": {
+        "width": 1000,
+        "height": 1000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--idenity_4-480.webp?v=1795763650",
+            "1000": "/assets/site/img/opt/travaux--reseaux_sociaux--idenity_4-1000.webp?v=1795763650"
+        }
+    },
+    "/assets/site/img/travaux/reseaux_sociaux/rs_1.jpg": {
+        "width": 1000,
+        "height": 1000,
+        "variants": {
+            "480": "/assets/site/img/opt/travaux--reseaux_sociaux--rs_1-480.webp?v=1795763651",
+            "1000": "/assets/site/img/opt/travaux--reseaux_sociaux--rs_1-1000.webp?v=1795763651"
         }
     }
 }

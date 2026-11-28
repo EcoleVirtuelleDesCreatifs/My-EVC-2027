@@ -3,7 +3,7 @@
     <x-kpi label="Séances cette semaine" :value="$week" icon="fa-calendar-days" tone="lav" :sub="$formations->pluck('code')->implode(' + ')" />
     <x-kpi label="Projets à corriger" :value="$pending" icon="fa-pen-to-square" :tone="$pending ? 'cor' : 'ok'" :sub="$pending ? 'En attente de votre retour' : 'Tout est corrigé'" />
     <x-kpi label="Étudiants suivis" :value="$students" icon="fa-user-graduate" tone="info" sub="Actifs" />
-    <x-kpi label="Assiduité moyenne" :value="$rate.' %'" icon="fa-user-check" :tone="$rate >= 80 ? 'ok' : 'warn'" :sub="$toCall ? $toCall.' appel(s) à faire' : 'Appels à jour'" :sub-tone="$toCall ? 'bad' : null" />
+    <x-kpi label="Assiduité moyenne" :value="$rate !== null ? $rate.' %' : '—'" icon="fa-user-check" :tone="$rate === null ? 'mute' : ($rate >= 80 ? 'ok' : 'warn')" :sub="$rate === null ? 'Aucun relevé de présence' : ($toCall ? $toCall.' appel(s) à faire' : 'Appels à jour')" :sub-tone="$toCall ? 'bad' : null" />
   </div>
   <div class="u-grid u-1-1 align-items-start">
     <x-panel title="Prochaines séances" :p0="true">

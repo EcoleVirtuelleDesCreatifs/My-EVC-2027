@@ -27,8 +27,8 @@
     @endif
     @if ($categories->count() > 1)
       <div class="filter-bar nw-filter mt-5 reveal">
-        <button class="active" data-nf="all">Toutes</button>
-        @foreach ($categories as $cat)<button data-nf="{{ $cat }}">{{ $cat }}</button>@endforeach
+        <a class="{{ $category ? '' : 'active' }}" href="{{ route('site.actualites') }}">Toutes</a>
+        @foreach ($categories as $cat)<a class="{{ $category === $cat ? 'active' : '' }}" href="{{ route('site.actualites', ['category' => $cat]) }}">{{ $cat }}</a>@endforeach
       </div>
     @endif
     <div class="row g-4 {{ $categories->count() > 1 ? '' : 'mt-4' }}" id="nwGrid">
@@ -38,6 +38,24 @@
         @unless ($featured)<p class="text-muted-evc">Les premières actualités arrivent bientôt.</p>@endunless
       @endforelse
     </div>
+    @if ($news->hasPages())
+      <nav class="nw-pager mt-5" aria-label="Pages des actualités">
+        @if ($news->onFirstPage())
+          <span class="pg disabled" aria-disabled="true">← Précédent</span>
+        @else
+          <a class="pg" href="{{ $news->previousPageUrl() }}" rel="prev">← Précédent</a>
+        @endif
+        @foreach ($news->getUrlRange(max(1, $news->currentPage() - 2), min($news->lastPage(), $news->currentPage() + 2)) as $p => $url)
+          <a class="pg {{ $p === $news->currentPage() ? 'active' : '' }}" href="{{ $url }}" @if ($p === $news->currentPage()) aria-current="page" @endif>{{ $p }}</a>
+        @endforeach
+        <span class="pg-total d-none d-sm-inline">Page {{ $news->currentPage() }} / {{ $news->lastPage() }}</span>
+        @if ($news->hasMorePages())
+          <a class="pg" href="{{ $news->nextPageUrl() }}" rel="next">Suivant →</a>
+        @else
+          <span class="pg disabled" aria-disabled="true">Suivant →</span>
+        @endif
+      </nav>
+    @endif
   </div>
 </section>
 @include('site.news._cta')

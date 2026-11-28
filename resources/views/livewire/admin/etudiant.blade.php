@@ -13,7 +13,7 @@
 @endphp
 <div @if (! $versement && ! $attribution && ! $editionProfil && ! $corrige && ! $inscription) wire:poll.15s.visible @endif>
   <section class="panel mb-4"><div class="panel-b d-flex flex-wrap align-items-center gap-3">
-    <span class="ini ini-0 fiche-ini">@if ($s->user->avatarUrl())<img src="{{ $s->user->avatarUrl() }}" alt="Photo de {{ $s->user->name }}">@else{{ $s->user->initials() }}@endif</span>
+    <span class="ini ini-0 fiche-ini">@if ($s->photoUrl())<img src="{{ $s->photoUrl() }}" alt="Photo de {{ $s->user->name }}" loading="lazy">@else{{ $s->user->initials() }}@endif</span>
     <div class="flex-grow-1">
       <div class="d-flex align-items-center gap-2 flex-wrap"><b style="font-size:18px">{{ $s->user->name }}</b><span class="mono small muted">{{ $s->matricule }}</span>
         <x-pill :tone="['actif' => 'ok', 'suspendu' => 'bad', 'certifie' => 'info', 'abandon' => 'mute'][$s->status]">{{ \App\Models\Student::STATUSES[$s->status] }}</x-pill></div>
@@ -33,7 +33,7 @@
     <x-kpi label="Disponibilité projets" :value="$E[0]" :icon="$E[2]" :tone="$E[1]" :sub="$etat['late'] ? $etat['late'].' projet(s) en retard' : $E[3]" :sub-tone="$etat['late'] ? 'bad' : null" />
     <x-kpi label="Projets validés" :value="$etat['valides'].' / '.$etat['total']" icon="fa-circle-check" tone="ok" :sub="$etat['aValider'] ? $etat['aValider'].' à valider' : ''" />
     <x-kpi label="Reste à payer" :value="fcfa($s->balance())" icon="fa-wallet" :tone="$s->balance() ? 'cor' : 'ok'" :sub="'Payé : '.fcfa($s->totalPaid())" />
-    <x-kpi label="Assiduité" :value="$s->attendanceRate().' %'" icon="fa-user-check" :tone="$s->attendanceRate() >= 80 ? 'ok' : 'warn'" />
+    <x-kpi label="Assiduité" :value="$s->attendanceRate() !== null ? $s->attendanceRate().' %' : '—'" icon="fa-user-check" :tone="$s->attendanceRate() === null ? 'mute' : ($s->attendanceRate() >= 80 ? 'ok' : 'warn')" :sub="$s->attendanceRate() === null ? 'Aucune présence relevée' : null" />
   </div>
 
   <ul class="nav nav-tabs mb-3">
@@ -54,6 +54,8 @@
                 default => 'À rendre le '.$a->due_on->translatedFormat('j M Y').' · '.mb_strtolower($a->dueText()),
             } }}{{ $a->submissions_count > 1 ? ' · '.$a->submissions_count.' dépôts' : '' }}</div></div>
           <x-pill :tone="$a->tone()">{{ $a->isLate() ? 'En retard' : $a->label(true) }}</x-pill>
+          @if ($a->project->type === 'Personnel')<x-pill :tone="$a->showcased ? 'info' : 'mute'"><i class="fa-solid fa-images me-1"></i>{{ $a->showcased ? 'Publiée au portfolio' : 'Publication masquée' }}</x-pill>
+          @elseif ($a->status === 'valide')<x-pill :tone="$a->showcased ? 'info' : 'mute'">{{ $a->showcased ? 'Portfolio' : 'Masqué du portfolio' }}</x-pill>@endif
           @can('admin.projets')<a class="btn btn-ghost btn-sm" href="{{ route('projet.echanges', $a) }}" wire:navigate><i class="fa-solid fa-comments"></i>Échanges</a>@endcan
           @if ($a->status === 'soumis')@can('admin.projets')<button class="btn btn-ghost btn-sm" wire:click="ouvrirCorrection({{ $a->id }})">Corriger</button>@endcan @endif
         </div>
@@ -158,6 +160,27 @@
         @else<button class="btn btn-outline-danger btn-sm" wire:click="statut('suspendu')" wire:confirm="Suspendre ce compte ? L'étudiant ne pourra plus se connecter.">Suspendre le compte</button>@endif
         @if ($s->status !== 'abandon')<button class="btn btn-ghost btn-sm" wire:click="statut('abandon')" wire:confirm="Marquer cet étudiant en abandon ?">Abandon</button>@endif
       </div>
+    </x-panel>
+    <x-panel title="Dossier pro" class="mt-3">
+      <div class="lib-dl mb-2">
+        <div class="lib-dl-row"><span>CV</span><b>@if ($s->cv_path)<a href="{{ route('fichier.dossier', [$s, 'cv']) }}"><i class="fa-solid fa-download me-1"></i>{{ $s->cv_name }}</a>@else<span class="muted">Non déposé</span>@endif</b></div>
+        <div class="lib-dl-row"><span>Lettre de motivation</span><b>@if ($s->lm_path)<a href="{{ route('fichier.dossier', [$s, 'lm']) }}"><i class="fa-solid fa-download me-1"></i>{{ $s->lm_name }}</a>@else<span class="muted">Non déposée</span>@endif</b></div>
+      </div>
+      @if ($s->biography)<p class="small muted mb-0" style="white-space:pre-line">{{ $s->biography }}</p>@else<p class="small muted mb-0">Aucune biographie renseignée.</p>@endif
+    </x-panel>
+    <x-panel title="Publications personnelles" class="mt-3">
+      <x-slot:tools><a class="btn btn-ghost btn-sm" href="{{ route('admin.portfolio', $s) }}" wire:navigate><i class="fa-solid fa-swatchbook"></i>Portfolio</a></x-slot:tools>
+      @forelse ($pubs as $p)
+        <div class="row-item">
+          <div class="ri-main"><div class="ri-t">{{ $p->project->title }}</div>
+            <div class="ri-s">Publiée le {{ $p->submitted_at?->translatedFormat('j M Y') }} · {{ $p->submissions->flatMap->files->count() }} fichier(s){{ $p->submissions->first()?->links ? ' · '.count($p->submissions->first()->links).' lien(s)' : '' }}</div>
+            @if ($p->submissions->first()?->message)<div class="ri-s">{{ str($p->submissions->first()->message)->limit(160) }}</div>@endif</div>
+          <x-pill :tone="$p->showcased ? 'info' : 'mute'">{{ $p->showcased ? 'Publiée' : 'Masquée' }}</x-pill>
+          @foreach ($p->submissions->flatMap->files->take(2) as $f)<a class="btn btn-quiet btn-sm" href="{{ route('fichier.depot', $f) }}"><i class="fa-solid fa-download"></i>{{ str($f->original_name)->limit(18) }}</a>@endforeach
+        </div>
+      @empty
+        <div class="p-4"><x-empty title="Aucune publication personnelle" text="L’étudiant publie ses réalisations depuis « Mes publications » de son espace. Vous êtes prévenu à chaque publication." /></div>
+      @endforelse
     </x-panel>
   @endif
 

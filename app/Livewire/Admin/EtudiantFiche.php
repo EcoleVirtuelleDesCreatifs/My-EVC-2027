@@ -249,6 +249,8 @@ class EtudiantFiche extends Page
             'payments.recorder', 'schedules.formation', 'certificates', 'finalReports.reviewer']);
         /* Données chargées seulement quand elles sont affichées (la fiche s'actualise toutes les 15 s) */
         $presences = $this->onglet === 'presences' ? $s->presences()->with('seance.formation')->latest('created_at')->take(30)->get() : collect();
+        $pubs = $this->onglet === 'compte' ? $s->assignments->filter(fn ($a) => $a->project->type === 'Personnel')
+            ->sortByDesc('submitted_at')->each->load('submissions.files') : collect();
         $projects = $this->attribution ? Project::whereIn('formation_id', $s->formations->pluck('id'))->where('published', true)
             ->whereDoesntHave('assignments', fn ($q) => $q->where('student_id', $s->id))->orderBy('formation_id')->orderBy('title')->get() : collect();
 
@@ -262,7 +264,7 @@ class EtudiantFiche extends Page
         $parFormation = $s->formations->map(fn ($f) => ['f' => $f, 'due' => (int) $s->schedules->where('formation_id', $f->id)->sum('amount'),
             'paid' => (int) $s->schedules->where('formation_id', $f->id)->sum(fn ($x) => $alloc[$x->id] ?? 0)]);
 
-        return $this->page('livewire.admin.etudiant', ['s' => $s, 'etat' => $dispo->row($s), 'presences' => $presences, 'projects' => $projects, 'schedules' => $s->scheduleRows(),
+        return $this->page('livewire.admin.etudiant', ['s' => $s, 'etat' => $dispo->row($s), 'presences' => $presences, 'projects' => $projects, 'pubs' => $pubs, 'schedules' => $s->scheduleRows(),
             'simulation' => $simulation, 'parFormation' => $parFormation, 'catalogue' => $this->inscription ? \App\Models\Formation::active()->orderBy('position')->get() : collect(),
             'sessions' => $this->inscription ? \App\Models\Promotion::orderByDesc('starts_on')->get() : collect()],
             $s->user->name, 'Administration <span class="sep">›</span> <a href="'.route('admin.etudiants').'" wire:navigate>Étudiants</a> <span class="sep">›</span> '.$s->matricule);

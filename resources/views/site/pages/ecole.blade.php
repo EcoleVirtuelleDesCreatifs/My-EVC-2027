@@ -7,7 +7,7 @@
 @section('content')
 @verbatim
 <header class="page-head">
-  <div class="bg"><img decoding="async" src="/assets/site/img/ceremonie-2.jpg" alt=""></div>
+  <div class="bg"><img decoding="async" src="/assets/site/img/galerie/covers-ceremonie/002.jpg" alt=""></div>
   <div class="container">
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><span>L'école</span></nav>
     <h1 class="mb-3 reveal">Une école ivoirienne, <span>ouverte sur le monde</span></h1>
@@ -51,7 +51,7 @@
   <div class="container"><div class="row g-5 align-items-center">
     <div class="col-lg-5 reveal">
       <div class="position-relative" style="max-width:440px">
-        <div class="ratio-photo" style="aspect-ratio:4/5;box-shadow:var(--shadow)"><img loading="lazy" decoding="async" src="/assets/site/img/fondateur.jpg" alt="Bilé Bossombra, fondateur et directeur général de l'EVC"></div> 
+        <div class="ratio-photo" style="aspect-ratio:2/3;box-shadow:var(--shadow)"><img loading="lazy" decoding="async" src="/assets/site/img/fondateur.jpg" alt="Bilé Bossombra, fondateur et directeur général de l'EVC" style="object-position:center top"></div> 
       </div>
     </div>
     <div class="col-lg-7">
@@ -93,7 +93,7 @@
 <section class="section" id="gouvernance">
   <div class="container">
     <div class="row g-5 align-items-center mb-5">
-      <div class="col-lg-6 reveal"><div class="ratio-photo" style="aspect-ratio:16/9;box-shadow:var(--shadow)"><img loading="lazy" decoding="async" src="/assets/site/img/direction.jpg" alt="La direction de l'EVC"></div><p class="small text-muted-evc mt-2 mb-0">La direction de l'EVC, à votre écoute pour bâtir des partenariats durables.</p></div>
+      <div class="col-lg-6 reveal"><div class="ratio-photo" style="aspect-ratio:4/3;box-shadow:var(--shadow)"><img loading="lazy" decoding="async" src="/assets/site/img/galerie/direction/002.jpg" alt="La direction de l'EVC" style="object-position:center top"></div><p class="small text-muted-evc mt-2 mb-0">La direction de l'EVC, à votre écoute pour bâtir des partenariats durables.</p></div>
       <div class="col-lg-6"><span class="kicker reveal">Organisation et gouvernance</span><h2 class="title reveal d1">Trois directions, <span class="hl">une même exigence de qualité</span></h2><p class="lead-evc reveal d2">Une organisation claire, des responsabilités définies et des fonctions d'appui au service de chaque apprenant.</p>
         <div class="d-flex flex-wrap gap-2 reveal"><span class="chip">Formateurs</span><span class="chip">Relations étudiants</span><span class="chip">Numérique et My EVC</span><span class="chip">Amélioration continue</span></div></div>
     </div>
@@ -138,9 +138,9 @@
     </div>
     <div class="col-lg-6 reveal d1">
       <div class="row g-3">
-        <div class="col-12"><a href="/assets/site/img/caravane.jpg" data-lb="eng" data-caption="L'EVC sur le terrain · CX Meet Up Côte d'Ivoire" class="ratio-photo d-block" style="aspect-ratio:16/10"><img loading="lazy" decoding="async" src="/assets/site/img/caravane.jpg" alt="L'EVC au CX Meet Up Côte d'Ivoire"></a></div>
-        <div class="col-6"><a href="/assets/site/img/conference.jpg" data-lb="eng" data-caption="Prise de parole, échanges et visibilité" class="ratio-photo d-block" style="aspect-ratio:4/3"><img loading="lazy" decoding="async" src="/assets/site/img/conference.jpg" alt="Conférence"></a></div>
-        <div class="col-6"><a href="/assets/site/img/diner.jpg" data-lb="eng" data-caption="Moments partagés" class="ratio-photo d-block" style="aspect-ratio:4/3"><img loading="lazy" decoding="async" src="/assets/site/img/diner.jpg" alt="Moment partagé"></a></div>
+        <div class="col-12"><a href="/assets/site/img/galerie/inclusion/001.jpeg" data-lb="eng" data-caption="Inclusion numérique · l'EVC sur le terrain" class="ratio-photo d-block" style="aspect-ratio:16/10"><img loading="lazy" decoding="async" src="/assets/site/img/galerie/inclusion/001.jpeg" alt="Inclusion numérique · l'EVC sur le terrain"></a></div>
+        <div class="col-6"><a href="/assets/site/img/galerie/inclusion/002.jpeg" data-lb="eng" data-caption="Atelier d'inclusion numérique" class="ratio-photo d-block" style="aspect-ratio:4/3"><img loading="lazy" decoding="async" src="/assets/site/img/galerie/inclusion/002.jpeg" alt="Atelier d'inclusion numérique"></a></div>
+        <div class="col-6"><a href="/assets/site/img/galerie/inclusion/004.jpeg" data-lb="eng" data-caption="Moments partagés" class="ratio-photo d-block" style="aspect-ratio:4/3"><img loading="lazy" decoding="async" src="/assets/site/img/galerie/inclusion/004.jpeg" alt="Moment partagé"></a></div>
       </div>
     </div>
   </div></div>
@@ -157,7 +157,7 @@
 <section class="pt-4">
   <div class="container">
     <div class="cta-band reveal">
-      <div class="bg"><img decoding="async" src="/assets/site/img/direction.jpg" alt=""></div>
+      <div class="bg"><img decoding="async" src="/assets/site/img/galerie/direction/005.jpg" alt=""></div>
       <div class="row g-4 align-items-center">
         <div class="col-lg-7">
           <span class="kicker light">Rentrée 2026–2027 · inscriptions ouvertes</span>

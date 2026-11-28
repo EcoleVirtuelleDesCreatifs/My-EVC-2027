@@ -9,7 +9,7 @@
     @endforeach
     <button type="button" class="{{ $etape === 'toutes' ? 'on' : '' }}" wire:click="$set('etape','toutes')">Toutes</button>
   </div>
-  <div class="panel tbl" wire:loading.class="wire-loading">
+  <div class="panel tbl d-none d-lg-block" wire:loading.class="wire-loading">
     <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Candidat</th><th>Référence</th><th>Formations</th><th>Modalité</th><th>Provenance</th><th>Reçue</th><th>Étape</th><th></th></tr></thead><tbody>
       @forelse ($items as $c)
         <tr>
@@ -26,6 +26,24 @@
         <tr><td colspan="8"><x-empty title="Aucune candidature" /></td></tr>
       @endforelse
     </tbody></table></div>
+  </div>
+  <div class="d-lg-none" wire:loading.class="wire-loading">
+    @forelse ($items as $c)
+      <x-panel :p0="true" class="mb-2">
+        <div class="row-item" style="align-items:flex-start">
+          <x-avatar :src="$c->photoUrl()" :name="$c->full_name" :size="42" />
+          <div class="ri-main">
+            <div class="ri-t">{{ $c->full_name }}</div>
+            <div class="ri-s"><span class="mono">{{ $c->reference }}</span> · {{ $c->created_at->diffForHumans() }}</div>
+            <div class="ri-s d-flex flex-wrap gap-1 mt-1">@foreach ($c->formations as $code)<x-fchip :code="$code" />@endforeach<span class="small muted">{{ $c->mode ?? '' }} · {{ $c->attributionLabel() }}</span></div>
+          </div>
+          <x-pill :tone="$c->stageTone()">{{ $c->stageLabel() }}</x-pill>
+          <a class="btn btn-ghost btn-sm" href="{{ route('admin.candidature', $c) }}" wire:navigate>Ouvrir</a>
+        </div>
+      </x-panel>
+    @empty
+      <x-panel><x-empty title="Aucune candidature" /></x-panel>
+    @endforelse
   </div>
   <div class="mt-3">{{ $items->links() }}</div>
 </div>

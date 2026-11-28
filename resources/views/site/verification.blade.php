@@ -17,7 +17,7 @@
         <div class="reg-form">
           <p class="form-label mb-2">Référence du document</p>
           <p class="reg-hint mb-3">La vérification se fait sur le registre officiel de l'EVC : saisissez-y la référence imprimée en bas du document.</p>
-          <a class="btn btn-evc btn-lg w-100 d-inline-flex align-items-center justify-content-center gap-2" href="https://verification.ecolevirtuelledescreatifs.com/">Vérifier sur le registre officiel <svg class="ico"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn-evc btn-lg w-100 d-inline-flex align-items-center justify-content-center gap-2" href="https://verification.ecolevirtuelledescreatifs.com/" target="_blank" rel="noopener">Vérifier sur le registre officiel <svg class="ico"><use href="#i-arrow"/></svg></a>
         </div>
         @if ($code)
           @if ($certificate)

@@ -2,6 +2,7 @@
   <div class="stack">
     <x-panel :title="$c->full_name">
       <x-slot:tools><x-pill :tone="$c->stageTone()">{{ $c->stageLabel() }}</x-pill></x-slot:tools>
+      <div class="d-flex align-items-center gap-3 mb-3"><x-avatar :src="$c->photoUrl()" :name="$c->full_name" :size="64" style="font-size:1.2rem" /><div class="small muted">Candidat{{ $c->student ? ' · devenu étudiant' : '' }} — photo d'identité de la préinscription</div></div>
       <div class="d-flex flex-wrap gap-3 small mb-3">
         <span class="mono">{{ $c->reference }}</span><span><i class="fa-solid fa-envelope me-1"></i>{{ $c->email }}</span>
         <span><i class="fa-solid fa-phone me-1"></i>{{ $c->phone }}</span><span><i class="fa-regular fa-clock me-1"></i>{{ $c->created_at->translatedFormat('j F Y à H\hi') }}</span>
@@ -60,7 +61,7 @@
       <x-panel title="Premier versement">
         @if ($c->first_payment)
           <p class="mb-1"><b>{{ fcfa($c->first_payment['amount']) }}</b> · {{ $c->first_payment['method'] }}</p>
-          <p class="small muted">Reçu le {{ \Carbon\Carbon::parse($c->first_payment['paid_on'])->format('d/m/Y') }}@if (! empty($c->first_payment['transaction_ref'])) · Réf. {{ $c->first_payment['transaction_ref'] }}@endif</p>
+          <p class="small muted">Reçu le {{ \Carbon\Carbon::parse($c->first_payment['paid_on'])->format('d/m/Y') }}@php($refPublic = ($c->first_payment['transaction_ref'] ?? '') && ! str_starts_with($c->first_payment['transaction_ref'], 'import-') ? $c->first_payment['transaction_ref'] : null)@if ($refPublic) · Réf. {{ $refPublic }}@endif</p>
           @if ($c->firstPayment)
             <p class="small">Déjà déduit du solde étudiant.</p>
             <a class="btn btn-ghost btn-sm" href="{{ route('pdf.recu', $c->firstPayment) }}" target="_blank" rel="noopener">Reçu {{ $c->firstPayment->receipt_number }}</a>

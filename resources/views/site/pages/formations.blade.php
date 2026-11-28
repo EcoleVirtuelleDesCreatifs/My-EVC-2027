@@ -7,7 +7,7 @@
 @section('content')
 @verbatim
 <header class="page-head">
-  <div class="bg"><img decoding="async" src="/assets/site/img/atelier.jpg" alt=""></div>
+  <div class="bg"><img decoding="async" src="/assets/site/img/galerie/apprendre/001.jpg" alt=""></div>
   <div class="container">
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><span>Formations</span></nav>
     <h1 class="mb-3 reveal">Trois formations, un seul objectif : <span>votre métier</span></h1>
@@ -15,21 +15,9 @@
     <div class="d-flex flex-wrap gap-3 mt-4 reveal d2"><a href="#comparatif" class="btn btn-evc">Comparer les formations</a><a href="/admissions" class="btn btn-outline-light">Admissions & tarifs</a></div>
   </div>
 </header>
-<section class="section">
+<section class="section f-index-section">
   <div class="container">
-    <div class="row g-4"><div class="col-md-6 col-lg-4 reveal"><article class="f-card" >
-  <a href="/formation-design" class="media d-block"><img loading="lazy" decoding="async" src="/assets/site/img/atelier.jpg" alt="Infographie & design graphique"><span class="dur">4 MOIS</span><span class="letter" style="background:var(--orange)">A</span></a>
-  <div class="body"><h4><a href="/formation-design" class="text-decoration-none" style="color:inherit">Infographie & design graphique</a></h4><p>Vous aimez les couleurs, les images, les idées ? En 4 mois, apprenez à créer des logos, des affiches et des visuels de niveau professionnel.</p><div class="tools mt-auto"><span>PHOTOSHOP</span><span>ILLUSTRATOR</span><span>INDESIGN</span></div></div>
-  <div class="foot"><div><b>185 000 FCFA</b><small>ou 2 × : 95 000 + 90 000 FCFA</small></div><a href="/formation-design" class="go" aria-label="Voir la formation Infographie & design graphique"><svg class="ico"><use href="#i-arrow"/></svg></a></div>
-</article></div><div class="col-md-6 col-lg-4 reveal d1"><article class="f-card" >
-  <a href="/formation-community-management" class="media d-block"><img loading="lazy" decoding="async" src="/assets/site/img/promo-cm.jpg" alt="Community management & social media"><span class="dur">2 MOIS</span><span class="letter" style="background:var(--royal)">B</span></a>
-  <div class="body"><h4><a href="/formation-community-management" class="text-decoration-none" style="color:inherit">Community management & social media</a></h4><p>Facebook, Instagram, TikTok : apprenez à animer une communauté, à créer des contenus qui marchent et à mesurer vos résultats.</p><div class="tools mt-auto"><span>FACEBOOK</span><span>INSTAGRAM</span><span>TIKTOK</span><span>PUBLICITÉ SOCIALE</span></div></div>
-  <div class="foot"><div><b>165 000 FCFA</b><small>ou 2 × : 85 000 + 80 000 FCFA</small></div><a href="/formation-community-management" class="go" aria-label="Voir la formation Community management & social media"><svg class="ico"><use href="#i-arrow"/></svg></a></div>
-</article></div><div class="col-md-6 col-lg-4 reveal d2"><article class="f-card" >
-  <a href="/formation-bureautique" class="media d-block"><img loading="lazy" decoding="async" src="/assets/site/img/classe-4.jpg" alt="Bureautique & informatique (GIA)"><span class="dur">2 MOIS</span><span class="letter" style="background:var(--blue)">C</span></a>
-  <div class="body"><h4><a href="/formation-bureautique" class="text-decoration-none" style="color:inherit">Bureautique & informatique (GIA)</a></h4><p>Word, Excel, PowerPoint, Google : devenez la personne sur qui tout le bureau peut compter.</p><div class="tools mt-auto"><span>WORD</span><span>EXCEL</span><span>POWERPOINT</span><span>GOOGLE WORKSPACE</span></div></div>
-  <div class="foot"><div><b>265 000 FCFA</b><small>ou 2 × : 140 000 + 125 000 FCFA</small></div><a href="/formation-bureautique" class="go" aria-label="Voir la formation Bureautique & informatique (GIA)"><svg class="ico"><use href="#i-arrow"/></svg></a></div>
-</article></div></div>
+    <div class="f-index"><a href="/formation-design" class="f-index-item reveal"><span class="f-index-num" style="--accent:var(--orange)">01</span><span class="f-index-media"><img loading="lazy" decoding="async" src="/assets/site/img/galerie/formations/infographie.png" alt="Infographie &amp; design graphique"><span class="dur">4 MOIS</span></span><span class="f-index-body"><span class="f-index-title">Infographie &amp; design graphique</span><span class="f-index-desc">Vous aimez les couleurs, les images, les idées ? En 4 mois, apprenez à créer des logos, des affiches et des visuels de niveau professionnel.</span><span class="f-index-tools"><span>PHOTOSHOP</span><span>ILLUSTRATOR</span><span>INDESIGN</span></span></span><span class="f-index-side"><span class="f-index-price">185 000 FCFA<small>ou 2 × : 95 000 + 90 000 FCFA</small></span><span class="f-index-go"><svg class="ico"><use href="#i-arrow"/></svg></span></span></a><a href="/formation-community-management" class="f-index-item reveal d1"><span class="f-index-num" style="--accent:var(--royal)">02</span><span class="f-index-media"><img loading="lazy" decoding="async" src="/assets/site/img/galerie/formations/community-management.png" alt="Community management &amp; social media"><span class="dur">2 MOIS</span></span><span class="f-index-body"><span class="f-index-title">Community management &amp; social media</span><span class="f-index-desc">Facebook, Instagram, TikTok : apprenez à animer une communauté, à créer des contenus qui marchent et à mesurer vos résultats.</span><span class="f-index-tools"><span>FACEBOOK</span><span>INSTAGRAM</span><span>TIKTOK</span><span>PUBLICITÉ SOCIALE</span></span></span><span class="f-index-side"><span class="f-index-price">165 000 FCFA<small>ou 2 × : 85 000 + 80 000 FCFA</small></span><span class="f-index-go"><svg class="ico"><use href="#i-arrow"/></svg></span></span></a><a href="/formation-bureautique" class="f-index-item reveal d2"><span class="f-index-num" style="--accent:var(--blue)">03</span><span class="f-index-media"><img loading="lazy" decoding="async" src="/assets/site/img/galerie/formations/gestion-informatique.png" alt="Bureautique &amp; informatique (GIA)"><span class="dur">2 MOIS</span></span><span class="f-index-body"><span class="f-index-title">Bureautique &amp; informatique (GIA)</span><span class="f-index-desc">Word, Excel, PowerPoint, Google : devenez la personne sur qui tout le bureau peut compter.</span><span class="f-index-tools"><span>WORD</span><span>EXCEL</span><span>POWERPOINT</span><span>GOOGLE WORKSPACE</span></span></span><span class="f-index-side"><span class="f-index-price">265 000 FCFA<small>ou 2 × : 140 000 + 125 000 FCFA</small></span><span class="f-index-go"><svg class="ico"><use href="#i-arrow"/></svg></span></span></a></div>
     <div class="mt-4 p-4 rounded-4 d-flex flex-wrap gap-3 align-items-center reveal" style="border:1.5px dashed rgba(14,26,60,.2)"><span class="d-grid" style="width:48px;height:48px;border-radius:14px;place-items:center;background:var(--cream);color:var(--royal)"><svg class="ico"><use href="#i-bulb"/></svg></span><div class="flex-grow-1"><b style="color:var(--navy)">Une offre appelée à évoluer</b><div class="small text-muted-evc">Intelligence artificielle, nouveaux métiers du numérique : nous préparons déjà les formations de demain. De nouveaux programmes ouvriront après validation par l'école.</div></div><a href="/contact" class="link-arrow">Être informé <svg class="ico"><use href="#i-arrow"/></svg></a></div>
   </div>
 </section>
@@ -64,7 +52,7 @@
 <section class="pt-4">
   <div class="container">
     <div class="cta-band reveal">
-      <div class="bg"><img decoding="async" src="/assets/site/img/atelier.jpg" alt=""></div>
+      <div class="bg"><img decoding="async" src="/assets/site/img/galerie/apprendre/005.jpg" alt=""></div>
       <div class="row g-4 align-items-center">
         <div class="col-lg-7">
           <span class="kicker light">Rentrée 2026–2027 · inscriptions ouvertes</span>

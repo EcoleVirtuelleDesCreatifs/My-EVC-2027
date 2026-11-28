@@ -6,7 +6,7 @@
   <section class="pc-chat" aria-label="Conversation du projet">
     <header class="pc-head">
       <span class="pc-avatar" aria-hidden="true">
-        @if ($avatar = $a->student->user->avatarUrl())<img src="{{ $avatar }}" alt="">@else{{ $a->student->user->initials() }}@endif
+        @if ($avatar = ($a->student->user->avatarUrl() ?? $a->student->photoUrl()))<img src="{{ $avatar }}" alt="Photo de {{ $a->student->user->name }}">@else{{ $a->student->user->initials() }}@endif
       </span>
       <div class="pc-person">
         <h2>{{ $a->student->name }}</h2>

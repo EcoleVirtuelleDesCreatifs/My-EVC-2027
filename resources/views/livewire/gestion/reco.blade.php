@@ -25,7 +25,7 @@
   @if ($sansProjet->isNotEmpty())
     <x-panel title="Étudiants sans RECO 60" :p0="true" class="mt-4">
       @foreach ($sansProjet as $s)
-        <div class="row-item"><span class="ini">{{ $s->user->initials() }}</span><div class="ri-main"><div class="ri-t">{{ $s->user->name }}</div><div class="ri-s">{{ $s->formations->where('has_reco', true)->pluck('code')->implode(', ') }}</div></div>
+        <div class="row-item"><x-avatar :src="$s->photoUrl()" :name="$s->user->name" /><div class="ri-main"><div class="ri-t">{{ $s->user->name }}</div><div class="ri-s">{{ $s->formations->where('has_reco', true)->pluck('code')->implode(', ') }}</div></div>
           <a class="btn btn-ghost btn-sm" href="{{ route('myevc.messagerie') }}" wire:navigate><i class="fa-solid fa-message"></i>Relancer</a></div>
       @endforeach
     </x-panel>

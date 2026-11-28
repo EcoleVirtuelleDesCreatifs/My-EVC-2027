@@ -3,9 +3,13 @@
 use Illuminate\Support\Carbon;
 
 if (! function_exists('fcfa')) {
-    /** 185000 → « 185 000 FCFA » */
+    /** 185000 → « 185 000 FCFA » ; « •••••• » quand l'utilisateur masque les montants. */
     function fcfa(int|float|null $n): string
     {
+        if (session('masquer_montants')) {
+            return '••••••';
+        }
+
         return number_format((float) $n, 0, ',', ' ').' FCFA';
     }
 }

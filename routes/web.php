@@ -63,6 +63,10 @@ Route::prefix('myevc')->group(function () {
         Route::get('/fichiers/outil/{tool}', [FileController::class, 'starterTool'])->name('fichier.outil');
         Route::get('/fichiers/depense/{expense}', [FileController::class, 'expenseReceipt'])->name('fichier.depense');
         Route::get('/fichiers/rapport/{report}', [FileController::class, 'finalReport'])->name('fichier.rapport');
+        Route::get('/fichiers/dossier/{student}/{kind}', [FileController::class, 'dossier'])->name('fichier.dossier');
+        Route::get('/fichiers/candidature-offre/{application}', [FileController::class, 'offre'])->name('fichier.candidature.offre');
+        Route::get('/fichiers/photo/{student}', [FileController::class, 'photo'])->name('fichier.photo');
+        Route::get('/fichiers/candidature/{candidature}/photo', [FileController::class, 'candidaturePhoto'])->name('fichier.candidature.photo');
         Route::get('/fichiers/depot/{file}/apercu', [FileController::class, 'submissionPreview'])->name('fichier.depot.apercu');
         Route::get('/messagerie', Shared\Messagerie::class)->name('myevc.messagerie');
         Route::get('/messagerie/fichier/{message}', [FileController::class, 'message'])->name('fichier.message');
@@ -77,6 +81,9 @@ Route::prefix('myevc')->group(function () {
             Route::get('/projets', Etudiant\Projets::class)->middleware('formation.active')->name('projets');
             Route::get('/projets/{assignment}', Etudiant\ProjetDetail::class)->middleware('formation.active')->name('projet');
             Route::get('/portfolio', Etudiant\Portfolio::class)->name('portfolio');
+            Route::get('/publications', Etudiant\Publications::class)->name('publications');
+            Route::get('/dossier-pro', Etudiant\DossierPro::class)->name('dossier');
+            Route::get('/offres', Etudiant\Offres::class)->name('offres');
             Route::get('/rapport-fin-formation', Etudiant\Rapport::class)->name('rapport');
             Route::get('/outils-de-demarrage', Etudiant\Demarrage::class)->middleware('formation.active')->name('demarrage');
             Route::get('/bibliotheque', Etudiant\Bibliotheque::class)->middleware('formation.active')->name('bibliotheque');
@@ -114,6 +121,8 @@ Route::prefix('myevc')->group(function () {
             Route::get('/candidatures/fichier/{file}', [FileController::class, 'candidature'])->middleware('can:admin.candidatures')->name('candidature.fichier');
             Route::get('/etudiants', Admin\Etudiants::class)->middleware('can:admin.etudiants')->name('etudiants');
             Route::get('/etudiants/{student}', Admin\EtudiantFiche::class)->middleware('can:admin.etudiants')->name('etudiant');
+            Route::get('/etudiants/{student}/dossier-pro', Etudiant\DossierPro::class)->middleware('can:admin.etudiants')->name('etudiant.dossier');
+            Route::get('/etudiants/{student}/publications', Etudiant\Publications::class)->middleware('can:admin.etudiants')->name('etudiant.publications');
             Route::get('/formations', Admin\Formations::class)->middleware('can:admin.formations')->name('formations');
             Route::get('/seances', Admin\Seances::class)->middleware('can:admin.formations')->name('seances');
             Route::get('/projets', Admin\Projets::class)->middleware('can:admin.projets')->name('projets');
@@ -121,6 +130,8 @@ Route::prefix('myevc')->group(function () {
             Route::get('/projets/{project}/modifier', Admin\ProjetEditeur::class)->middleware('can:admin.projets')->name('projet.modifier');
             Route::get('/portfolios', Admin\Portfolios::class)->middleware('can:admin.etudiants')->name('portfolios');
             Route::get('/portfolios/{student}', Admin\PortfolioEtudiant::class)->middleware('can:admin.etudiants')->name('portfolio');
+            Route::get('/dossiers-publications', Admin\DossiersPublications::class)->middleware('can:admin.etudiants')->name('dossiers');
+            Route::get('/offres', Admin\Offres::class)->middleware('can:admin.etudiants')->name('offres');
             Route::get('/disponibilite', Admin\Disponibilite::class)->middleware('can:admin.projets')->name('disponibilite');
             Route::get('/finances', Admin\Finances::class)->middleware('can:admin.finances')->name('finances');
             Route::get('/bibliotheque', Admin\Bibliotheque::class)->middleware('can:admin.bibliotheque')->name('bibliotheque');

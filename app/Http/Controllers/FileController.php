@@ -32,6 +32,51 @@ class FileController extends Controller
         return Storage::disk('local')->download($resource->path, Str::slug($resource->title).'.'.pathinfo($resource->path, PATHINFO_EXTENSION));
     }
 
+    /** CV ou lettre de motivation d'un étudiant : lui-même ou un membre de l'équipe. */
+    public function dossier(Request $request, \App\Models\Student $student, string $kind)
+    {
+        abort_unless(in_array($kind, ['cv', 'lm'], true), 404);
+        $u = $request->user();
+        abort_unless($u->student?->id === $student->id || in_array($u->space(), ['admin', 'formateur'], true), 403);
+        [$path, $name] = $kind === 'cv' ? [$student->cv_path, $student->cv_name] : [$student->lm_path, $student->lm_name];
+        abort_unless($path && Storage::disk('local')->exists($path), 404, 'Aucun fichier déposé.');
+
+        return Storage::disk('local')->download($path, $name ?: basename($path));
+    }
+
+    /** CV joint à une candidature d'offre d'emploi : étudiant propriétaire ou équipe. */
+    public function offre(Request $request, \App\Models\JobApplication $application)
+    {
+        $u = $request->user();
+        abort_unless($u->student?->id === $application->student_id || in_array($u->space(), ['admin', 'formateur'], true), 403);
+        abort_unless($application->cv_path && Storage::disk('local')->exists($application->cv_path), 404, 'Aucun fichier joint.');
+
+        return Storage::disk('local')->download($application->cv_path, $application->cv_name ?: basename($application->cv_path));
+    }
+
+    /** Photo d'identité jointe à une candidature, affichée en ligne (administratif). */
+    public function candidaturePhoto(Request $request, \App\Models\Candidature $candidature)
+    {
+        $u = $request->user();
+        abort_unless($u->student?->id === $candidature->student_id || $u->can('admin.candidatures') || in_array($u->space(), ['admin'], true), 403);
+        $file = $candidature->files()->oldest()->get()
+            ->first(fn ($f) => preg_match('/\.(jpe?g|png|webp|gif)$/i', $f->original_name ?? '') && Storage::disk('local')->exists($f->path));
+        abort_unless($file, 404, 'Aucune photo disponible.');
+
+        return response()->file(Storage::disk('local')->path($file->path));
+    }
+
+    /** Photo de profil de l'étudiant : photo d'identité jointe à sa candidature. */
+    public function photo(Request $request, \App\Models\Student $student)
+    {
+        $u = $request->user();
+        abort_unless($u->student?->id === $student->id || in_array($u->space(), ['admin', 'formateur'], true), 403);
+        $file = $student->photoCandidature();
+        abort_unless($file, 404, 'Aucune photo disponible.');
+
+        return response()->file(Storage::disk('local')->path($file->path));
+    }
+
     public function submission(Request $request, SubmissionFile $file)
     {
         $this->authorizeSubmission($request, $file);

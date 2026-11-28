@@ -148,7 +148,13 @@ class ResponsiveImages
 
     private static function load(string $path): \GdImage
     {
-        $image = preg_match('/\.png$/i', $path) ? imagecreatefrompng($path) : imagecreatefromjpeg($path);
+        // Certains fichiers portent une extension ne correspondant pas à leur contenu réel.
+        $mime = @mime_content_type($path) ?: '';
+        $image = match (true) {
+            str_contains($mime, 'png') => imagecreatefrompng($path),
+            str_contains($mime, 'jpeg'), str_contains($mime, 'jpg') => imagecreatefromjpeg($path),
+            default => imagecreatefromstring((string) file_get_contents($path)),
+        };
 
         return match (self::orientation($path)) {
             3 => imagerotate($image, 180, 0), 6 => imagerotate($image, -90, 0), 8 => imagerotate($image, 90, 0), default => $image,

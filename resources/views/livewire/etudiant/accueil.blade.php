@@ -34,12 +34,25 @@
       <span class="ec-bar"><x-bar :pct="$s->totalDue() ? $s->totalPaid() / $s->totalDue() * 100 : 100" tone="ok" /></span></a>
   </div>
 
+  @php($checklistTodo = collect($checklist)->where(fn ($c) => ! $c[1]))
+  @if (! $readOnly && $checklistTodo->isNotEmpty())
+    <section class="e-progress mb-3">
+      <div class="ep-h"><span>Bienvenue — complétez votre espace</span><b>{{ count($checklist) - $checklistTodo->count() }} / {{ count($checklist) }}</b></div>
+      @foreach ($checklist as [$label, $ok, $route])
+        <a class="ep-row text-decoration-none" href="{{ route($route) }}" wire:navigate>
+          <i class="fa-solid {{ $ok ? 'fa-circle-check text-success' : 'fa-circle muted' }} me-1"></i><span class="ep-f flex-grow-1 {{ $ok ? 'muted' : '' }}" style="{{ $ok ? 'text-decoration:line-through' : '' }}">{{ $label }}</span>
+          @unless ($ok)<span class="small" style="color:var(--cor,#F39822)">À faire</span>@endunless
+        </a>
+      @endforeach
+    </section>
+  @endif
+
   <section class="e-progress">
     <div class="ep-h"><span>Ma progression</span><b>{{ $progress->count() ? round($progress->avg('pct')) : 0 }} %</b></div>
     @foreach ($progress as $p)
       <div class="ep-row"><span class="ep-f"><x-fchip :code="$p['f']->code" /><span class="d-none d-sm-inline">{{ $p['f']->short_name }}</span></span><span class="ep-bar"><x-bar :pct="$p['pct']" :tone="'c-'.$p['f']->code" /></span><span class="ep-n">{{ $p['pct'] }} %</span></div>
     @endforeach
-    <div class="ep-foot"><span><i class="fa-solid fa-check"></i>{{ $validated }} / {{ $total }} projets validés</span><span><i class="fa-solid fa-user-check"></i>Assiduité {{ $s->attendanceRate() }} %</span>
+    <div class="ep-foot"><span><i class="fa-solid fa-check"></i>{{ $validated }} / {{ $total }} projets validés</span><span><i class="fa-solid fa-user-check"></i>Assiduité {{ $s->attendanceRate() !== null ? $s->attendanceRate().' %' : 'pas de relevé' }}</span>
       @if ($s->promotion)<span><i class="fa-regular fa-hourglass-half"></i>Fin de formation le {{ $s->promotion->ends_on->translatedFormat('j F Y') }}</span>@endif</div>
   </section>
 </div>

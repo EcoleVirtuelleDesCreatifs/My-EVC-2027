@@ -14,7 +14,7 @@
 <table class="t">
   <tr><th colspan="2">Paiement</th></tr>
   <tr><td style="width:35%">Mode</td><td>{{ $p->method }}</td></tr>
-  @if ($p->transaction_ref)<tr><td>Référence de transaction</td><td>{{ $p->transaction_ref }}</td></tr>@endif
+  @if ($p->publicTransactionRef())<tr><td>Référence de transaction</td><td>{{ $p->publicTransactionRef() }}</td></tr>@endif
   <tr><td>Enregistré par</td><td>{{ $p->recorder?->name ?? 'Service financier' }}</td></tr>
   @if ($p->note)<tr><td>Note</td><td>{{ $p->note }}</td></tr>@endif
 </table>

@@ -29,7 +29,7 @@ class Portfolio
     /** Projets validés, du plus récent au plus ancien, chacun enrichi de `work` (rendu validé), `cover`, `review`. */
     public static function items(Student $student, ?array $formationIds = null): Collection
     {
-        return $student->assignments()->where('status', 'valide')
+        return $student->assignments()->where('status', 'valide')->where('showcased', true)
             ->when($formationIds !== null, fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('formation_id', $formationIds)))
             ->with(['project.formation', 'submissions.files', 'comments' => fn ($q) => $q->where('kind', 'validation')->with('user')])
             ->orderByDesc('validated_at')->orderByDesc('id')->get()

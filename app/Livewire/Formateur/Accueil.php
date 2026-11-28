@@ -21,7 +21,7 @@ class Accueil extends Page
         $pending = Assignment::where('status', 'soumis')->whereHas('project', fn ($q) => $q->whereIn('formation_id', $fids))->count();
         $students = \App\Models\Student::whereHas('enrollments', fn ($q) => $q->whereIn('formation_id', $fids))->where('status', 'actif')->count();
         $pastIds = Seance::whereIn('formation_id', $fids)->where('ends_at', '<', now())->pluck('id');
-        $rate = Presence::whereIn('seance_id', $pastIds)->count() ? round(Presence::whereIn('seance_id', $pastIds)->whereIn('status', ['present', 'retard'])->count() / Presence::whereIn('seance_id', $pastIds)->count() * 100) : 100;
+        $rate = Presence::whereIn('seance_id', $pastIds)->count() ? round(Presence::whereIn('seance_id', $pastIds)->whereIn('status', ['present', 'retard'])->count() / Presence::whereIn('seance_id', $pastIds)->count() * 100) : null;
         $toCall = Seance::whereIn('id', $pastIds)->where('starts_at', '>=', now()->subDays(14))->whereDoesntHave('presences')->count();
 
         return $this->page('livewire.formateur.accueil', compact('u', 'formations', 'week', 'next', 'queue', 'pending', 'students', 'rate', 'toCall'),

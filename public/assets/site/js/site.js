@@ -59,6 +59,22 @@ $$('.filter-bar[data-target]').forEach(fb=>{const grid=$(fb.dataset.target);if(!
   $$('button',fb).forEach(b=>b.addEventListener('click',()=>{$$('button',fb).forEach(x=>x.classList.remove('active'));b.classList.add('active');
     const f=b.dataset.filter;$$('.g-item',grid).forEach(it=>it.classList.toggle('hide',f!=='all'&&!it.dataset.cat.split(' ').includes(f)))}))});
 
+/* Pagination des galeries : bouton "Afficher plus" */
+$$('.gallery[data-paginate]').forEach(grid=>{
+  const btn=$(`[data-more="#${grid.id}"]`);if(!btn)return;
+  const first=+grid.dataset.paginate||18,step=+grid.dataset.step||first,label=btn.dataset.label||'Afficher plus';
+  const pool=()=>$$('.g-item',grid).filter(i=>!i.classList.contains('hide'));
+  const waiting=()=>pool().filter(i=>i.classList.contains('g-wait'));
+  const sync=()=>{const r=waiting().length;btn.classList.toggle('d-none',!r);
+    btn.textContent=r?`${label} · ${r} restantes`:label};
+  const page=()=>{const vis=pool();vis.forEach((it,ix)=>it.classList.toggle('g-wait',ix>=first));sync()};
+  btn.addEventListener('click',()=>{const batch=waiting().slice(0,step);batch.forEach(i=>i.classList.remove('g-wait'));sync();
+    batch[0]&&batch[0].scrollIntoView({behavior:'smooth',block:'start'})});
+  const fb=$(`.filter-bar[data-target="#${grid.id}"]`);
+  fb&&$$('button',fb).forEach(b=>b.addEventListener('click',page));
+  page();
+});
+
 /* Lightbox */
 const lb=$('#lightbox');
 if(lb){const img=$('img',lb),cap=$('.lb-cap',lb);let list=[],idx=0;
@@ -110,8 +126,6 @@ $$('[data-share]').forEach(sh=>{
   c&&c.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(u)}catch(e){const i=document.createElement('input');i.value=u;document.body.appendChild(i);i.select();try{document.execCommand('copy')}catch(_){}i.remove()}
     c.classList.add('ok');setTimeout(()=>c.classList.remove('ok'),1800)});
 });
-$$('.nw-filter button').forEach(b=>b.addEventListener('click',()=>{$$('.nw-filter button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
-  $$('.nw-col').forEach(c=>c.classList.toggle('hide',b.dataset.nf!=='all'&&c.dataset.cat!==b.dataset.nf))}));
 
 /* Titre du hero : chaque ligne tient sur une ligne, quelle que soit la police */
 const ht=$('.h3-title');

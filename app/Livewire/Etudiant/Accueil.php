@@ -37,6 +37,15 @@ class Accueil extends Page
         $paySoon = $nextPay && $nextPay->due_on->lte(now()->addDays(7)) ? $nextPay : null;
         $quiz = \App\Models\Quiz::visibleFor($fids)->with(['attempts' => fn ($q) => $q->where('student_id', $s->id)])->get()->first(fn ($q) => $q->stateFor($s)[2] && ! $q->stateFor($s)[3]);
         $readOnly = $s->isReadOnly();
+
+        // Checklist d'accueil : étapes de prise en main, masquée une fois tout complété.
+        $checklist = [
+            ['Photo de profil ajoutée', (bool) $s->user->avatarUrl(), 'myevc.profil'],
+            ['CV déposé dans mon dossier pro', (bool) $s->cv_path, 'etudiant.dossier'],
+            ['Biographie rédigée', (bool) $s->biography, 'etudiant.dossier'],
+            ['Premier cours rejoint', $s->presences()->exists(), 'etudiant.cours'],
+            ['Premier projet démarré', $s->assignments()->whereHas('submissions')->exists(), 'etudiant.projets'],
+        ];
         $action = match (true) {
             $readOnly => ['tone' => 'calm', 'k' => 'Formation terminée', 't' => 'Bravo pour votre parcours à l’EVC !', 's' => 'Retrouvez vos réalisations validées dans votre portfolio et téléchargez votre certificat lorsqu’il est délivré.',
                 'btn' => ['route' => route('etudiant.portfolio'), 'l' => 'Voir mon portfolio', 'ic' => 'fa-swatchbook']],
@@ -55,7 +64,7 @@ class Accueil extends Page
         $validated = $s->assignments()->where('status', 'valide')->count();
         $total = $s->assignments()->count();
 
-        return $this->page('livewire.etudiant.accueil', compact('s', 'action', 'next', 'open', 'nextPay', 'progress', 'validated', 'total', 'readOnly'),
+        return $this->page('livewire.etudiant.accueil', compact('s', 'action', 'next', 'open', 'nextPay', 'progress', 'validated', 'total', 'readOnly', 'checklist'),
             'Accueil', 'Espace étudiant · '.ucfirst(now()->translatedFormat('l j F Y')));
     }
 }

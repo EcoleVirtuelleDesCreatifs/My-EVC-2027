@@ -7,7 +7,7 @@
     <button class="btn btn-primary d-sm-none mb-3" wire:click="creer"><i class="fa-solid fa-user-plus"></i>Nouvel utilisateur</button>
     <div class="panel tbl"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Utilisateur</th><th>Rôle</th><th>Dernière connexion</th><th>Statut</th><th></th></tr></thead><tbody>
       @foreach ($team as $m)
-        <tr><td><div class="d-flex align-items-center gap-2"><span class="ini">{{ $m->initials() }}</span><div><b>{{ $m->name }}</b><div class="small muted">{{ $m->email }}</div></div></div></td>
+        <tr><td><div class="d-flex align-items-center gap-2"><x-avatar :src="($m->avatarUrl() ?? $m->student?->photoUrl())" :name="$m->name" /><div><b>{{ $m->name }}</b><div class="small muted">{{ $m->email }}</div></div></div></td>
           <td class="small">{{ $m->getRoleNames()->first() === 'formateur' ? 'Formateur · '.$m->trainerProfiles->map(fn ($t) => $t->formation->code)->implode(', ') : $m->getRoleNames()->first() }}</td>
           <td class="small">{{ $m->last_login_at?->diffForHumans() ?? 'Jamais' }}</td>
           <td><x-pill :tone="$m->status === 'suspendu' ? 'bad' : 'ok'">{{ $m->status === 'suspendu' ? 'Suspendu' : 'Actif' }}</x-pill></td>

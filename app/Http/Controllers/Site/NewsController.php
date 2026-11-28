@@ -7,15 +7,22 @@ use App\Models\News;
 
 class NewsController extends Controller
 {
-    public function index()
+    public function index(\Illuminate\Http\Request $request)
     {
-        $all = News::published()->get();
-        $featured = $all->firstWhere('featured', true) ?? $all->first();
+        $category = $request->query('category');
+        $query = News::published()->when($category, fn ($q) => $q->where('category', $category));
+
+        $featured = null;
+        if (! $category && ! $request->query('page')) {
+            $featured = (clone $query)->where('featured', true)->first() ?? (clone $query)->first();
+            $query->where('id', '!=', $featured?->id);
+        }
 
         return view('site.news.index', [
             'featured' => $featured,
-            'news' => $all->reject(fn ($n) => $n->is($featured)),
-            'categories' => $all->pluck('category')->unique()->values(),
+            'news' => $query->paginate(9)->withQueryString(),
+            'categories' => News::published()->distinct()->pluck('category'),
+            'category' => $category,
         ]);
     }
 

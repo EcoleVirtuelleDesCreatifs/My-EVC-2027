@@ -30,14 +30,33 @@ class Etudiants extends Page
         $this->resetPage();
     }
 
-    public function render()
+    /** Envoie le lien de connexion (activation) à tous les étudiants correspondant aux filtres en cours. */
+    public function envoyerLiensConnexion(): void
     {
-        $items = Student::with(['user', 'formations', 'schedules', 'payments', 'promotion'])
+        $query = $this->query();
+        $sent = 0;
+        $query->with('user')->each(function ($s) use (&$sent) {
+            if ($s->user?->email) {
+                \Illuminate\Support\Facades\Password::broker('activations')->sendResetLink(['email' => $s->user->email]);
+                $sent++;
+            }
+        });
+        $this->toast($sent.' lien'.($sent > 1 ? 's' : '').' de connexion envoyé'.($sent > 1 ? 's' : '').' — filtres appliqués.');
+    }
+
+    private function query()
+    {
+        return Student::query()
             ->when($this->statut, fn ($q) => $q->where('status', $this->statut))
             ->when($this->formation, fn ($q) => $q->whereHas('enrollments', fn ($e) => $e->where('formation_id', $this->formation)))
             ->when($this->promotion, fn ($q) => $q->where('promotion_id', $this->promotion))
             ->when($this->q, fn ($q) => $q->where(fn ($w) => $w->where('matricule', 'like', "%{$this->q}%")
-                ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$this->q}%")->orWhere('email', 'like', "%{$this->q}%")->orWhere('phone', 'like', "%{$this->q}%"))))
+                ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$this->q}%")->orWhere('email', 'like', "%{$this->q}%")->orWhere('phone', 'like', "%{$this->q}%"))));
+    }
+
+    public function render()
+    {
+        $items = $this->query()->with(['user', 'formations', 'schedules', 'payments', 'promotion'])
             ->orderBy(\App\Models\User::select('name')->whereColumn('users.id', 'students.user_id'))
             ->paginate(20);
 

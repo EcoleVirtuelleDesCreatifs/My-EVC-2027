@@ -5,7 +5,7 @@
     <x-kpi label="Ressources publiées" :value="$pub->count()" icon="fa-book-bookmark" tone="lav" :sub="($all->count() - $pub->count()).' brouillon(s)'" />
     <x-kpi label="Téléchargements" :value="number_format($all->sum('downloads_count'), 0, ',', ' ')" icon="fa-download" tone="cor" sub="Depuis la rentrée" />
     <x-kpi label="Ajoutées ce mois" :value="$all->where('created_at', '>=', now()->subDays(30))->count()" icon="fa-plus" tone="ok" sub="30 derniers jours" />
-    <x-kpi label="La plus téléchargée" :value="$top ? number_format($top->downloads_count, 0, ',', ' ') : '—'" icon="fa-trophy" tone="warn" :sub="$top?->title" />
+    <x-kpi label="La plus téléchargée" :value="$top && $top->downloads_count > 0 ? number_format($top->downloads_count, 0, ',', ' ') : '—'" icon="fa-trophy" tone="warn" :sub="$top && $top->downloads_count > 0 ? $top->title : 'Aucun téléchargement pour l’instant'" />
   </div>
   <div class="filters-row mb-3">
     <label class="search-field flex-grow-1 mb-0" style="min-width:220px"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" style="background:var(--surface)" placeholder="Rechercher une ressource…" wire:model.live.debounce.300ms="q"></label>

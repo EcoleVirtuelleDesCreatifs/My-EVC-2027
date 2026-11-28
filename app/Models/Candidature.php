@@ -54,6 +54,15 @@ class Candidature extends Model
         return $this->belongsTo(Student::class);
     }
 
+    /** Photo d'identité jointe à la candidature (premier fichier image présent sur le disque). */
+    public function photoUrl(): ?string
+    {
+        $file = $this->files->first(fn ($f) => preg_match('/\.(jpe?g|png|webp|gif)$/i', $f->original_name ?? '')
+            && \Illuminate\Support\Facades\Storage::disk('local')->exists($f->path));
+
+        return $file ? route('fichier.candidature.photo', $this) : null;
+    }
+
     public function firstPayment(): BelongsTo
     {
         return $this->belongsTo(Payment::class, 'first_payment_id');

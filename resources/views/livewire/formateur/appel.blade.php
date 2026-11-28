@@ -10,7 +10,7 @@
       <x-slot:tools><button type="button" class="btn btn-ghost btn-sm" wire:click="tousPresents"><i class="fa-solid fa-check-double"></i>Tous présents</button></x-slot:tools>
       @forelse ($students as $s)
         <div class="row-item">
-          <span class="ini">{{ $s->user->initials() }}</span>
+          <x-avatar :src="$s->photoUrl()" :name="$s->user->name" />
           <div class="ri-main"><div class="ri-t">{{ $s->user->name }}</div><div class="ri-s mono">{{ $s->matricule }}</div></div>
           <div class="seg seg-soft" role="radiogroup" aria-label="Présence de {{ $s->user->name }}">
             @foreach (\App\Models\Presence::STATUSES as $k => [$l])

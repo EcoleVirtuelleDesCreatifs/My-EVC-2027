@@ -19,6 +19,8 @@ class LectureSeule
         \App\Livewire\Etudiant\Rapport::class => ['deposer'],
         \App\Livewire\Etudiant\Reco::class => ['creer', 'basculerEtape', 'ajouterEntree', 'ajouterKpi', 'enregistrerKpi', 'rendreRapport'],
         \App\Livewire\Etudiant\Bibliotheque::class => ['voir'],
+        \App\Livewire\Etudiant\Publications::class => ['publier', 'basculer', 'supprimer'],
+        \App\Livewire\Etudiant\DossierPro::class => ['deposerCv', 'deposerLm', 'retirer', 'enregistrerBio'],
         \App\Livewire\Shared\Profil::class => ['enregistrer'],
     ];
 

@@ -1,51 +1,132 @@
+@php($u = auth()->user()) @php($m = fn ($v) => $masquer ? '••••••' : fcfa($v))
 <div>
-  <div class="stat-grid mb-4">
-    <x-kpi label="Étudiants actifs" :value="$actifs" icon="fa-user-graduate" tone="lav" />
-    @can('admin.candidatures')<x-kpi label="Candidatures à traiter" :value="$aTraiter" icon="fa-user-plus" :tone="$aTraiter ? 'cor' : 'ok'" sub="Dossiers reçus et 1ers versements" />@endcan
-    @can('admin.finances')<x-kpi label="Solde de caisse" :value="fcfa($caisse['balance'])" icon="fa-cash-register" :tone="$caisse['balance'] >= 0 ? 'ok' : 'bad'" :sub="'Ce mois : +'.fcfa($caisse['periodIn']).' / −'.fcfa($caisse['periodOut']).' · reste à encaisser '.fcfa($caisse['due'])" />@endcan
-    @can('admin.projets')<x-kpi label="Projets à valider" :value="$aValider" icon="fa-pen-to-square" :tone="$aValider ? 'warn' : 'ok'" sub="Rendus par les étudiants" />@endcan
-  </div>
-
-  @if ($etats)
-    <section class="panel dispo-band mb-4">
-      <div class="db-h"><div><h2>Projets : qui est libre ?</h2><p class="small muted mb-0">{{ $etats['total'] }} étudiants actifs</p></div>
-        <div class="ms-auto d-flex gap-2"><a class="btn btn-ghost btn-sm" href="{{ route('admin.disponibilite') }}" wire:navigate>Voir le détail</a><a class="btn btn-primary btn-sm" href="{{ route('admin.disponibilite', ['etat' => 'libre']) }}" wire:navigate><i class="fa-solid fa-paper-plane"></i>Donner un projet</a></div></div>
-      @include('livewire.admin._dispo-stack', ['e' => $etats])
-      <div class="db-legend">
-        @foreach (['libre' => 'Libres', 'recu' => 'Projet reçu', 'encours' => 'En cours'] as $k => $l)<a class="db-item text-decoration-none" href="{{ route('admin.disponibilite', ['etat' => $k]) }}" wire:navigate><i class="ds-{{ $k }}"></i><b>{{ $etats[$k] }}</b><span>{{ $l }}</span></a>@endforeach
-        @if ($etats['retard'])<a class="db-item text-decoration-none" href="{{ route('admin.disponibilite', ['etat' => 'retard']) }}" wire:navigate><i class="ds-retard"></i><b>{{ $etats['retard'] }}</b><span>En retard</span></a>@endif
+  {{-- En-tête de pilotage --}}
+  <section class="panel mb-4" style="background:linear-gradient(135deg,var(--lav,#1E1B4B),#2d2470);color:#fff;border:0">
+    <div class="d-flex flex-wrap align-items-center gap-3 p-2">
+      <x-avatar :src="$u->avatarUrl()" :name="$u->name" :size="52" style="font-size:1.1rem" />
+      <div class="flex-grow-1 min-w-0">
+        <div class="small" style="opacity:.75;text-transform:uppercase;letter-spacing:.1em;font-weight:700">{{ ucfirst(now()->translatedFormat('l j F Y')) }}</div>
+        <h2 class="h4 mb-0">Bonjour {{ \Illuminate\Support\Str::before($u->name, ' ') }}</h2>
+        <div class="small" style="opacity:.8">{{ $u->roleLabel() }} · {{ $actifs }} étudiant{{ $actifs > 1 ? 's' : '' }} actif{{ $actifs > 1 ? 's' : '' }}</div>
       </div>
-    </section>
-  @endif
+      @can('admin.finances')
+        <div class="text-end">
+          <div class="small" style="opacity:.75">Solde de caisse <button type="button" class="btn btn-link p-0 border-0 align-baseline" style="color:#fff;opacity:.8" wire:click="basculerMontants" aria-label="{{ $masquer ? 'Afficher les montants' : 'Masquer les montants' }}" title="{{ $masquer ? 'Afficher les montants' : 'Masquer les montants' }}"><i class="fa-solid {{ $masquer ? 'fa-eye-slash' : 'fa-eye' }}"></i></button></div>
+          <div class="h4 mb-0">{{ $m($caisse['balance']) }}</div>
+          <div class="small" style="opacity:.8">Ce mois : +{{ $m($caisse['periodIn']) }} / −{{ $m($caisse['periodOut']) }}</div>
+        </div>
+      @endcan
+    </div>
+  </section>
 
-  <div class="u-grid u-1-1 align-items-start">
-    @can('admin.candidatures')
-      <x-panel title="Dernières préinscriptions" :p0="true">
-        <x-slot:tools><a class="btn btn-quiet btn-sm" href="{{ route('admin.candidatures') }}" wire:navigate>Tout voir</a></x-slot:tools>
-        @forelse ($candidatures as $c)
-          <a class="row-item text-decoration-none" href="{{ route('admin.candidature', $c) }}" wire:navigate><span class="ini">{{ mb_substr($c->first_name, 0, 1).mb_substr($c->last_name, 0, 1) }}</span>
-            <div class="ri-main"><div class="ri-t">{{ $c->full_name }}</div><div class="ri-s">{{ implode(' + ', $c->formations) }} · {{ $c->created_at->diffForHumans() }}</div></div><x-pill :tone="$c->stageTone()">{{ $c->stageLabel() }}</x-pill></a>
-        @empty
-          <div class="p-4"><x-empty title="Aucune préinscription" /></div>
-        @endforelse
-      </x-panel>
-    @endcan
-    <div class="stack">
-      <x-panel title="Séances du jour" :p0="true">
-        @forelse ($today as $x)
-          <div class="row-item c-{{ $x->formation->code }}"><x-fchip :code="$x->formation->code" /><div class="ri-main"><div class="ri-t">{{ $x->title }}</div><div class="ri-s">{{ $x->hours() }} · {{ $x->trainer?->name }} · {{ $x->modeLabel() }}</div></div>@if ($x->isLive())<x-pill tone="acc">En cours</x-pill>@endif</div>
-        @empty
-          <div class="p-4 small muted">Aucune séance aujourd'hui.</div>
-        @endforelse
-      </x-panel>
-      @if ($retards->isNotEmpty())
-        <x-panel title="Paiements en retard" :p0="true">
-          <x-slot:tools><a class="btn btn-quiet btn-sm" href="{{ route('admin.finances', ['vue' => 'retards']) }}" wire:navigate>Relancer</a></x-slot:tools>
-          @foreach ($retards as $r)
-            <a class="row-item text-decoration-none" href="{{ route('admin.etudiant', $r['s']) }}" wire:navigate><span class="ini">{{ $r['s']->user->initials() }}</span><div class="ri-main"><div class="ri-t">{{ $r['s']->user->name }}</div><div class="ri-s mono">{{ $r['s']->matricule }}</div></div><b class="text-danger small">{{ fcfa($r['late']) }}</b></a>
-          @endforeach
+  {{-- Priorités du jour --}}
+  <section class="mb-4">
+    <div class="d-flex align-items-center justify-content-between mb-2">
+      <h2 class="h5 mb-0">À traiter</h2>
+      <span class="small muted">{{ $actions->sum(fn ($a) => $a[1] > 0 ? 1 : 0) }} chantier{{ $actions->sum(fn ($a) => $a[1] > 0 ? 1 : 0) > 1 ? 's' : '' }} ouvert{{ $actions->sum(fn ($a) => $a[1] > 0 ? 1 : 0) > 1 ? 's' : '' }}</span>
+    </div>
+    <div class="row g-2">
+      @forelse ($actions as [$icon, $n, $label, $href])
+        <div class="col-6 col-md-4 col-xl-3">
+          <a class="d-flex align-items-center gap-2 p-3 rounded-4 text-decoration-none h-100" href="{{ $href }}" wire:navigate
+             style="border:1px solid var(--line,#e5e7eb);background:var(--surface);{{ $n > 0 ? '' : 'opacity:.55' }}">
+            <span class="icon-sq {{ $n > 0 ? 'text-white' : '' }}" style="background:{{ $n > 0 ? 'var(--cor,#F39822)' : 'var(--soft,#e9edf5)' }};color:{{ $n > 0 ? '#fff' : 'var(--muted,#6b7280)' }}"><i class="fa-solid {{ $icon }}"></i></span>
+            <span class="d-flex flex-column" style="line-height:1.15">
+              <b class="{{ $n > 0 ? '' : 'muted' }}" style="font-size:1.1rem">{{ $n }}</b>
+              <small class="muted">{{ $label }}</small>
+            </span>
+          </a>
+        </div>
+      @empty
+        <div class="col-12"><span class="small muted"><i class="fa-solid fa-circle-check text-success me-1"></i>Rien en attente — tout est à jour.</span></div>
+      @endforelse
+    </div>
+  </section>
+
+  <div class="row g-4">
+    {{-- Colonne principale --}}
+    <div class="col-lg-7">
+      {{-- Entonnoir admissions --}}
+      @can('admin.candidatures')
+        <x-panel title="Admission en cours" :p0="true" class="mb-4">
+          <x-slot:tools><a class="btn btn-quiet btn-sm" href="{{ route('admin.candidatures') }}" wire:navigate>Toutes les préinscriptions</a></x-slot:tools>
+          <div class="d-flex" style="overflow-x:auto">
+            @foreach (['recue' => ['Dossiers reçus', 'fa-inbox'], 'eligible' => ['Profils éligibles', 'fa-user-check'], 'test' => ['Tests réussis', 'fa-clipboard-check'], 'paiement' => ['1ers versements', 'fa-money-bill-wave'], 'activee' => ['Comptes activés', 'fa-circle-check']] as $stage => [$label, $icon])
+              @php($n = $pipeline[$stage] ?? 0)
+              <a class="flex-fill text-center text-decoration-none py-2 px-1" href="{{ route('admin.candidatures', ['etape' => $stage]) }}" wire:navigate style="min-width:90px;{{ ! $loop->last ? 'border-right:1px solid var(--line,#e5e7eb)' : '' }}">
+                <i class="fa-solid {{ $icon }} d-block mb-1" style="color:var(--cor,#F39822)"></i>
+                <b class="d-block" style="font-size:1.3rem">{{ $n }}</b>
+                <small class="muted d-block" style="font-size:.72rem">{{ $label }}</small>
+              </a>
+            @endforeach
+          </div>
+          <div class="px-3 pb-1">
+            @php($totalPipe = max(1, $pipeline->sum()))
+            <div class="d-flex rounded-3 overflow-hidden" style="height:8px;background:var(--soft,#e9edf5)">
+              @foreach (['recue' => '#8b9cf7', 'eligible' => '#5e7ce2', 'test' => '#F39822', 'paiement' => '#f7b955', 'activee' => '#3bbf7f'] as $stage => $color)
+                @if (($pipeline[$stage] ?? 0) > 0)<span style="width:{{ round($pipeline[$stage] / $totalPipe * 100) }}%;background:{{ $color }}" title="{{ $pipeline[$stage] }}"></span>@endif
+              @endforeach
+            </div>
+          </div>
+          <div class="p-3 pt-2">
+            @forelse ($candidatures->take(4) as $c)
+              <a class="row-item text-decoration-none" href="{{ route('admin.candidature', $c) }}" wire:navigate><x-avatar :src="$c->photoUrl()" :name="$c->full_name" :size="34" />
+                <div class="ri-main"><div class="ri-t">{{ $c->full_name }}</div><div class="ri-s">{{ implode(' + ', $c->formations) }} · {{ $c->created_at->diffForHumans() }}</div></div><x-pill :tone="$c->stageTone()">{{ $c->stageLabel() }}</x-pill></a>
+            @empty
+              <div class="p-3"><x-empty title="Aucune préinscription" /></div>
+            @endforelse
+          </div>
         </x-panel>
+      @endcan
+
+      {{-- Disponibilité projets --}}
+      @if ($etats)
+        <section class="panel dispo-band mb-4">
+          <div class="db-h"><div><h2>Projets : qui est libre ?</h2><p class="small muted mb-0">{{ $etats['total'] }} étudiants actifs</p></div>
+            <div class="ms-auto d-flex gap-2"><a class="btn btn-ghost btn-sm" href="{{ route('admin.disponibilite') }}" wire:navigate>Voir le détail</a><a class="btn btn-primary btn-sm" href="{{ route('admin.disponibilite', ['etat' => 'libre']) }}" wire:navigate><i class="fa-solid fa-paper-plane"></i>Donner un projet</a></div></div>
+          @include('livewire.admin._dispo-stack', ['e' => $etats])
+          <div class="db-legend">
+            @foreach (['libre' => 'Libres', 'recu' => 'Projet reçu', 'encours' => 'En cours'] as $k => $l)<a class="db-item text-decoration-none" href="{{ route('admin.disponibilite', ['etat' => $k]) }}" wire:navigate><i class="ds-{{ $k }}"></i><b>{{ $etats[$k] }}</b><span>{{ $l }}</span></a>@endforeach
+            @if ($etats['retard'])<a class="db-item text-decoration-none" href="{{ route('admin.disponibilite', ['etat' => 'retard']) }}" wire:navigate><i class="ds-retard"></i><b>{{ $etats['retard'] }}</b><span>En retard</span></a>@endif
+          </div>
+        </section>
       @endif
+    </div>
+
+    {{-- Colonne latérale --}}
+    <div class="col-lg-5">
+      <div class="stack">
+        <x-panel title="Séances du jour" :p0="true">
+          <x-slot:tools><a class="btn btn-quiet btn-sm" href="{{ route('admin.seances') }}" wire:navigate>Planning</a></x-slot:tools>
+          @forelse ($today as $x)
+            <div class="row-item c-{{ $x->formation->code }}"><x-fchip :code="$x->formation->code" /><div class="ri-main"><div class="ri-t">{{ $x->title }}</div><div class="ri-s">{{ $x->hours() }} · {{ $x->trainer?->name }} · {{ $x->modeLabel() }}</div></div>@if ($x->isLive())<x-pill tone="acc">En cours</x-pill>@endif</div>
+          @empty
+            <div class="p-4 small muted"><i class="fa-regular fa-calendar me-1"></i>Aucune séance aujourd'hui.</div>
+          @endforelse
+        </x-panel>
+
+        @if ($retards->isNotEmpty())
+          <x-panel title="Paiements en retard" :p0="true">
+            <x-slot:tools><a class="btn btn-quiet btn-sm" href="{{ route('admin.finances', ['vue' => 'retards']) }}" wire:navigate>Relancer</a></x-slot:tools>
+            @foreach ($retards->take(5) as $r)
+              <a class="row-item text-decoration-none" href="{{ route('admin.etudiant', $r['s']) }}" wire:navigate><x-avatar :src="$r['s']->photoUrl()" :name="$r['s']->user->name" /><div class="ri-main"><div class="ri-t">{{ $r['s']->user->name }}</div><div class="ri-s mono">{{ $r['s']->matricule }}</div></div><b class="text-danger small">{{ $m($r['late']) }}</b></a>
+            @endforeach
+          </x-panel>
+        @endif
+
+        @if ($activites->isNotEmpty())
+          <x-panel title="Activité récente" :p0="true">
+            <x-slot:tools><a class="btn btn-quiet btn-sm" href="{{ route('admin.audit') }}" wire:navigate>Journal</a></x-slot:tools>
+            @foreach ($activites as $a)
+              <div class="row-item py-2">
+                <span class="ini" style="width:30px;height:30px;font-size:10px">{{ $a->user?->initials() ?? 'EVC' }}</span>
+                <div class="ri-main"><div class="ri-s" style="white-space:normal"><b>{{ $a->user?->name ?? 'Système' }}</b> · {{ $a->action }}@if ($a->subject)<span class="muted"> — {{ str($a->subject)->limit(60) }}</span>@endif</div></div>
+                <span class="small muted text-nowrap">{{ $a->created_at->diffForHumans(short: true) }}</span>
+              </div>
+            @endforeach
+          </x-panel>
+        @endif
+      </div>
     </div>
   </div>
 </div>

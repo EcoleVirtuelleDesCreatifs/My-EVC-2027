@@ -46,6 +46,36 @@ class Student extends Model
         return $this->hasMany(Assignment::class);
     }
 
+    public function candidatures(): HasMany
+    {
+        return $this->hasMany(Candidature::class);
+    }
+
+    /** URL de la photo de profil : avatar du compte, sinon photo jointe à la candidature. */
+    public function photoUrl(): ?string
+    {
+        if ($url = $this->user?->avatarUrl()) {
+            return $url;
+        }
+
+        return $this->photoCandidature() ? route('fichier.photo', $this) : null;
+    }
+
+    /** Première photo d'identité jointe à une candidature, présente sur le disque. */
+    public function photoCandidature(): ?\App\Models\CandidatureFile
+    {
+        if (! isset($this->photoCandidatureCache)) {
+            $this->photoCandidatureCache = CandidatureFile::whereHas('candidature', fn ($q) => $q->where('student_id', $this->id))
+                ->oldest()->get()
+                ->first(fn ($f) => preg_match('/\.(jpe?g|png|webp|gif)$/i', $f->original_name ?? '')
+                    && \Illuminate\Support\Facades\Storage::disk('local')->exists($f->path));
+        }
+
+        return $this->photoCandidatureCache;
+    }
+
+    private ?\App\Models\CandidatureFile $photoCandidatureCache = null;
+
     /* ---------- Fin de formation : compte en lecture seule ---------- */
     private ?\Illuminate\Support\Carbon $accessEndCache = null;
 
@@ -98,6 +128,11 @@ class Student extends Model
     public function certificates(): HasMany
     {
         return $this->hasMany(Certificate::class);
+    }
+
+    public function jobApplications(): HasMany
+    {
+        return $this->hasMany(JobApplication::class);
     }
 
     public function recoProjects(): HasMany
@@ -196,12 +231,13 @@ class Student extends Model
             ->where('cancelled', false);
     }
 
-    /** Taux de présence (%) sur les séances passées. */
-    public function attendanceRate(?int $formationId = null): int
+    /** Taux de présence (%) sur les séances passées ; null quand aucune présence n'a été relevée. */
+    public function attendanceRate(?int $formationId = null): ?int
     {
         $past = $this->seancesQuery($formationId ? [$formationId] : null)->where('ends_at', '<', now())->pluck('id');
-        if ($past->isEmpty()) {
-            return 100;
+        $releves = $past->isEmpty() ? 0 : $this->presences()->whereIn('seance_id', $past)->count();
+        if (! $releves) {
+            return null;
         }
         $ok = $this->presences()->whereIn('seance_id', $past)->whereIn('status', ['present', 'retard'])->count();
 
@@ -228,7 +264,7 @@ class Student extends Model
         $checks = [
             'Formation soldée' => $paid,
             'Tous les projets validés' => $projectsOk,
-            'Assiduité d\'au moins '.self::MIN_ATTENDANCE.' %' => $this->attendanceRate($f->id) >= self::MIN_ATTENDANCE,
+            'Assiduité d\'au moins '.self::MIN_ATTENDANCE.' %' => ($this->attendanceRate($f->id) ?? 0) >= self::MIN_ATTENDANCE,
             'Toutes les séances réalisées' => $seancesDone,
         ];
         $required = Quiz::where('formation_id', $f->id)->where('published', true)->where('required', true)->with('attempts')->get();

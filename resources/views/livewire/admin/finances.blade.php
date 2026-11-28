@@ -31,7 +31,7 @@
       <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Date</th><th>Étudiant</th><th>Reçu</th><th>Mode</th><th class="text-end">Montant</th><th></th></tr></thead><tbody>
         @forelse ($payments as $p)
           <tr><td>{{ $p->paid_on->translatedFormat('j M Y') }}</td><td><a class="link-plain" href="{{ route('admin.etudiant', $p->student) }}" wire:navigate>{{ $p->student->user->name }}</a><div class="small muted mono">{{ $p->student->matricule }}</div></td>
-            <td class="mono small">{{ $p->receipt_number }}</td><td class="small">{{ $p->method }}@if ($p->transaction_ref)<div class="muted">{{ $p->transaction_ref }}</div>@endif</td>
+            <td class="mono small">{{ $p->receipt_number }}</td><td class="small">{{ $p->method }}@if ($p->publicTransactionRef())<div class="muted">{{ $p->publicTransactionRef() }}</div>@endif</td>
             <td class="text-end fw-sb">{{ fcfa($p->amount) }}</td><td class="table-actions"><a class="btn btn-quiet btn-sm btn-icon" href="{{ route('pdf.recu', $p) }}" target="_blank" aria-label="Reçu PDF"><i class="fa-solid fa-file-pdf"></i></a></td></tr>
         @empty
           <tr><td colspan="6"><x-empty title="Aucun versement" /></td></tr>
@@ -95,7 +95,7 @@
   @else
     <x-panel :p0="true">
       @forelse ($retards as $x)
-        <div class="row-item"><span class="ini">{{ $x->student->user->initials() }}</span>
+        <div class="row-item"><x-avatar :src="$x->student->photoUrl()" :name="$x->student->user->name" />
           <div class="ri-main"><div class="ri-t">{{ $x->student->user->name }} · {{ $x->label }}</div><div class="ri-s">Échéance du {{ $x->due_on->translatedFormat('j F') }} ({{ $x->due_on->diffForHumans() }})@if ($x->reminded_at) · relancé {{ $x->reminded_at->diffForHumans() }}@endif</div></div>
           <b class="text-danger small me-2">{{ fcfa($x->remaining()) }}</b>
           <button class="btn btn-ghost btn-sm" wire:click="relancer({{ $x->id }})"><i class="fa-solid fa-bell"></i>Relancer</button>
@@ -128,7 +128,7 @@
       <div class="d-flex flex-column gap-3">
         <div><label class="form-label">Étudiant</label>
           @if ($chosen)
-            <div class="d-flex align-items-center gap-2 p-2 border rounded-3"><span class="ini">{{ $chosen->user->initials() }}</span><div class="flex-grow-1"><b>{{ $chosen->user->name }}</b><div class="small muted">{{ $chosen->matricule }} · reste {{ fcfa($chosen->balance()) }}</div></div><button class="btn btn-quiet btn-sm" wire:click="$set('etudiant', null)">Changer</button></div>
+            <div class="d-flex align-items-center gap-2 p-2 border rounded-3"><x-avatar :src="$chosen->photoUrl()" :name="$chosen->user->name" /><div class="flex-grow-1"><b>{{ $chosen->user->name }}</b><div class="small muted">{{ $chosen->matricule }} · reste {{ fcfa($chosen->balance()) }}</div></div><button class="btn btn-quiet btn-sm" wire:click="$set('etudiant', null)">Changer</button></div>
           @else
             <input class="form-control @error('etudiant') is-invalid @enderror" placeholder="Nom ou matricule…" wire:model.live.debounce.250ms="recherche" autofocus>
             @error('etudiant')<div class="invalid-feedback">{{ $message }}</div>@enderror

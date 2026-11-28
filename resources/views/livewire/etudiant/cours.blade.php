@@ -5,7 +5,7 @@
       <button type="button" class="{{ $vue === 'avenir' ? 'on' : '' }}" wire:click="$set('vue','avenir')">À venir</button>
       <button type="button" class="{{ $vue === 'passees' ? 'on' : '' }}" wire:click="$set('vue','passees')">Passées</button>
     </div>
-    <span class="small muted ms-auto"><i class="fa-solid fa-user-check me-1"></i>Assiduité : {{ $s->attendanceRate() }} %</span>
+    <span class="small muted ms-auto"><i class="fa-solid fa-user-check me-1"></i>Assiduité : {{ $s->attendanceRate() !== null ? $s->attendanceRate().' %' : 'pas de relevé' }}</span>
   </div>
 
   @forelse ($days as $day => $list)

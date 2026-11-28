@@ -26,6 +26,14 @@ class Payment extends Model
         return $this->belongsTo(PaymentSchedule::class, 'payment_schedule_id');
     }
 
+    /** Référence affichable : les marqueurs techniques internes (import legacy…) sont masqués. */
+    public function publicTransactionRef(): ?string
+    {
+        $ref = $this->transaction_ref;
+
+        return $ref && ! str_starts_with($ref, 'import-') ? $ref : null;
+    }
+
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');
