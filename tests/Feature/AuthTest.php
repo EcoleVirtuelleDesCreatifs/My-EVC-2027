@@ -65,6 +65,21 @@ class AuthTest extends TestCase
         $this->get($url)->assertOk();
     }
 
+    public function test_l_activation_d_un_compte_notifie_les_admins_par_mail(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $admin = $this->makeStaff('Super Administrateur');
+        $s = $this->makeStudent();
+        $token = \Illuminate\Support\Facades\Password::broker('activations')->createToken($s->user);
+        $this->post(route('password.update'), [
+            'token' => $token, 'email' => $s->user->email, 'activation' => 1,
+            'password' => 'NouveauMot123', 'password_confirmation' => 'NouveauMot123',
+        ])->assertRedirect(route('login'));
+        \Illuminate\Support\Facades\Notification::assertSentTo($admin, \App\Notifications\Avis::class,
+            fn ($n) => $n->mail && str_contains($n->body, $s->user->email) && $n->title === 'Compte activé');
+        \Illuminate\Support\Facades\Notification::assertNotSentTo($s->user, \App\Notifications\Avis::class);
+    }
+
     public function test_activation_et_reinitialisation_permettent_d_afficher_les_mots_de_passe(): void
     {
         foreach ([0, 1] as $activation) {

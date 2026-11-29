@@ -120,7 +120,7 @@ img{max-width:100%}
 .hero-slider .bg{position:absolute;inset:0}
 .hero-slider .bg img{width:100%;height:100%;object-fit:cover;transform:scale(1.12);transition:transform 9s linear}
 .hero-slider .carousel-item.active .bg img{transform:scale(1)}
-.hero-slider .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,26,60,.96) 0%,rgba(14,26,60,.86) 42%,rgba(14,26,60,.45) 75%,rgba(14,26,60,.25) 100%),linear-gradient(0deg,rgba(14,26,60,.85),transparent 40%)}
+.hero-slider .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,26,60,.82) 0%,rgba(14,26,60,.58) 45%,rgba(14,26,60,.22) 78%,rgba(14,26,60,.08) 100%),linear-gradient(0deg,rgba(14,26,60,.55),transparent 38%)}
 .hero-slider .caption{position:relative;z-index:2;min-height:min(88vh,820px);display:flex;align-items:center;padding:90px 0 150px}
 .hero-slider h1{color:#fff;font-size:clamp(2.3rem,5vw,4.3rem);line-height:1.06;font-weight:800;letter-spacing:-.035em;max-width:16ch}
 .hero-slider h1 span{color:var(--orange)}
@@ -515,11 +515,11 @@ footer.foot .legal{border-top:1px solid rgba(255,255,255,.1);margin-top:60px;pad
 .wa-float:hover{color:#fff;transform:translateY(-3px)}
 .wa-float .pulse{position:absolute;inset:0;border-radius:999px;box-shadow:0 0 0 0 rgba(31,168,85,.6);animation:wap 2.4s infinite}
 @keyframes wap{70%{box-shadow:0 0 0 14px rgba(31,168,85,0)}100%{box-shadow:0 0 0 0 rgba(31,168,85,0)}}
-.reveal{opacity:0;transform:translateY(30px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
-.reveal.in{opacity:1;transform:none}
+html.js .reveal{opacity:0;transform:translateY(30px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+html.js .reveal.in{opacity:1;transform:none}
 .reveal.d1{transition-delay:.1s}.reveal.d2{transition-delay:.2s}.reveal.d3{transition-delay:.3s}
 section[id],div[id].anchor{scroll-margin-top:130px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}.hero-slider .anim{opacity:1!important;transform:none!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1!important;transform:none!important}.hero-slider .anim{opacity:1!important;transform:none!important}}
 main:has(> section.bg-navy:last-child) + footer.foot{margin-top:0}
 .navbar-evc .nav-link.show,.navbar-evc .nav-link:focus:not(:focus-visible){box-shadow:none!important;outline:0!important;border-color:transparent!important}
 
@@ -923,6 +923,10 @@ main:has(> section.bg-navy:last-child) + footer.foot{margin-top:0}
 .foot-ct b{display:block;color:#fff;font-size:.88rem;margin-bottom:.25rem}
 .foot-ct a,.foot-ct span{display:flex;align-items:center;gap:.45rem;font-size:.86rem;margin-bottom:.2rem}
 .foot-ct .ico{width:1em;height:1em;color:var(--gold)}
+.foot-soc{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.1rem}
+.foot-soc a{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);display:grid;place-items:center;color:rgba(255,255,255,.75);transition:all .3s var(--ease)}
+.foot-soc a:hover{background:var(--gold);border-color:var(--gold);color:var(--navy);transform:translateY(-3px)}
+.foot-soc .ico{width:1.05em;height:1.05em}
 .foot-mail{display:flex;align-items:center;gap:.85rem;margin-top:.4rem;padding:.85rem 1rem;border-radius:1rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);text-decoration:none;transition:all .3s var(--ease)}
 .foot-mail:hover{background:rgba(255,176,0,.1);border-color:rgba(255,176,0,.5);transform:translateY(-2px)}
 .foot-mail .fm-ic{width:40px;height:40px;flex:none;border-radius:12px;background:var(--gold);color:var(--navy);display:grid;place-items:center;font-size:1.1rem}
@@ -1343,3 +1347,4 @@ span.flag svg{display:block}
 .ck-actions .btn{flex:1 1 auto;font-weight:700}
 @media(max-width:991px){.ck-banner{bottom:calc(92px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.ck-banner{transition:none}}
+.sc-note{font-size:.8rem;color:#CDD4EC;border-left:2px solid var(--orange);padding-left:.6rem;line-height:1.5}

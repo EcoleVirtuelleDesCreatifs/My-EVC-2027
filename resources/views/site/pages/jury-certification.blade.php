@@ -7,7 +7,7 @@
 @section('content')
 @verbatim
 <header class="page-head">
-  <div class="bg"><img decoding="async" src="/assets/site/img/galerie/certifies/003.jpg" alt=""></div>
+  <div class="bg"><img decoding="async" src="/assets/site/img/galerie/certifies/003.jpg" alt="" aria-hidden="true"></div>
   <div class="container">
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><span>Jury & certification</span></nav>
     <h1 class="mb-3 reveal">Évalués par des pros. <span>Certifiés sur preuves.</span></h1>
@@ -50,7 +50,7 @@
     <div class="col-lg-6 reveal d1">
       <div class="cert-mock">
         <div class="cert-mock-in">
-          <img loading="lazy" decoding="async" src="/assets/site/img/logo.png" alt="" class="cm-logo">
+          <img loading="lazy" decoding="async" src="/assets/site/img/logo.png" alt="" aria-hidden="true" class="cm-logo">
           <span class="cm-k">CERTIFICAT DE COMPÉTENCES</span>
           <b class="cm-name">Prénom NOM</b>
           <span class="cm-f">Infographie et design graphique</span>
@@ -101,11 +101,11 @@
 <section class="pt-4">
   <div class="container">
     <div class="cta-band reveal">
-      <div class="bg"><img decoding="async" src="/assets/site/img/galerie/covers-ceremonie/003.jpg" alt=""></div>
+      <div class="bg"><img decoding="async" src="/assets/site/img/galerie/covers-ceremonie/003.jpg" alt="" aria-hidden="true"></div>
       <div class="row g-4 align-items-center">
         <div class="col-lg-7">
           <span class="kicker light">Rentrée 2026–2027 · inscriptions ouvertes</span>
-          <h2 class="mb-3">Votre place vous attend.<br><span class="hl">Choisissez votre formation.</span></h2>
+          <h2 class="mb-3">Le jury vous attend.<br><span class="hl">Choisissez votre formation.</span></h2>
           <p class="mb-0">Écrivez « INSCRIPTION » sur WhatsApp ou pré-inscrivez-vous en ligne : un conseiller vous recontacte et vous oriente.</p>
         </div>
         <div class="col-lg-5 d-flex flex-wrap gap-3 justify-content-lg-end">

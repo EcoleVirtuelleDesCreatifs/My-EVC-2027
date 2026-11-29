@@ -2,7 +2,14 @@
   <div class="stack">
     <x-panel :title="$c->full_name">
       <x-slot:tools><x-pill :tone="$c->stageTone()">{{ $c->stageLabel() }}</x-pill></x-slot:tools>
-      <div class="d-flex align-items-center gap-3 mb-3"><x-avatar :src="$c->photoUrl()" :name="$c->full_name" :size="64" style="font-size:1.2rem" /><div class="small muted">Candidat{{ $c->student ? ' · devenu étudiant' : '' }} — photo d'identité de la préinscription</div></div>
+      <div class="d-flex align-items-center gap-3 mb-3">
+        @if ($c->photoUrl())
+          <a href="{{ $c->photoUrl() }}" target="_blank" rel="noopener" title="Voir la photo en grand"><x-avatar :src="$c->photoUrl()" :name="$c->full_name" :size="180" style="font-size:3.4rem" /></a>
+        @else
+          <x-avatar :src="null" :name="$c->full_name" :size="180" style="font-size:3.4rem" />
+        @endif
+        <div class="small muted">Candidat{{ $c->student ? ' · devenu étudiant' : '' }} — photo d'identité de la préinscription{{ $c->photoUrl() ? ' · cliquez pour agrandir' : '' }}</div>
+      </div>
       <div class="d-flex flex-wrap gap-3 small mb-3">
         <span class="mono">{{ $c->reference }}</span><span><i class="fa-solid fa-envelope me-1"></i>{{ $c->email }}</span>
         <span><i class="fa-solid fa-phone me-1"></i>{{ $c->phone }}</span><span><i class="fa-regular fa-clock me-1"></i>{{ $c->created_at->translatedFormat('j F Y à H\hi') }}</span>

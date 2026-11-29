@@ -1,11 +1,11 @@
 <section class="pt-4">
   <div class="container">
     <div class="cta-band reveal">
-      <div class="bg"><img decoding="async" src="/assets/site/img/ceremonie.jpg" alt=""></div>
+      <div class="bg"><img decoding="async" src="/assets/site/img/ceremonie.jpg" alt="" aria-hidden="true"></div>
       <div class="row g-4 align-items-center">
         <div class="col-lg-7">
           <span class="kicker light">Rentrée {{ now()->year }}–{{ now()->year + 1 }} · inscriptions ouvertes</span>
-          <h2 class="mb-3">Votre place vous attend.<br><span class="hl">Choisissez votre formation.</span></h2>
+          <h2 class="mb-3">Cette énergie vous inspire ?<br><span class="hl">Choisissez votre formation.</span></h2>
           <p class="mb-0">Écrivez « INSCRIPTION » sur WhatsApp ou pré-inscrivez-vous en ligne : un conseiller vous recontacte et vous oriente.</p>
         </div>
         <div class="col-lg-5 d-flex flex-wrap gap-3 justify-content-lg-end">

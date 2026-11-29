@@ -95,7 +95,7 @@ class ProjetsAutoTest extends TestCase
         $this->artisan('evc:projets-auto')->assertSuccessful();
         $this->assertSame(2, Assignment::where('student_id', $s->id)->count());
 
-        $this->actingAs($this->makeStaff('Super Administrateur'))->get(route('admin.projets', ['onglet' => 'catalogue']))->assertOk()->assertSee('Auto 1/5')->assertSee('Auto 5/5')->assertDontSee('Auto 6/5');
+        $this->actingAs($this->makeStaff('Super Administrateur'))->get(route('admin.projets', ['onglet' => 'catalogue', 'formation' => $projects[0]->formation_id]))->assertOk()->assertSee('Auto 1/5')->assertSee('Auto 5/5')->assertDontSee('Auto 6/5');
     }
 
     public function test_l_admin_configure_l_attribution_automatique(): void
@@ -127,7 +127,7 @@ class ProjetsAutoTest extends TestCase
         $other = $this->makeStudent(['DG']);
         $this->assertNull($svc->assignNextAuto($other, $projects[0]->formation_id));
         $this->artisan('evc:projets-auto')->expectsOutputToContain('désactivée')->assertSuccessful();
-        $this->actingAs($admin)->get(route('admin.projets', ['onglet' => 'catalogue']))->assertDontSee('Auto 1/');
+        $this->actingAs($admin)->get(route('admin.projets', ['onglet' => 'catalogue', 'formation' => $projects[0]->formation_id]))->assertDontSee('Auto 1/');
         $this->assertSame(0, $other->assignments()->count());
     }
 }

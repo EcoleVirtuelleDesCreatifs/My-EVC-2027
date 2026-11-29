@@ -1,17 +1,17 @@
 @extends('layouts.site')
 @section('title', "Préinscription · EVC — École Virtuelle des Créatifs")
-@section('description', "Préinscription en ligne à l'École Virtuelle des Créatifs : choisissez une ou plusieurs formations, présentez votre profil et votre portfolio.")
+@section('description', "Préinscription en ligne à l'École Virtuelle des Créatifs : choisissez une ou plusieurs formations, présentez votre projet en 4 étapes, sans document à joindre.")
 @section('og_image', '/assets/site/img/ceremonie.jpg')
 @section('page', 'preinscription')
 
 @section('content')
 @verbatim
 <header class="page-head">
-  <div class="bg"><img decoding="async" src="/assets/site/img/remise-1.jpg" alt=""></div>
+  <div class="bg"><img decoding="async" src="/assets/site/img/remise-1.jpg" alt="" aria-hidden="true"></div>
   <div class="container">
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><span>Préinscription</span></nav>
     <h1 class="mb-3 reveal">Préinscription <span>2026–2027</span></h1>
-    <p class="mb-0 reveal d1">Six étapes simples, environ 8 minutes. Vous pouvez choisir plusieurs formations. Un conseiller vous recontacte ensuite pour finaliser votre admission.</p>
+    <p class="mb-0 reveal d1">Quatre étapes simples, environ 4 minutes. Aucun document à joindre : vous compléterez votre dossier ensuite depuis votre espace MY EVC. Un conseiller vous recontacte pour finaliser votre admission.</p>
     
   </div>
 </header>
@@ -19,7 +19,7 @@
   <div class="container">
     <div class="row g-5">
       <div class="col-lg-8">
-        <ol class="pi-stepper" id="piStepper"><li data-s="0"><i>1</i><span>Formations</span></li><li data-s="1"><i>2</i><span>Identité</span></li><li data-s="2"><i>3</i><span>Profil & niveau</span></li><li data-s="3"><i>4</i><span>Portfolio & documents</span></li><li data-s="4"><i>5</i><span>Personne à contacter</span></li><li data-s="5"><i>6</i><span>Validation</span></li></ol>
+        <ol class="pi-stepper" id="piStepper"><li data-s="0"><i>1</i><span>Formations</span></li><li data-s="1"><i>2</i><span>Identité & contact</span></li><li data-s="2"><i>3</i><span>Votre projet</span></li><li data-s="3"><i>4</i><span>Validation</span></li></ol>
         <div class="pi-bar"><i id="piBar"></i></div>
         <p class="pi-mstep d-md-none" id="piMstep"></p>
 @endverbatim
@@ -53,7 +53,7 @@
             <div class="row g-4 align-items-start">
               <div class="col-md-4">
                 <label class="form-label">Photo d'identité</label>
-                <label class="avatar-up" id="avatarUp"><input type="file" name="Photo" accept="image/*" data-preview="avatar"><span class="av-ph"><svg class="ico"><use href="#i-user"/></svg><small>Ajouter une photo</small></span><img loading="lazy" decoding="async" alt="" hidden></label>
+                <label class="avatar-up" id="avatarUp"><input type="file" name="Photo" accept="image/*" data-preview="avatar"><span class="av-ph"><svg class="ico"><use href="#i-user"/></svg><small>Ajouter une photo</small></span><img loading="lazy" decoding="async" alt="" aria-hidden="true" hidden></label>
                 <small class="pi-help d-block mt-2">JPG ou PNG, visage bien visible.</small>
               </div>
               <div class="col-md-8"><div class="row g-3">
@@ -73,67 +73,25 @@
             </div>
           </fieldset>
 
-          <!-- 3 PROFIL -->
+          <!-- 3 PROJET -->
           <fieldset class="pi-step" data-step="2" hidden>
-            <legend>Votre profil et votre niveau</legend>
+            <legend>Votre projet</legend>
             <div class="row g-3">
-              <div class="col-12"><label class="form-label">Situation actuelle *</label><div class="chips-in"><label class="cin"><input type="radio" name="Situation" value="Élève" required><span>Élève</span></label><label class="cin"><input type="radio" name="Situation" value="Étudiant(e)"><span>Étudiant(e)</span></label><label class="cin"><input type="radio" name="Situation" value="Jeune diplômé(e)"><span>Jeune diplômé(e)</span></label><label class="cin"><input type="radio" name="Situation" value="Salarié(e)"><span>Salarié(e)</span></label><label class="cin"><input type="radio" name="Situation" value="Demandeur d'emploi"><span>Demandeur d'emploi</span></label><label class="cin"><input type="radio" name="Situation" value="Entrepreneur / freelance"><span>Entrepreneur / freelance</span></label><label class="cin"><input type="radio" name="Situation" value="En reconversion"><span>En reconversion</span></label></div></div>
-              <div class="col-md-6"><label class="form-label" for="piNiv">Niveau d'études *</label><select class="form-select" id="piNiv" name="Niveau d'études" required><option value="">Choisir…</option><option>Sans diplôme</option><option>BEPC</option><option>BAC</option><option>BTS / BAC+2</option><option>Licence / BAC+3</option><option>Master / BAC+5</option><option>Doctorat</option><option>Autre</option></select></div>
-              <div class="col-md-6" data-show-if="Situation=Élève|Étudiant(e)"><label class="form-label" for="piEcole">Établissement et filière</label><input class="form-control" id="piEcole" name="Établissement" placeholder="Ex. Université FHB, Communication"></div>
-              <div class="col-md-6" data-show-if="Situation=Salarié(e)|Entrepreneur / freelance"><label class="form-label" for="piPoste">Poste / activité</label><input class="form-control" id="piPoste" name="Poste"></div>
-              <div class="col-12"><label class="form-label">Votre niveau dans le domaine choisi *</label><div class="chips-in"><label class="cin"><input type="radio" name="Niveau dans le domaine" value="Débutant complet" required><span>Débutant complet</span></label><label class="cin"><input type="radio" name="Niveau dans le domaine" value="Notions de base"><span>Notions de base</span></label><label class="cin"><input type="radio" name="Niveau dans le domaine" value="Intermédiaire"><span>Intermédiaire</span></label><label class="cin"><input type="radio" name="Niveau dans le domaine" value="Avancé"><span>Avancé</span></label></div></div>
-              <div class="col-12"><label class="form-label">Outils déjà utilisés</label><div class="chips-in"><label class="cin"><input type="checkbox" name="Outils" value="Photoshop"><span>Photoshop</span></label><label class="cin"><input type="checkbox" name="Outils" value="Illustrator"><span>Illustrator</span></label><label class="cin"><input type="checkbox" name="Outils" value="InDesign"><span>InDesign</span></label><label class="cin"><input type="checkbox" name="Outils" value="Canva"><span>Canva</span></label><label class="cin"><input type="checkbox" name="Outils" value="Word"><span>Word</span></label><label class="cin"><input type="checkbox" name="Outils" value="Excel"><span>Excel</span></label><label class="cin"><input type="checkbox" name="Outils" value="PowerPoint"><span>PowerPoint</span></label><label class="cin"><input type="checkbox" name="Outils" value="Réseaux sociaux (pro)"><span>Réseaux sociaux (pro)</span></label></div></div>
-              <div class="col-md-6"><label class="form-label">Avez-vous un ordinateur ? *</label><div class="chips-in"><label class="cin"><input type="radio" name="Ordinateur" value="Oui, portable" required><span>Oui, portable</span></label><label class="cin"><input type="radio" name="Ordinateur" value="Oui, fixe"><span>Oui, fixe</span></label><label class="cin"><input type="radio" name="Ordinateur" value="Non"><span>Non</span></label></div></div>
-              <div class="col-md-6"><label class="form-label">Connexion Internet *</label><div class="chips-in"><label class="cin"><input type="radio" name="Connexion" value="Bonne" required><span>Bonne</span></label><label class="cin"><input type="radio" name="Connexion" value="Moyenne"><span>Moyenne</span></label><label class="cin"><input type="radio" name="Connexion" value="Faible"><span>Faible</span></label></div></div>
-              <div class="col-12"><label class="form-label" for="piMotiv">Pourquoi voulez-vous suivre cette formation ? *</label><textarea class="form-control" id="piMotiv" name="Motivation" rows="3" required minlength="20" placeholder="Votre projet, ce que vous voulez faire après…"></textarea><small class="pi-help">20 caractères minimum.</small></div>
-@endverbatim
-              <div class="col-12"><label class="form-label" for="piInscription">Date souhaitée d’inscription et de paiement *</label><input class="form-control" id="piInscription" name="Date souhaitée d’inscription et de paiement" type="date" required min="{{ now()->toDateString() }}"><small class="pi-help">Indiquez la date à laquelle vous prévoyez de finaliser votre inscription et d’effectuer votre premier paiement. Cette date est indicative : aucun paiement n’est demandé lors de la préinscription.</small></div>
-@verbatim
+              <div class="col-md-6"><label class="form-label">Situation actuelle *</label><div class="chips-in"><label class="cin"><input type="radio" name="Situation" value="Élève" required><span>Élève</span></label><label class="cin"><input type="radio" name="Situation" value="Étudiant(e)"><span>Étudiant(e)</span></label><label class="cin"><input type="radio" name="Situation" value="Salarié(e)"><span>Salarié(e)</span></label><label class="cin"><input type="radio" name="Situation" value="En recherche"><span>En recherche</span></label></div></div>
+              <div class="col-md-6"><label class="form-label" for="piNiv">Niveau d'études *</label><select class="form-select" id="piNiv" name="Niveau d'études" required><option value="">Choisir…</option><option>Sans diplôme</option><option>BEPC</option><option>BAC</option><option>BTS / BAC+2</option><option>Licence / BAC+3</option><option>Master / BAC+5</option><option>Autre</option></select></div>
               <div class="col-md-6"><label class="form-label" for="piObj">Votre objectif principal</label><select class="form-select" id="piObj" name="Objectif"><option>Trouver un emploi</option><option>Obtenir un stage</option><option>Me lancer en freelance</option><option>Évoluer dans mon poste</option><option>Développer mon entreprise</option><option>Me reconvertir</option></select></div>
               <div class="col-md-6"><label class="form-label" for="piSrc">Comment avez-vous connu l'EVC ?</label><select class="form-select" id="piSrc" name="Source"><option>Réseaux sociaux</option><option>Bouche-à-oreille</option><option>Ancien apprenant</option><option>Recherche Google</option><option>Événement / Caravane Digitale</option><option>Autre</option></select></div>
+              <div class="col-12"><label class="form-label" for="piMotiv">Pourquoi voulez-vous suivre cette formation ? *</label><textarea class="form-control" id="piMotiv" name="Motivation" rows="3" required minlength="20" placeholder="Votre projet, ce que vous voulez faire après…"></textarea><small class="pi-help">20 caractères minimum.</small></div>
+              @endverbatim
+              <div class="col-12"><label class="form-label" for="piInscription">Date souhaitée d’inscription et de paiement *</label><input class="form-control" id="piInscription" name="Date souhaitée d’inscription et de paiement" type="date" required min="{{ now()->toDateString() }}">
+@verbatim<small class="pi-help">Indiquez la date à laquelle vous prévoyez de finaliser votre inscription et d’effectuer votre premier paiement. Cette date est indicative : aucun paiement n’est demandé lors de la préinscription.</small></div>
             </div>
           </fieldset>
 
-          <!-- 4 DOCUMENTS -->
+<!-- 4 VALIDATION -->
           <fieldset class="pi-step" data-step="3" hidden>
-            <legend>Portfolio et documents</legend>
-            <p class="pi-help">Tous ces éléments sont facultatifs, mais ils aident à mieux vous orienter.</p>
-            <div class="row g-3">
-              <div class="col-12"><label class="form-label">Vos réalisations (images)</label>
-                <label class="drop" data-drop><input type="file" name="Réalisations" accept="image/*" multiple data-preview="grid" data-max="8"><span><svg class="ico"><use href="#i-layers"/></svg><b>Glissez vos images ici</b><small>ou cliquez pour parcourir · 8 images max</small></span></label>
-                <div class="thumbs" data-thumbs="Réalisations"></div></div>
-              <div class="col-md-6"><label class="form-label">Pressbook / portfolio (PDF)</label>
-                <label class="drop sm" data-drop><input type="file" name="Pressbook" accept="application/pdf" data-preview="list"><span><svg class="ico"><use href="#i-doc"/></svg><b>Ajouter un PDF</b></span></label><div class="files" data-files="Pressbook"></div></div>
-              <div class="col-md-6"><label class="form-label" for="piLien">ou lien vers votre portfolio</label><input class="form-control" id="piLien" name="Lien portfolio" type="url" placeholder="https://behance.net/…"></div>
-              <div class="col-12"><h6 class="pi-sub">Pièces justificatives <span class="chip ms-1">facultatif</span></h6></div>
-              <div class="col-md-6"><label class="form-label">Copie de la pièce d'identité</label>
-                <label class="drop sm" data-drop><input type="file" name="Pièce d'identité" accept="image/*,application/pdf" data-preview="list"><span><svg class="ico"><use href="#i-shield"/></svg><b>CNI, passeport ou attestation</b></span></label><div class="files" data-files="Pièce d'identité"></div></div>
-              <div class="col-md-6"><label class="form-label">Bulletins / relevés de notes (si étudiant)</label>
-                <label class="drop sm" data-drop><input type="file" name="Bulletins" accept="image/*,application/pdf" multiple data-preview="list"><span><svg class="ico"><use href="#i-book"/></svg><b>Derniers bulletins</b></span></label><div class="files" data-files="Bulletins"></div></div>
-              <div class="col-md-6"><label class="form-label">Autre document (CV, diplôme…)</label>
-                <label class="drop sm" data-drop><input type="file" name="Autres documents" accept="image/*,application/pdf" multiple data-preview="list"><span><svg class="ico"><use href="#i-doc"/></svg><b>Ajouter un fichier</b></span></label><div class="files" data-files="Autres documents"></div></div>
-            </div>
-            <p class="pi-help mt-3"><svg class="ico"><use href="#i-shield"/></svg> Vos documents sont traités de façon confidentielle, conformément à notre <a href="/confidentialite" target="_blank">politique de confidentialité</a>.</p>
-          </fieldset>
-
-          <!-- 5 CONTACT -->
-          <fieldset class="pi-step" data-step="4" hidden>
-            <legend>Personne à contacter</legend>
-            <p class="pi-help">Un parent, un tuteur ou un proche que nous pouvons joindre en cas de besoin. Obligatoire pour les mineurs.</p>
-            <div class="row g-3">
-              <div class="col-md-6"><label class="form-label" for="pcNom">Nom et prénoms *</label><input class="form-control" id="pcNom" name="Contact - Nom" required></div>
-              <div class="col-md-6"><label class="form-label" for="pcLien">Lien avec vous *</label><select class="form-select" id="pcLien" name="Contact - Lien" required><option value="">Choisir…</option><option>Père</option><option>Mère</option><option>Tuteur / tutrice</option><option>Conjoint(e)</option><option>Frère / sœur</option><option>Ami(e)</option><option>Employeur</option><option>Autre</option></select></div>
-              <div class="col-md-6"><label class="form-label" for="pcTel">Téléphone *</label><input class="form-control" id="pcTel" name="Contact - Téléphone" type="tel" inputmode="tel" required placeholder="+225 …"></div>
-              <div class="col-md-6"><label class="form-label" for="pcMail">E-mail</label><input class="form-control" id="pcMail" name="Contact - E-mail" type="email"></div>
-              <div class="col-md-6"><label class="form-label" for="pcFct">Fonction / profession</label><input class="form-control" id="pcFct" name="Contact - Fonction"></div>
-              <div class="col-md-6"><label class="form-label" for="pcLieu">Lieu de résidence</label><input class="form-control" id="pcLieu" name="Contact - Résidence" placeholder="Ville, commune"></div>
-              <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="pcPay" name="Contact - Prend en charge les frais" value="Oui"><label class="form-check-label" for="pcPay">Cette personne prend en charge les frais de formation</label></div></div>
-            </div>
-          </fieldset>
-
-          <!-- 6 VALIDATION -->
-          <fieldset class="pi-step" data-step="5" hidden>
             <legend>Vérifiez et envoyez</legend>
+            <div class="pi-help-box mb-3"><b>Et ensuite ?</b><span class="small">Après votre préinscription, vous compléterez votre dossier (photo, pièce d'identité, bulletins, personne à contacter) depuis votre espace <b>MY EVC</b>.</span></div>
             <div class="recap" id="piRecap"></div>
             <div class="pi-consents">
               <div class="form-check"><input class="form-check-input" type="checkbox" id="c1" required><label class="form-check-label" for="c1">J'ai lu et j'accepte les <a href="/conditions-generales-vente" target="_blank">conditions d'inscription</a> et le <a href="/reglement-interieur" target="_blank">règlement intérieur</a>. *</label></div>
@@ -153,10 +111,10 @@
 
         <div class="form-panel pi-done" id="piDone" hidden>
           <div class="ok"><svg class="ico"><use href="#i-check"/></svg></div>
-          <h3>Merci <span id="piName"></span>, votre préinscription est enregistrée !</h3>
+          <h3><span id="piName">Merci,</span> votre préinscription est enregistrée !</h3>
           <p class="mb-2">Votre référence : <b id="piRef" style="font-size:1.15rem;letter-spacing:.04em"></b></p>
-          <p class="text-muted-evc">Un e-mail de confirmation vient de vous être envoyé. Un conseiller étudie votre profil sous 48 heures. Pour aller plus vite, envoyez aussi votre dossier sur WhatsApp.</p>
-          <a href="#" id="piWa" target="_blank" rel="noopener" class="btn btn-wa btn-lg d-inline-flex align-items-center gap-2"><svg class="ico"><use href="#i-wa"/></svg> Envoyer au conseiller</a>
+          <p class="text-muted-evc">Un e-mail de confirmation vient de vous être envoyé. Un conseiller étudie votre profil sous 48 heures. Vous compléterez ensuite vos documents dans MY EVC. Pour aller plus vite, envoyez aussi votre dossier sur WhatsApp.</p>
+          <a href="https://wa.me/2250747259507?text=PREINSCRIPTION" id="piWa" target="_blank" rel="noopener" class="btn btn-wa btn-lg d-inline-flex align-items-center gap-2"><svg class="ico"><use href="#i-wa"/></svg> Envoyer au conseiller</a>
           <a href="/candidature/suivi" id="piSuivi" class="btn btn-outline-navy btn-lg d-inline-flex align-items-center gap-2 ms-sm-2 mt-2 mt-sm-0"><svg class="ico"><use href="#i-user"/></svg> Suivre ma candidature</a>
           <p class="small text-muted-evc mt-3 mb-0" id="piFilesNote" hidden>Vos fichiers sont bien joints à votre dossier.</p>
         </div>

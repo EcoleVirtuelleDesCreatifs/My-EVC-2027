@@ -7,7 +7,7 @@
 @section('content')
 @verbatim
 <header class="page-head">
-  <div class="bg"><img decoding="async" src="/assets/site/img/diner.jpg" alt=""></div>
+  <div class="bg"><img decoding="async" src="/assets/site/img/diner.jpg" alt="" aria-hidden="true"></div>
   <div class="container">
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><span>Contact</span></nav>
     <h1 class="mb-3 reveal">Parlons de <span>votre projet</span></h1>
@@ -20,7 +20,7 @@
     <div class="row g-4 mb-5">
       <div class="col-md-6 col-lg-3 reveal"><a class="contact-card text-decoration-none" href="https://wa.me/2250747259507?text=INFORMATION" target="_blank" rel="noopener"><span class="ic" style="background:#1FA855"><svg class="ico"><use href="#i-wa"/></svg></span><div><b>+225 07 47 25 95 07</b><small>WhatsApp · Côte d'Ivoire</small></div></a></div>
       <div class="col-md-6 col-lg-3 reveal d1"><a class="contact-card text-decoration-none" href="https://wa.me/33605668823?text=INFORMATION" target="_blank" rel="noopener"><span class="ic" style="background:var(--royal)"><svg class="ico"><use href="#i-wa"/></svg></span><div><b>+33 6 05 66 88 23</b><small>WhatsApp · France</small></div></a></div>
-      <div class="col-md-6 col-lg-3 reveal d2"><div class="contact-card"><span class="ic" style="background:var(--orange)"><svg class="ico"><use href="#i-phone"/></svg></span><div><b>+225 07 17 25 86 02</b><small>Appel · Côte d'Ivoire</small></div></div></div>
+      <div class="col-md-6 col-lg-3 reveal d2"><a class="contact-card text-decoration-none" href="tel:+2250747259507"><span class="ic" style="background:var(--orange)"><svg class="ico"><use href="#i-phone"/></svg></span><div><b>+225 07 47 25 95 07</b><small>Appel · Côte d'Ivoire</small></div></a></div>
       <div class="col-md-6 col-lg-3 reveal d3"><div class="contact-card"><span class="ic" style="background:var(--navy)"><svg class="ico"><use href="#i-mail"/></svg></span><div><b style="font-size:.86rem;word-break:break-all">info@ecolevirtuelledescreatifs.com</b><small>E-mail</small></div></div></div>
     </div>
     <div class="row g-4">
@@ -35,7 +35,7 @@
             <text x="400" y="80" font-family="Montserrat" font-size="12" font-weight="700" fill="#8A8573">PALMERAIE</text>
             <text x="200" y="300" font-family="Montserrat" font-size="11" font-weight="600" fill="#8A8573">Carrefour Guiraud</text>
           </svg>
-          <div class="pin"><div class="dot"><img loading="lazy" decoding="async" src="/assets/site/img/logo-white.png" alt=""></div><div class="ring"></div></div>
+          <div class="pin"><div class="dot"><img loading="lazy" decoding="async" src="/assets/site/img/logo-white.png" alt="" aria-hidden="true"></div><div class="ring"></div></div>
           <div class="addr"><div><small class="d-block text-muted-evc" style="font-size:.65rem;letter-spacing:.12em">PLAN INDICATIF</small><b style="color:var(--navy)">Bloom Square Akwaba</b><div class="small text-muted-evc">Palmeraie, Carrefour Guiraud, Abidjan, Côte d'Ivoire</div></div><a href="https://www.google.com/maps/search/?api=1&query=Bloom+Square+Akwaba+Palmeraie+Abidjan" target="_blank" rel="noopener" class="btn btn-navy btn-sm">Itinéraire</a></div>
         </div>
       </div>
@@ -75,11 +75,11 @@
 <section class="pt-4">
   <div class="container">
     <div class="cta-band reveal">
-      <div class="bg"><img decoding="async" src="/assets/site/img/ceremonie.jpg" alt=""></div>
+      <div class="bg"><img decoding="async" src="/assets/site/img/ceremonie.jpg" alt="" aria-hidden="true"></div>
       <div class="row g-4 align-items-center">
         <div class="col-lg-7">
           <span class="kicker light">Rentrée 2026–2027 · inscriptions ouvertes</span>
-          <h2 class="mb-3">Votre place vous attend.<br><span class="hl">Choisissez votre formation.</span></h2>
+          <h2 class="mb-3">Il ne reste qu'un pas.<br><span class="hl">Choisissez votre formation.</span></h2>
           <p class="mb-0">Écrivez « INSCRIPTION » sur WhatsApp ou pré-inscrivez-vous en ligne : un conseiller vous recontacte et vous oriente.</p>
         </div>
         <div class="col-lg-5 d-flex flex-wrap gap-3 justify-content-lg-end">

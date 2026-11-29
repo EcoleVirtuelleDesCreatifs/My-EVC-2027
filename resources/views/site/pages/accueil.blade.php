@@ -160,7 +160,7 @@
       <span class="kicker center reveal">Comment ça se passe</span>
       <h2 class="title reveal d1">De l'envie au métier, <span class="hl">en 5 étapes.</span></h2>
     </div>
-    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-4 ps-row m-swipe"><div class="col reveal"><div class="ps"><img decoding="async" src="/assets/site/img/illus/choisir.svg" alt="" loading="lazy"><span class="ps-n">1</span><h4>Choisir</h4><p>Un conseiller vous oriente.</p></div></div><div class="col reveal d1"><div class="ps"><img decoding="async" src="/assets/site/img/illus/pratiquer.svg" alt="" loading="lazy"><span class="ps-n">2</span><h4>Pratiquer</h4><p>De vrais briefs, chaque jour.</p></div></div><div class="col reveal d2"><div class="ps"><img decoding="async" src="/assets/site/img/illus/jury.svg" alt="" loading="lazy"><span class="ps-n">3</span><h4>Être évalué</h4><p>Jury pro ou RECO 60.</p></div></div><div class="col reveal d3"><div class="ps"><img decoding="async" src="/assets/site/img/illus/certificat.svg" alt="" loading="lazy"><span class="ps-n">4</span><h4>Être certifié</h4><p>Certificat + recommandation.</p></div></div><div class="col reveal d0"><div class="ps"><img decoding="async" src="/assets/site/img/illus/carriere.svg" alt="" loading="lazy"><span class="ps-n">5</span><h4>Exercer</h4><p>Stages et mises en relation.</p></div></div></div>
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 g-4 ps-row m-swipe"><div class="col reveal"><div class="ps"><img decoding="async" src="/assets/site/img/illus/choisir.svg" alt="" aria-hidden="true" loading="lazy"><span class="ps-n">1</span><h4>Choisir</h4><p>Un conseiller vous oriente.</p></div></div><div class="col reveal d1"><div class="ps"><img decoding="async" src="/assets/site/img/illus/pratiquer.svg" alt="" aria-hidden="true" loading="lazy"><span class="ps-n">2</span><h4>Pratiquer</h4><p>De vrais briefs, chaque jour.</p></div></div><div class="col reveal d2"><div class="ps"><img decoding="async" src="/assets/site/img/illus/jury.svg" alt="" aria-hidden="true" loading="lazy"><span class="ps-n">3</span><h4>Être évalué</h4><p>Jury pro ou RECO 60.</p></div></div><div class="col reveal d3"><div class="ps"><img decoding="async" src="/assets/site/img/illus/certificat.svg" alt="" aria-hidden="true" loading="lazy"><span class="ps-n">4</span><h4>Être certifié</h4><p>Certificat + recommandation.</p></div></div><div class="col reveal d0"><div class="ps"><img decoding="async" src="/assets/site/img/illus/carriere.svg" alt="" aria-hidden="true" loading="lazy"><span class="ps-n">5</span><h4>Exercer</h4><p>Stages et mises en relation.</p></div></div></div>
     <div class="text-center mt-4 reveal"><a href="/pedagogie" class="link-arrow">Notre pédagogie en détail <svg class="ico"><use href="#i-arrow"/></svg></a></div>
   </div>
 </section>
@@ -235,7 +235,7 @@
 <!-- RÉASSURANCE -->
 <section class="section bg-cream d-none d-lg-block">
   <div class="container"><div class="row g-5 align-items-center">
-    <div class="col-lg-4 text-center reveal"><img loading="lazy" decoding="async" src="/assets/site/img/illus/confiance.svg" alt="" class="trust2-illus"></div>
+    <div class="col-lg-4 text-center reveal"><img loading="lazy" decoding="async" src="/assets/site/img/illus/confiance.svg" alt="" aria-hidden="true" class="trust2-illus"></div>
     <div class="col-lg-8">
       <span class="kicker reveal">Pourquoi nous faire confiance</span>
       <h2 class="title mb-4 reveal d1">Une école <span class="hl">transparente et engagée.</span></h2>
@@ -290,7 +290,7 @@
           <a href="https://wa.me/2250747259507?text=INSCRIPTION" target="_blank" rel="noopener" class="btn btn-outline-light btn-lg d-inline-flex align-items-center gap-2"><svg class="ico"><use href="#i-wa"/></svg> +225 07 47 25 95 07</a>
         </div>
       </div>
-      <div class="col-lg-5 text-center"><img loading="lazy" decoding="async" src="/assets/site/img/illus/contact.svg" alt="" class="cta2-illus"></div>
+      <div class="col-lg-5 text-center"><img loading="lazy" decoding="async" src="/assets/site/img/illus/contact.svg" alt="" aria-hidden="true" class="cta2-illus"></div>
     </div>
   </div></div>
 </section>

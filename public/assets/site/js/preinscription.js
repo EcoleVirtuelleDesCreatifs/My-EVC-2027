@@ -1,4 +1,4 @@
-/* EVC · Préinscription en 6 étapes */
+/* EVC · Préinscription en 4 étapes */
 (()=>{
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
 const formationKey = hash => ['design', 'cm', 'gia'].includes(hash) ? hash : null;
@@ -93,12 +93,11 @@ form.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)re
 /* Récapitulatif */
 function data(){const d={};new FormData(form).forEach((v,k)=>{if(v instanceof File||!String(v).trim())return;(d[k]=d[k]||[]).push(v)});return d}
 const GROUPS=[["Formations",["Formations"]],["Identité",["Nom","Prénoms","Genre","Date de naissance","Nationalité","Téléphone","E-mail","Pays","Ville","Commune"]],
- ["Profil",["Situation","Niveau d'études","Établissement","Poste","Niveau dans le domaine","Outils","Ordinateur","Connexion","Objectif","Source","Motivation"]],
- ["Portfolio",["Lien portfolio"]],["Personne à contacter",["Contact - Nom","Contact - Lien","Contact - Téléphone","Contact - E-mail","Contact - Fonction","Contact - Résidence","Contact - Prend en charge les frais"]]];
+ ["Votre projet",["Situation","Niveau d'études","Objectif","Source","Motivation","Date souhaitée d’inscription et de paiement"]]];
 function recap(){const d=data();const fl=Object.entries(files).filter(([k,v])=>v.length);
   $('#piRecap').innerHTML=GROUPS.map(([g,keys],gi)=>{const rows=keys.filter(k=>d[k]).map(k=>`<div><span>${k.replace('Contact - ','')}</span><b>${escapeHtml(d[k].join(', '))}</b></div>`).join('');
     const extra=g==='Portfolio'&&fl.length?fl.map(([k,v])=>`<div><span>${k}</span><b>${v.length} fichier${v.length>1?'s':''}</b></div>`).join(''):'';
-    const step=[0,1,2,3,4][gi];
+    const step=[0,1,2][gi];
     return (rows||extra)?`<section><h6>${g}<button type="button" data-goto="${step}">Modifier</button></h6>${rows}${extra}</section>`:''}).join('')}
 $('#piRecap').addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(b)show(+b.dataset.goto)});
 
@@ -124,7 +123,7 @@ form.addEventListener('submit',async e=>{e.preventDefault();if(!valid(cur))retur
   if(fl.length) lines.push('*Documents joints*',...fl.map(([k,v])=>`• ${k} : ${v.map(f=>f.name).join(', ')}`),'(déjà joints à mon dossier en ligne)');
   if(d["Droit à l'image"]) lines.push('',"Droit à l'image : accepté");
   $('#piWa').href='https://wa.me/'+(document.body.dataset.wa||'2250747259507')+'?text='+encodeURIComponent(lines.join('\n'));
-  $('#piName').textContent=(d['Prénoms']||[''])[0];
+  const pn=(d['Prénoms']||d['Prénom']||[''])[0];$('#piName').textContent=pn?`Merci ${pn},`:'Merci,';
   $('#piRef').textContent=res.reference;$('#piSuivi').href=res.suivi;
   $('#piFilesNote').hidden=!fl.length;
   form.hidden=true;$('#piStepper').hidden=true;$('.pi-bar').hidden=true;$('#piDone').hidden=false;

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\Student;
 use App\Models\User;
+use App\Notifications\Avis;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -93,8 +94,20 @@ class AuthController extends Controller
             event(new PasswordReset($user));
         });
 
-        return $status === Password::PASSWORD_RESET
-            ? redirect()->route('login')->with('status', 'Mot de passe enregistré. Vous pouvez vous connecter.')
-            : back()->withErrors(['email' => 'Ce lien n\'est plus valable. Demandez-en un nouveau.']);
+        if ($status === Password::PASSWORD_RESET) {
+            if ($request->boolean('activation')) {
+                $activated = User::where('email', $request->input('email'))->first();
+                if ($activated) {
+                    $url = $activated->student ? route('admin.etudiant', $activated->student) : route('admin.utilisateurs');
+                    User::permission('admin.etudiants')->where('status', 'actif')->whereKeyNot($activated->id)->get()->each->notify(
+                        new Avis('Compte activé', $activated->name.' ('.$activated->email.') a activé son espace MY EVC.',
+                            $url, 'fa-user-check', 'ok', true));
+                }
+            }
+
+            return redirect()->route('login')->with('status', 'Mot de passe enregistré. Vous pouvez vous connecter.');
+        }
+
+        return back()->withErrors(['email' => 'Ce lien n\'est plus valable. Demandez-en un nouveau.']);
     }
 }

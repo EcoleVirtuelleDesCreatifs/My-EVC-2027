@@ -12,6 +12,10 @@ class Profil extends Page
 {
     use WithFileUploads;
 
+    public string $name = '';
+
+    public string $email = '';
+
     public string $phone = '';
 
     public $photo;
@@ -24,19 +28,29 @@ class Profil extends Page
 
     public function mount(): void
     {
-        $this->phone = (string) auth()->user()->phone;
+        $u = auth()->user();
+        $this->name = (string) $u->name;
+        $this->email = (string) $u->email;
+        $this->phone = (string) $u->phone;
     }
 
     public function enregistrer(): void
     {
-        $this->validate(['phone' => 'nullable|string|max:30', 'photo' => 'nullable|image|max:4096']);
         $u = auth()->user();
+        $this->validate([
+            'name' => 'required|string|max:120',
+            'email' => 'required|email|max:150|unique:users,email,'.$u->id,
+            'phone' => 'nullable|string|max:30',
+            'photo' => 'nullable|image|max:4096',
+        ], [], ['name' => 'nom', 'email' => 'e-mail', 'phone' => 'téléphone']);
         if ($this->photo) {
             if ($u->avatar_path) {
                 Storage::disk('public')->delete($u->avatar_path);
             }
             $u->avatar_path = $this->photo->store('avatars', 'public');
         }
+        $u->name = trim($this->name);
+        $u->email = strtolower(trim($this->email));
         $u->phone = $this->phone ?: null;
         $u->save();
         $this->reset('photo');

@@ -38,6 +38,9 @@ class Projets extends Page
     #[Url(except: '')]
     public string $formation = '';
 
+    #[Url(except: '')]
+    public string $rechercheCat = '';
+
     /** Réglages du parcours automatique (onglet « Attribution automatique »). */
     public array $auto = [];
 
@@ -87,7 +90,23 @@ class Projets extends Page
         $queue = Assignment::with('project.formation', 'student.user')->where('status', 'soumis')
             ->when($this->formation, fn ($q) => $q->whereHas('project', fn ($p) => $p->where('formation_id', $this->formation)))->orderBy('submitted_at')->get();
         $catalogue = Project::with('formation')->withCount(['assignments', 'assignments as valides_count' => fn ($q) => $q->where('status', 'valide')])
-            ->when($this->formation, fn ($q) => $q->where('formation_id', $this->formation))->orderBy('formation_id')->orderBy('title')->get();
+            ->when($this->formation, fn ($q) => $q->where('formation_id', $this->formation))
+            ->when(trim($this->rechercheCat), fn ($q, $t) => $q->where('title', 'like', '%'.$t.'%'))
+            ->orderBy('formation_id')->orderBy('title')->get();
+
+        // Catalogue regroupé par formation (actives d'abord, formations archivées ensuite),
+        // avec les compteurs par section — une seule requête déjà chargée, tout le reste en PHP.
+        $formations = Formation::active()->get();
+        $parFormation = $catalogue->toBase()->groupBy('formation_id');
+        $sections = $formations->map(fn ($f) => ['formation' => $f, 'projets' => $parFormation->get($f->id, collect())])
+            ->merge($parFormation->except($formations->pluck('id')->all())->map(fn ($ps) => ['formation' => $ps->first()->formation, 'projets' => $ps]))
+            ->map(fn ($g) => $g + [
+                'pub' => $g['projets']->where('published', true)->count(),
+                'attr' => $g['projets']->sum('assignments_count'),
+                'val' => $g['projets']->sum('valides_count'),
+            ])
+            ->when($this->formation, fn ($c) => $c->where('formation.id', (int) $this->formation)->values())
+            ->when(! $this->formation && trim($this->rechercheCat) !== '', fn ($c) => $c->filter(fn ($g) => $g['projets']->isNotEmpty())->values());
 
         $auto = collect();
         foreach ($catalogue->pluck('formation_id')->unique() as $fid) {
@@ -101,8 +120,8 @@ class Projets extends Page
             ->when(trim($this->rechercheDestinataire), fn ($q, $term) => $q->whereHas('student', fn ($s) => $s->where(fn ($w) => $w->where('matricule', 'like', '%'.$term.'%')->orWhereHas('user', fn ($u) => $u->where('name', 'like', '%'.$term.'%')))))
             ->orderBy('student_id')->paginate(15, ['*'], 'destinatairesPage') : null;
 
-        return $this->page('livewire.admin.projets', ['queue' => $queue, 'catalogue' => $catalogue, 'autoRank' => $auto,
-            'plan' => $this->onglet === 'auto' ? app(\App\Services\ProjectService::class)->autoPlan() : collect(), 'autoConfig' => \App\Services\ProjectService::autoConfig(), 'destProject' => $destProject, 'destinations' => $destinations, 'formations' => Formation::active()->get()],
+        return $this->page('livewire.admin.projets', ['queue' => $queue, 'catalogue' => $catalogue, 'autoRank' => $auto, 'sections' => $sections,
+            'plan' => $this->onglet === 'auto' ? app(\App\Services\ProjectService::class)->autoPlan() : collect(), 'autoConfig' => \App\Services\ProjectService::autoConfig(), 'destProject' => $destProject, 'destinations' => $destinations, 'formations' => $formations],
             'Projets', 'Administration <span class="sep">›</span> Projets', '<button class="btn btn-primary t-cta" wire:click="ouvrirAttribution"><i class="fa-solid fa-paper-plane"></i>Attribuer un projet</button>');
     }
 }

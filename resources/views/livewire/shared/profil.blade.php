@@ -32,6 +32,16 @@
         </div>
       @endif
       <div class="profile-section">
+        <h3 class="profile-section-title">Mon identité</h3>
+        <label class="form-label" for="name">Nom complet</label>
+        <input class="form-control @error('name') is-invalid @enderror" type="text" id="name" wire:model="name" autocomplete="name" required>
+        @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        <label class="form-label mt-3" for="email">Adresse e-mail</label>
+        <input class="form-control @error('email') is-invalid @enderror" type="email" id="email" wire:model="email" autocomplete="email" required>
+        @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        <p class="small muted mt-2 mb-0">L’e-mail sert d’identifiant de connexion et d’adresse de contact.</p>
+      </div>
+      <div class="profile-section">
         <h3 class="profile-section-title">Mes coordonnées</h3>
         <label class="form-label" for="phone">Téléphone / WhatsApp</label>
         <input class="form-control @error('phone') is-invalid @enderror" type="tel" id="phone" wire:model="phone" autocomplete="tel" placeholder="Ex. : +225 07 00 00 00 00">

@@ -502,15 +502,6 @@
             "1440": "/assets/site/img/opt/galerie--covers-ceremonie--003-1440.webp?v=1795836556"
         }
     },
-    "/assets/site/img/galerie/direction/001.jpg": {
-        "width": 1480,
-        "height": 1480,
-        "variants": {
-            "480": "/assets/site/img/opt/galerie--direction--001-480.webp?v=1795836557",
-            "960": "/assets/site/img/opt/galerie--direction--001-960.webp?v=1795836557",
-            "1440": "/assets/site/img/opt/galerie--direction--001-1440.webp?v=1795836557"
-        }
-    },
     "/assets/site/img/galerie/direction/002.jpg": {
         "width": 3508,
         "height": 2480,

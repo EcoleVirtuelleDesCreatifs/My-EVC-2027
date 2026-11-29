@@ -7,7 +7,7 @@
 @section('content')
 @verbatim
 <header class="page-head">
-  <div class="bg"><img decoding="async" src="/assets/site/img/galerie/direction/005.jpg" alt=""></div>
+  <div class="bg"><img decoding="async" src="/assets/site/img/galerie/direction/005.jpg" alt="" aria-hidden="true"></div>
   <div class="container">
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><span>Entreprises & partenaires</span></nav>
     <h1 class="mb-3 reveal">Ensemble, ouvrons <span>des portes aux talents</span></h1>

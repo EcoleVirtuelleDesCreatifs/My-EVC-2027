@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
             'formation.active' => \App\Http\Middleware\StudentWritable::class,
         ]);
-        $middleware->web(append: [\App\Http\Middleware\CaptureCampaign::class, \App\Http\Middleware\OptimiseSiteImages::class]);
+        $middleware->web(append: [\App\Http\Middleware\SecurityHeaders::class, \App\Http\Middleware\CaptureCampaign::class, \App\Http\Middleware\OptimiseSiteImages::class]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route(auth()->user()->homeRoute()));
     })

@@ -7,10 +7,10 @@
 @section('content')
 @verbatim
 <header class="page-head">
-  <div class="bg"><img decoding="async" src="/assets/site/img/remise-2.jpg" alt=""></div>
+  <div class="bg"><img decoding="async" src="/assets/site/img/remise-2.jpg" alt="" aria-hidden="true"></div>
   <div class="container">
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><span>Admissions</span></nav>
-    <h1 class="mb-3 reveal">Votre place vous attend. <span>Choisissez votre formation.</span></h1>
+    <h1 class="mb-3 reveal">Admissions &amp; tarifs <span>2026–2027</span></h1>
     <p class="mb-0 reveal d1">Inscriptions ouvertes pour la rentrée 2026–2027. Des tarifs clairs, payables en 2 fois, et un échange d'orientation avant de vous engager.</p>
     <div class="d-flex flex-wrap gap-3 mt-4 reveal d2"><a href="/preinscription" class="btn btn-evc">Préinscription en ligne</a><a href="https://wa.me/2250747259507?text=INSCRIPTION" target="_blank" rel="noopener" class="btn btn-outline-light d-inline-flex align-items-center gap-2"><svg class="ico"><use href="#i-wa"/></svg> Écrire « INSCRIPTION »</a></div>
   </div>
@@ -37,7 +37,7 @@
 
 <section class="section" id="preinscription">
   <div class="container"><div class="pi-cta reveal">
-    <div><span class="kicker light">Préinscription en ligne</span><h2 class="text-white mb-2">Réservez votre place <span class="hl">en 6 étapes.</span></h2><p class="mb-0">Choisissez une ou plusieurs formations, présentez votre profil, ajoutez votre portfolio et vos documents. Environ 8 minutes.</p></div>
+    <div><span class="kicker light">Préinscription en ligne</span><h2 class="text-white mb-2">Réservez votre place <span class="hl">en 4 étapes.</span></h2><p class="mb-0">Choisissez une ou plusieurs formations, présentez votre profil et votre projet. Aucun document à joindre — environ 4 minutes.</p></div>
     <a href="/preinscription" class="btn btn-evc btn-lg d-inline-flex align-items-center gap-2">Commencer ma préinscription <svg class="ico ico-arrow"><use href="#i-arrow"/></svg></a>
   </div></div>
 </section>

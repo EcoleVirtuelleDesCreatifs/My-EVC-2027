@@ -1,3 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /myevc/
+Disallow: /candidature/
+Disallow: /connexion
+Disallow: /deconnexion
 Sitemap: https://www.ecolevirtuelledescreatifs.com/sitemap.xml

@@ -11,7 +11,7 @@
     <div class="nw-meta mb-3"><span class="nw-cat">{{ $news->category }}</span><span>{{ $news->label ?: $news->published_at->translatedFormat('j F Y') }}</span><span>· {{ $news->readingTime() }} min de lecture</span></div>
     <h1>{{ $news->title }}</h1>
     <p class="art-lead">{{ $news->excerpt }}</p>
-    <div class="art-by"><img loading="lazy" decoding="async" src="/assets/site/img/logo.png" alt=""><div><b>Rédaction EVC</b><small>Publié le <time datetime="{{ $news->published_at->toAtomString() }}">{{ $news->published_at->translatedFormat('j F Y') }}</time>@if ($news->updated_at?->gt($news->published_at)) · Mis à jour le <time datetime="{{ $news->updated_at->toAtomString() }}">{{ $news->updated_at->translatedFormat('j F Y') }}</time>@endif</small></div></div>
+    <div class="art-by"><img loading="lazy" decoding="async" src="/assets/site/img/logo.png" alt="" aria-hidden="true"><div><b>Rédaction EVC</b><small>Publié le <time datetime="{{ $news->published_at->toAtomString() }}">{{ $news->published_at->translatedFormat('j F Y') }}</time>@if ($news->updated_at?->gt($news->published_at)) · Mis à jour le <time datetime="{{ $news->updated_at->toAtomString() }}">{{ $news->updated_at->translatedFormat('j F Y') }}</time>@endif</small></div></div>
   </div>
 </header>
 <div class="container"><figure class="art-cover"><img decoding="async" src="{{ $news->cover }}" alt="{{ $news->title }}"></figure></div>
@@ -33,7 +33,7 @@
       @if ($others->isNotEmpty())
         <div class="nw-side"><h6>À lire aussi</h6>
           @foreach ($others as $o)
-            <a class="nw-side-item" href="{{ route('site.actualite', $o) }}"><img sizes="74px" loading="lazy" decoding="async" src="{{ $o->cover }}" alt=""><span><small>{{ $o->category }}</small>{{ $o->title }}</span></a>
+            <a class="nw-side-item" href="{{ route('site.actualite', $o) }}"><img sizes="74px" loading="lazy" decoding="async" src="{{ $o->cover }}" alt="" aria-hidden="true"><span><small>{{ $o->category }}</small>{{ $o->title }}</span></a>
           @endforeach
         </div>
       @endif

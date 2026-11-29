@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>@yield('title', 'Connexion') · MY EVC</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="@yield('description', 'Espace MY EVC : connectez-vous pour accéder à vos cours, travaux, rendus et documents de scolarité de l’École Virtuelle des Créatifs.')">
 <meta name="theme-color" content="#1E1B4B">
 <link rel="icon" type="image/svg+xml" href="/assets/app/img/symbole-couleur.svg">
 <link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css">

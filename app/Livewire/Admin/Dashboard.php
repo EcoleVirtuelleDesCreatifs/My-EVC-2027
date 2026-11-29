@@ -46,6 +46,18 @@ class Dashboard extends Page
             ? \App\Models\AuditLog::with('user')->latest('created_at')->take(7)->get()
             : collect();
 
+        // Étudiants connectés : session active < 15 min = « en ligne », sinon dernière connexion connue.
+        $enLigneIds = collect();
+        $connexions = collect();
+        if ($u->can('admin.etudiants')) {
+            $enLigneIds = \Illuminate\Support\Facades\DB::table('sessions')->whereNotNull('user_id')
+                ->where('last_activity', '>=', now()->subMinutes(15)->getTimestamp())->pluck('user_id')->unique();
+            $connexions = Student::with('user')->where('status', 'actif')
+                ->whereHas('user', fn ($q) => $q->whereNotNull('last_login_at'))->get()
+                ->sortByDesc(fn ($s) => [$enLigneIds->contains($s->user_id), $s->user->last_login_at?->getTimestamp() ?? 0])
+                ->take(10);
+        }
+
         // Bandeau « À traiter » : chiffres transformés en actions concrètes.
         $actions = collect([
             $u->can('admin.candidatures') ? ['fa-user-plus', Candidature::where('stage', 'recue')->count(), 'dossier(s) à qualifier', route('admin.candidatures', ['etape' => 'recue'])] : null,
@@ -58,7 +70,7 @@ class Dashboard extends Page
             $u->can('admin.finances') ? ['fa-hourglass-half', $retards->count(), 'étudiant(s) en retard de paiement', route('admin.finances', ['vue' => 'retards'])] : null,
         ])->filter();
 
-        return $this->page('livewire.admin.dashboard', compact('actifs', 'aTraiter', 'caisse', 'aValider', 'etats', 'candidatures', 'retards', 'today', 'actions', 'pipeline', 'activites') + ['masquer' => session('masquer_montants', false)],
+        return $this->page('livewire.admin.dashboard', compact('actifs', 'aTraiter', 'caisse', 'aValider', 'etats', 'candidatures', 'retards', 'today', 'actions', 'pipeline', 'activites', 'connexions', 'enLigneIds') + ['masquer' => session('masquer_montants', false)],
             'Tableau de bord', 'Administration · '.ucfirst(now()->translatedFormat('l j F Y')));
     }
 }

@@ -105,6 +105,24 @@
           @endforelse
         </x-panel>
 
+        @can('admin.etudiants')
+          @php($nbEnLigne = $connexions->filter(fn ($s) => $enLigneIds->contains($s->user_id))->count())
+          <x-panel title="Étudiants connectés" :p0="true">
+            <x-slot:tools><x-pill :tone="$nbEnLigne ? 'ok' : 'mute'">{{ $nbEnLigne }} en ligne</x-pill></x-slot:tools>
+            @forelse ($connexions as $s)
+              @php($online = $enLigneIds->contains($s->user_id))
+              <a class="row-item text-decoration-none" href="{{ route('admin.etudiant', $s) }}" wire:navigate>
+                <span style="position:relative;flex:none"><x-avatar :src="$s->photoUrl()" :name="$s->user->name" :size="34" /><i style="position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:{{ $online ? 'var(--ok,#3bbf7f)' : 'var(--line,#d1d5db)' }};border:2px solid var(--surface,#fff)"></i></span>
+                <div class="ri-main"><div class="ri-t">{{ $s->user->name }}</div><div class="ri-s mono">{{ $s->matricule }}</div></div>
+                @if ($online)<x-pill tone="ok">En ligne</x-pill>
+                @else<span class="small muted text-nowrap">{{ $s->user->last_login_at->diffForHumans(short: true) }}</span>@endif
+              </a>
+            @empty
+              <div class="p-3"><x-empty title="Aucune connexion étudiante" text="Les étudiants apparaîtront ici après leur première connexion à MY EVC." /></div>
+            @endforelse
+          </x-panel>
+        @endcan
+
         @if ($retards->isNotEmpty())
           <x-panel title="Paiements en retard" :p0="true">
             <x-slot:tools><a class="btn btn-quiet btn-sm" href="{{ route('admin.finances', ['vue' => 'retards']) }}" wire:navigate>Relancer</a></x-slot:tools>

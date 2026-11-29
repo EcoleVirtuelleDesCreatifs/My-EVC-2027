@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Models\Formation;
 use App\Models\News;
-use App\Models\Setting;
 use Illuminate\Support\Str;
 
 class SiteSeo
@@ -30,9 +29,22 @@ class SiteSeo
         $graph = [[
             '@type' => ['EducationalOrganization', 'LocalBusiness'], '@id' => $organization,
             'name' => 'École Virtuelle des Créatifs', 'alternateName' => 'EVC', 'url' => self::absolute('/'),
-            'logo' => self::absolute('/assets/site/img/logo.png'), 'email' => Setting::get('school_email'),
-            'telephone' => Setting::get('phone'),
-            'address' => ['@type' => 'PostalAddress', 'addressLocality' => 'Abidjan', 'addressCountry' => 'CI'],
+            'logo' => self::absolute('/assets/site/img/logo.png'), 'email' => 'info@ecolevirtuelledescreatifs.com',
+            'telephone' => '+2250747259507',
+            'address' => ['@type' => 'PostalAddress', 'streetAddress' => 'Bloom Square Akwaba, Palmeraie, Carrefour Guiraud', 'addressLocality' => 'Abidjan', 'addressRegion' => 'Abidjan', 'addressCountry' => 'CI'],
+            'openingHoursSpecification' => ['@type' => 'OpeningHoursSpecification',
+                'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+                'opens' => '08:00', 'closes' => '18:00'],
+            'sameAs' => [
+                'https://www.facebook.com/bilebossombraofficiel',
+                'https://www.linkedin.com/company/82489374/',
+                'https://www.youtube.com/@ecolevirtuelledescreatifs459',
+                'https://www.tiktok.com/@ecolevirtuelledescreatif',
+                'https://www.whatsapp.com/channel/0029Va9RABj2ER6dFnFLNp2Y',
+                'https://t.me/c/1544085173/1',
+                'https://fr.pinterest.com/cratifs/',
+                'https://www.behance.net/ecolevirtuelle',
+            ],
         ]];
         $crumbs = [['@type' => 'ListItem', 'position' => 1, 'name' => 'Accueil', 'item' => self::absolute('/')]];
         if ($news || $formation) {

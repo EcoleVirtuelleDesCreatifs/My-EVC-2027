@@ -7,7 +7,7 @@
 @section('content')
 @verbatim
 <header class="page-head">
-  <div class="bg"><img decoding="async" src="/assets/site/img/classe-large.jpg" alt=""></div>
+  <div class="bg"><img decoding="async" src="/assets/site/img/classe-large.jpg" alt="" aria-hidden="true"></div>
   <div class="container">
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><span>Pédagogie</span></nav>
     <h1 class="mb-3 reveal">Apprendre. Pratiquer. Produire. <span>Démontrer.</span></h1>
@@ -114,11 +114,11 @@
 <section class="pt-4">
   <div class="container">
     <div class="cta-band reveal">
-      <div class="bg"><img decoding="async" src="/assets/site/img/remise-1.jpg" alt=""></div>
+      <div class="bg"><img decoding="async" src="/assets/site/img/remise-1.jpg" alt="" aria-hidden="true"></div>
       <div class="row g-4 align-items-center">
         <div class="col-lg-7">
           <span class="kicker light">Rentrée 2026–2027 · inscriptions ouvertes</span>
-          <h2 class="mb-3">Votre place vous attend.<br><span class="hl">Choisissez votre formation.</span></h2>
+          <h2 class="mb-3">Envie d'apprendre autrement ?<br><span class="hl">Choisissez votre formation.</span></h2>
           <p class="mb-0">Écrivez « INSCRIPTION » sur WhatsApp ou pré-inscrivez-vous en ligne : un conseiller vous recontacte et vous oriente.</p>
         </div>
         <div class="col-lg-5 d-flex flex-wrap gap-3 justify-content-lg-end">

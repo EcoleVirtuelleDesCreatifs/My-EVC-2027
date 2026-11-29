@@ -7,7 +7,7 @@
 @section('content')
 @verbatim
 <header class="page-head">
-  <div class="bg"><img decoding="async" src="/assets/site/img/direction.jpg" alt=""></div>
+  <div class="bg"><img decoding="async" src="/assets/site/img/direction.jpg" alt="" aria-hidden="true"></div>
   <div class="container">
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><span>Informations légales</span><span>/</span><span aria-current="page">Politique de confidentialité</span></nav>
     <h1 class="mb-3 reveal">Politique de confidentialité</h1>
@@ -39,7 +39,7 @@
         <h2><span>03</span>Données collectées</h2>
         <p>Les informations traitées dépendent de votre relation avec l’école et des services utilisés :</p>
         <ul>
-          <li><b>Demandes et inscriptions :</b> nom, prénoms, e-mail, téléphone, date de naissance lorsqu’elle est demandée, lieu de résidence, profil, formation choisie, réponses au questionnaire d’orientation et pièces transmises.</li>
+          <li><b>Demandes et inscriptions :</b> nom, prénoms, e-mail, téléphone, date de naissance lorsqu’elle est demandée, lieu de résidence, profil, formation choisie, réponses au questionnaire d’orientation, pièces transmises (pièce d’identité, bulletins, photo d’identité) et coordonnées de la personne à contacter en cas de besoin.</li>
           <li><b>Scolarité :</b> inscriptions, progression, travaux et projets, rendus, évaluations, présences, rapports et documents de certification.</li>
           <li><b>Gestion financière :</b> coordonnées de facturation, montants, échéances, dates, références et modes de paiement. Ne communiquez jamais vos codes bancaires, mots de passe ou codes de validation de paiement dans les formulaires ou la messagerie.</li>
           <li><b>Communications :</b> demandes de contact, messages échangés dans MY EVC, pièces jointes et préférences de communication.</li>
@@ -70,6 +70,7 @@
           <tr><td>Données de paiement</td><td>10 ans</td></tr>
           <tr><td>Données de navigation</td><td>13 mois maximum</td></tr>
           <tr><td>CV et candidatures</td><td>2 ans après le dernier contact</td></tr>
+          <tr><td>Pièces justificatives (identité, bulletins)</td><td>Durée du dossier de préinscription ou de scolarité ; supprimées avec lui, sauf obligation légale</td></tr>
         </tbody></table></div>
         <p>Lorsqu’une candidature donne lieu à une inscription, les données nécessaires au dossier de scolarité suivent les durées correspondant à cette nouvelle finalité. À l’issue des durées applicables, les données ont vocation à être supprimées ou anonymisées ; leur accès peut être limité aux seules personnes chargées des obligations de conservation.</p>
       </section>
@@ -83,7 +84,7 @@
         <h2><span>08</span>Vos droits et leur exercice</h2>
         <p>Selon les conditions prévues par la réglementation applicable, vous pouvez demander l’accès à vos données, leur rectification, leur effacement, la limitation d’un traitement ou leur restitution dans un format structuré. Vous pouvez vous opposer à la prospection et retirer un consentement pour l’avenir.</p>
         <p>Adressez votre demande à <a href="mailto:info@ecolevirtuelledescreatifs.com">info@ecolevirtuelledescreatifs.com</a>, en précisant le droit souhaité et les éléments permettant de retrouver votre dossier. Une vérification d’identité proportionnée peut être nécessaire pour éviter la communication de données à un tiers.</p>
-        <p>L’EVC s’engage à répondre dans un délai de <b>30 jours</b>. Certaines informations peuvent devoir être conservées en raison d’une obligation légale ou de la défense de droits. Vous pouvez également saisir l’autorité compétente en matière de protection des données personnelles.</p>
+        <p>L’EVC s’engage à répondre dans un délai de <b>30 jours</b>. Certaines informations peuvent devoir être conservées en raison d’une obligation légale ou de la défense de droits. Vous pouvez également saisir l’<b>Autorité de Régulation des Télécommunications/TIC de Côte d’Ivoire (ARTCI)</b>, autorité compétente en matière de protection des données personnelles.</p>
       </section>
       <section id="s9" class="lg-sec">
         <h2><span>09</span>Cookies et préférences du navigateur</h2>

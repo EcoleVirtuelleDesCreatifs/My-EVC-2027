@@ -5,7 +5,7 @@
 
 @section('content')
 <header class="page-head">
-  <div class="bg"><img decoding="async" src="/assets/site/img/caravane.jpg" alt=""></div>
+  <div class="bg"><img decoding="async" src="/assets/site/img/caravane.jpg" alt="" aria-hidden="true"></div>
   <div class="container">
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><span>Actualités</span></nav>
     <h1 class="mb-3 reveal">Les actualités <span>de l'EVC</span></h1>

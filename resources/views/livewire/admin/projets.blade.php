@@ -7,6 +7,9 @@
       <li class="nav-item"><button class="nav-link {{ $onglet === 'auto' ? 'active' : '' }}" wire:click="$set('onglet','auto')"><i class="fa-solid fa-robot me-1"></i>Attribution automatique <span class="badge rounded-pill {{ $autoConfig['enabled'] ? 'text-bg-success' : 'text-bg-secondary' }}">{{ $autoConfig['enabled'] ? 'Activée' : 'Désactivée' }}</span></button></li>
     </ul>
     <select class="form-select" wire:model.live="formation" aria-label="Formation"><option value="">Toutes les formations</option>@foreach ($formations as $f)<option value="{{ $f->id }}">{{ $f->short_name }}</option>@endforeach</select>
+    @if ($onglet === 'catalogue')
+      <input class="form-control" type="search" wire:model.live.debounce.300ms="rechercheCat" placeholder="Rechercher un projet…" aria-label="Rechercher un projet" style="width:auto;min-width:200px">
+    @endif
   </div>
 
   @if ($onglet === 'valider')
@@ -50,17 +53,74 @@
       </x-panel>
     </div>
   @else
-    <x-panel :p0="true">
-      <x-slot:tools><a class="btn btn-ghost btn-sm" href="{{ route('admin.projet.nouveau', ['formation' => $formation]) }}" wire:navigate><i class="fa-solid fa-plus"></i>Nouveau projet</a></x-slot:tools>
-      <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Projet</th><th>Type</th><th class="text-end">Attribués</th><th class="text-end">Validés</th><th>Statut</th><th></th></tr></thead><tbody>
-        @foreach ($catalogue as $p)
-          <tr><td><x-fchip :code="$p->formation->code" /> <span class="fw-sb">{{ $p->title }}</span>@if ($autoConfig['enabled'] && $autoRank->has($p->id)) <span class="pill p-info" title="Attribué automatiquement, un projet à la fois : à l’activation du compte puis {{ \App\Services\ProjectService::delayLabel($autoConfig['delay']) }} après chaque rendu. Délai : {{ $autoConfig['days'] }} jours."><i class="fa-solid fa-robot me-1"></i>Auto {{ $autoRank[$p->id] }}/{{ $autoConfig['count'] }}</span>@endif<div class="small muted text-truncate" style="max-width:420px">{{ $p->briefExcerpt() }}</div></td>
-            <td class="small">{{ $p->type }}</td><td class="text-end"><button type="button" class="btn btn-ghost btn-sm" wire:click="voirDestinataires({{ $p->id }})" aria-label="Voir les destinataires de {{ $p->title }}">{{ $p->assignments_count }} étudiant(s)<i class="fa-solid fa-users ms-1"></i></button></td><td class="text-end">{{ $p->valides_count }}</td>
-            <td><x-pill :tone="$p->published ? 'ok' : 'mute'">{{ $p->published ? 'Publié' : 'Brouillon' }}</x-pill></td>
-            <td class="table-actions"><button class="btn btn-ghost btn-sm" wire:click="ouvrirAttribution([], {{ $p->id }})">Attribuer</button><a class="btn btn-quiet btn-sm btn-icon" href="{{ route('admin.projet.modifier', $p) }}" wire:navigate aria-label="Modifier le projet"><i class="fa-solid fa-pen"></i></a></td></tr>
-        @endforeach
-      </tbody></table></div>
-    </x-panel>
+    @if ($formation)
+      <button type="button" class="btn btn-ghost btn-sm mb-3" wire:click="$set('formation','')"><i class="fa-solid fa-arrow-left"></i>Toutes les formations</button>
+      @forelse ($sections as $g)
+        <x-panel :title="$g['formation']->name" :sub="$g['projets']->count().' projet'.($g['projets']->count() > 1 ? 's' : '').' · '.$g['pub'].' publié'.($g['pub'] > 1 ? 's' : '').' · '.$g['attr'].' attribution'.($g['attr'] > 1 ? 's' : '').' · '.$g['val'].' validé'.($g['val'] > 1 ? 's' : '')" :p0="true" class="mb-4">
+          <x-slot:tools>
+            <x-fchip :code="$g['formation']->code" />
+            <a class="btn btn-ghost btn-sm" href="{{ route('admin.projet.nouveau', ['formation' => $g['formation']->id]) }}" wire:navigate><i class="fa-solid fa-plus"></i>Nouveau projet</a>
+          </x-slot:tools>
+          @if ($g['projets']->isNotEmpty())
+            <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Projet</th><th>Type</th><th class="text-end">Attribués</th><th class="text-end">Validés</th><th>Statut</th><th></th></tr></thead><tbody>
+              @foreach ($g['projets'] as $p)
+                <tr wire:key="projet-{{ $p->id }}"><td><span class="fw-sb">{{ $p->title }}</span>@if ($autoConfig['enabled'] && $autoRank->has($p->id)) <span class="pill p-info" title="Attribué automatiquement, un projet à la fois : à l’activation du compte puis {{ \App\Services\ProjectService::delayLabel($autoConfig['delay']) }} après chaque rendu. Délai : {{ $autoConfig['days'] }} jours."><i class="fa-solid fa-robot me-1"></i>Auto {{ $autoRank[$p->id] }}/{{ $autoConfig['count'] }}</span>@endif<div class="small muted text-truncate" style="max-width:420px">{{ $p->briefExcerpt() }}</div></td>
+                  <td class="small">{{ $p->type }}</td><td class="text-end"><button type="button" class="btn btn-ghost btn-sm" wire:click="voirDestinataires({{ $p->id }})" aria-label="Voir les destinataires de {{ $p->title }}">{{ $p->assignments_count }} étudiant(s)<i class="fa-solid fa-users ms-1"></i></button></td><td class="text-end">{{ $p->valides_count }}</td>
+                  <td><x-pill :tone="$p->published ? 'ok' : 'mute'">{{ $p->published ? 'Publié' : 'Brouillon' }}</x-pill></td>
+                  <td class="table-actions"><button class="btn btn-ghost btn-sm" wire:click="ouvrirAttribution([], {{ $p->id }})">Attribuer</button><a class="btn btn-quiet btn-sm btn-icon" href="{{ route('admin.projet.modifier', $p) }}" wire:navigate aria-label="Modifier le projet"><i class="fa-solid fa-pen"></i></a></td></tr>
+              @endforeach
+            </tbody></table></div>
+          @else
+            <div class="p-4"><x-empty title="Aucun projet dans cette formation" text="Créez le premier projet du catalogue." /></div>
+          @endif
+        </x-panel>
+      @empty
+        <x-panel :p0="true">
+          <x-slot:tools><a class="btn btn-ghost btn-sm" href="{{ route('admin.projet.nouveau', ['formation' => $formation]) }}" wire:navigate><i class="fa-solid fa-plus"></i>Nouveau projet</a></x-slot:tools>
+          <div class="p-4"><x-empty title="Formation introuvable" text="Cette formation n’existe pas ou plus : retournez au catalogue complet." /></div>
+        </x-panel>
+      @endforelse
+    @elseif (trim($rechercheCat) !== '')
+      @forelse ($sections as $g)
+        <x-panel :title="$g['formation']->name" :sub="$g['projets']->count().' projet'.($g['projets']->count() > 1 ? 's' : '').' trouvé'.($g['projets']->count() > 1 ? 's' : '')" :p0="true" class="mb-4">
+          <x-slot:tools><x-fchip :code="$g['formation']->code" /></x-slot:tools>
+          <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Projet</th><th>Type</th><th class="text-end">Attribués</th><th class="text-end">Validés</th><th>Statut</th><th></th></tr></thead><tbody>
+            @foreach ($g['projets'] as $p)
+              <tr wire:key="projet-{{ $p->id }}"><td><span class="fw-sb">{{ $p->title }}</span>@if ($autoConfig['enabled'] && $autoRank->has($p->id)) <span class="pill p-info"><i class="fa-solid fa-robot me-1"></i>Auto {{ $autoRank[$p->id] }}/{{ $autoConfig['count'] }}</span>@endif<div class="small muted text-truncate" style="max-width:420px">{{ $p->briefExcerpt() }}</div></td>
+                <td class="small">{{ $p->type }}</td><td class="text-end"><button type="button" class="btn btn-ghost btn-sm" wire:click="voirDestinataires({{ $p->id }})" aria-label="Voir les destinataires de {{ $p->title }}">{{ $p->assignments_count }} étudiant(s)<i class="fa-solid fa-users ms-1"></i></button></td><td class="text-end">{{ $p->valides_count }}</td>
+                <td><x-pill :tone="$p->published ? 'ok' : 'mute'">{{ $p->published ? 'Publié' : 'Brouillon' }}</x-pill></td>
+                <td class="table-actions"><button class="btn btn-ghost btn-sm" wire:click="ouvrirAttribution([], {{ $p->id }})">Attribuer</button><a class="btn btn-quiet btn-sm btn-icon" href="{{ route('admin.projet.modifier', $p) }}" wire:navigate aria-label="Modifier le projet"><i class="fa-solid fa-pen"></i></a></td></tr>
+            @endforeach
+          </tbody></table></div>
+        </x-panel>
+      @empty
+        <x-panel :p0="true"><div class="p-4"><x-empty title="Aucun projet trouvé" text="Aucun projet ne correspond à « {{ $rechercheCat }} »." /></div></x-panel>
+      @endforelse
+    @else
+      <div class="u-grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px">
+        @forelse ($sections as $g)
+          <x-panel :title="$g['formation']->name" class="c-{{ $g['formation']->code }}">
+            <x-slot:tools><x-fchip :code="$g['formation']->code" /></x-slot:tools>
+            @if ($g['formation']->pitch)<p class="small muted">{{ $g['formation']->pitch }}</p>@endif
+            <div class="lib-dl mb-3">
+              <div class="lib-dl-row"><span>Projets au catalogue</span><b>{{ $g['projets']->count() }}</b></div>
+              <div class="lib-dl-row"><span>Publiés</span><b>{{ $g['pub'] }}</b></div>
+              <div class="lib-dl-row"><span>Attributions</span><b>{{ $g['attr'] }}</b></div>
+              <div class="lib-dl-row"><span>Projets validés</span><b>{{ $g['val'] }}</b></div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" class="btn btn-primary btn-sm" wire:click="$set('formation','{{ $g['formation']->id }}')">Ouvrir le catalogue<i class="fa-solid fa-chevron-right"></i></button>
+              <a class="btn btn-ghost btn-sm ms-auto" href="{{ route('admin.projet.nouveau', ['formation' => $g['formation']->id]) }}" wire:navigate><i class="fa-solid fa-plus"></i>Nouveau projet</a>
+            </div>
+          </x-panel>
+        @empty
+          <x-panel :p0="true">
+            <x-slot:tools><a class="btn btn-ghost btn-sm" href="{{ route('admin.projet.nouveau') }}" wire:navigate><i class="fa-solid fa-plus"></i>Nouveau projet</a></x-slot:tools>
+            <div class="p-4"><x-empty title="Le catalogue est vide" text="Créez votre premier projet pour alimenter le catalogue." /></div>
+          </x-panel>
+        @endforelse
+      </div>
+    @endif
   @endif
 
   @if ($destProject)
