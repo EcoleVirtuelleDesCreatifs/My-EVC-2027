@@ -18,6 +18,25 @@ class Profil extends Page
 
     public string $phone = '';
 
+    /* Champs du dossier étudiant, complétés par l'étudiant lui-même */
+    public string $birthDate = '';
+
+    public string $gender = '';
+
+    public string $country = '';
+
+    public string $city = '';
+
+    public string $level = 'Débutant';
+
+    public string $nationality = '';
+
+    public string $district = '';
+
+    public string $occupation = '';
+
+    public string $educationLevel = '';
+
     public $photo;
 
     public string $actuel = '';
@@ -32,6 +51,17 @@ class Profil extends Page
         $this->name = (string) $u->name;
         $this->email = (string) $u->email;
         $this->phone = (string) $u->phone;
+        if ($s = $u->student) {
+            $this->birthDate = (string) ($s->birth_date?->toDateString() ?? '');
+            $this->gender = (string) $s->gender;
+            $this->country = (string) $s->country;
+            $this->city = (string) $s->city;
+            $this->level = $s->level ?: 'Débutant';
+            $this->nationality = (string) $s->nationality;
+            $this->district = (string) $s->district;
+            $this->occupation = (string) $s->occupation;
+            $this->educationLevel = (string) $s->education_level;
+        }
     }
 
     public function enregistrer(): void
@@ -42,7 +72,19 @@ class Profil extends Page
             'email' => 'required|email|max:150|unique:users,email,'.$u->id,
             'phone' => 'nullable|string|max:30',
             'photo' => 'nullable|image|max:4096',
-        ], [], ['name' => 'nom', 'email' => 'e-mail', 'phone' => 'téléphone']);
+            'birthDate' => 'nullable|date|before_or_equal:today',
+            'gender' => 'nullable|string|max:20',
+            'country' => 'nullable|string|max:100',
+            'city' => 'nullable|string|max:150',
+            'level' => 'nullable|in:Débutant,Intermédiaire,Avancé',
+            'nationality' => 'nullable|string|max:100',
+            'district' => 'nullable|string|max:150',
+            'occupation' => 'nullable|in:Élève,Étudiant(e),Salarié(e),En recherche',
+            'educationLevel' => 'nullable|in:Sans diplôme,BEPC,BAC,BTS / BAC+2,Licence / BAC+3,Master / BAC+5,Autre',
+        ], [], ['name' => 'nom', 'email' => 'e-mail', 'phone' => 'téléphone', 'birthDate' => 'date de naissance',
+            'gender' => 'genre', 'country' => 'pays', 'city' => 'ville', 'level' => 'niveau',
+            'nationality' => 'nationalité', 'district' => 'commune ou quartier', 'occupation' => 'situation actuelle',
+            'educationLevel' => 'niveau d\'études']);
         if ($this->photo) {
             if ($u->avatar_path) {
                 Storage::disk('public')->delete($u->avatar_path);
@@ -53,6 +95,12 @@ class Profil extends Page
         $u->email = strtolower(trim($this->email));
         $u->phone = $this->phone ?: null;
         $u->save();
+        $u->student?->update([
+            'birth_date' => $this->birthDate ?: null, 'gender' => $this->gender ?: null,
+            'country' => $this->country ?: null, 'city' => $this->city ?: null, 'level' => $this->level ?: 'Débutant',
+            'nationality' => $this->nationality ?: null, 'district' => $this->district ?: null,
+            'occupation' => $this->occupation ?: null, 'education_level' => $this->educationLevel ?: null,
+        ]);
         $this->reset('photo');
         $this->toast('Profil mis à jour.');
     }

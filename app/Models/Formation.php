@@ -49,4 +49,10 @@ class Formation extends Model
     {
         return $q->where('active', true)->orderBy('position');
     }
+
+    /** Listes admin : formations actives + personnalisées (PERSO) déjà utilisées par une inscription ou un projet. */
+    public function scopeManageable($q)
+    {
+        return $q->where('active', true)->orWhereHas('enrollments')->orWhereHas('projects')->orderBy('position')->orderBy('id');
+    }
 }

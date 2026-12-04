@@ -38,17 +38,17 @@ class Seance extends Model
     /** Le pointage est ouvert de 30 min avant le début jusqu'à la fin de la séance. */
     public function checkInOpen(): bool
     {
-        return now()->between($this->starts_at->copy()->subMinutes(30), $this->ends_at);
+        return $this->starts_at && now()->between($this->starts_at->copy()->subMinutes(30), $this->ends_at);
     }
 
     public function isLive(): bool
     {
-        return now()->between($this->starts_at, $this->ends_at);
+        return $this->starts_at && now()->between($this->starts_at, $this->ends_at);
     }
 
     public function hours(): string
     {
-        return $this->starts_at->format('H\hi').' – '.$this->ends_at->format('H\hi');
+        return $this->starts_at ? $this->starts_at->format('H\hi').' – '.$this->ends_at->format('H\hi') : '—';
     }
 
     public function modeLabel(): string

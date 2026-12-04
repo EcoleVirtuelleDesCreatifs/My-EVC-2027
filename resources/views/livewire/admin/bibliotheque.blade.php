@@ -20,7 +20,7 @@
         <tr>
           <td><div class="lib-adm-t"><x-book :r="$x" size="xs" /><div class="lr-m"><b title="{{ $x->title }}">{{ $x->title }}</b><small>{{ $x->format }}{{ $x->size ? ' · '.$x->size : '' }}{!! $x->essential ? ' · <i class="fa-solid fa-star"></i> Indispensable' : '' !!}</small></div></div></td>
           <td class="small">{{ $x->categoryLabel() }}</td>
-          <td>@if ($x->formation)<x-fchip :code="$x->formation->code" />@else<x-pill tone="mute" nodot>Toutes</x-pill>@endif</td>
+          <td>@forelse ($x->formations as $f)<x-fchip :code="$f->code" /> @empty<x-pill tone="mute" nodot>Toutes</x-pill>@endforelse</td>
           <td class="small">{{ $x->licence }}</td>
           <td class="text-end">{{ number_format($x->downloads_count, 0, ',', ' ') }}</td>
           <td class="small text-nowrap">{{ $x->created_at->translatedFormat('j M') }}</td>
@@ -43,7 +43,12 @@
       <div class="row g-3">
         <div class="col-12"><label class="form-label">Titre</label><input class="form-control @error('r.title') is-invalid @enderror" wire:model="r.title" placeholder="Ex. : Pack de polices pour l'affiche">@error('r.title')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
         <div class="col-sm-6"><label class="form-label">Rayon</label><select class="form-select" wire:model="r.category">@foreach (\App\Models\Resource::CATEGORIES as $k => $c)<option value="{{ $k }}">{{ $c[0] }}</option>@endforeach</select></div>
-        <div class="col-sm-6"><label class="form-label">Formation</label><select class="form-select @error('r.formation_id') is-invalid @enderror" wire:model="r.formation_id">@foreach ($formations as $f)<option value="{{ $f->id }}">{{ $f->name }}</option>@endforeach @unless ($trainer)<option value="">Toutes les formations</option>@endunless</select>@error('r.formation_id')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+        <div class="col-sm-6"><label class="form-label">Formation(s)</label>
+          <div class="d-flex flex-wrap gap-2 border rounded-3 p-2">
+            @foreach ($formations as $f)<label class="form-check d-flex align-items-center gap-1 mb-0"><input class="form-check-input mt-0" type="checkbox" wire:model="r.formation_ids" value="{{ $f->id }}"><x-fchip :code="$f->code" /></label>@endforeach
+          </div>
+          @unless ($trainer)<p class="small muted mt-1 mb-0">Aucune case cochée = toutes les formations.</p>@endunless
+          @error('r.formation_ids')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror</div>
         <div class="col-12"><label class="form-label">Description</label><textarea class="form-control @error('r.description') is-invalid @enderror" rows="2" wire:model="r.description" maxlength="300" placeholder="À quoi sert cette ressource, en une ou deux phrases."></textarea>@error('r.description')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
         <div class="col-12"><span class="form-label d-block">Source</span><div class="lib-src">
           <label class="form-check-card"><input class="form-check-input me-2" type="radio" value="fichier" wire:model.live="r.source">Fichier hébergé par l'EVC</label>

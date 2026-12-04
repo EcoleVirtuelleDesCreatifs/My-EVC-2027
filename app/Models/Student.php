@@ -169,6 +169,11 @@ class Student extends Model
     }
 
     /* ---------- Paiements ---------- */
+    public function discounts()
+    {
+        return $this->hasMany(Discount::class);
+    }
+
     public function totalDue(): int
     {
         return (int) $this->schedules->sum('amount');
@@ -192,11 +197,25 @@ class Student extends Model
         if ($this->allocationCache !== null) {
             return $this->allocationCache;
         }
-        $left = $this->totalPaid();
-        $out = [];
-        foreach ($this->schedules->sortBy([['due_on', 'asc'], ['id', 'asc']]) as $s) {
-            $out[$s->id] = min($left, $s->amount);
-            $left -= $out[$s->id];
+        $lines = $this->schedules->sortBy([['due_on', 'asc'], ['id', 'asc']])->values();
+        $out = $lines->mapWithKeys(fn ($s) => [$s->id => 0])->all();
+        $rest = $lines->mapWithKeys(fn ($s) => [$s->id => $s->amount])->all();
+        foreach ($this->payments->sortBy([['paid_on', 'asc'], ['id', 'asc']]) as $p) {
+            $amt = $p->amount;
+            $order = $lines;
+            if ($p->payment_schedule_id && ($rest[$p->payment_schedule_id] ?? 0) > 0) {
+                $order = collect([$lines->firstWhere('id', $p->payment_schedule_id)])
+                    ->merge($lines->reject(fn ($s) => $s->id === $p->payment_schedule_id));
+            }
+            foreach ($order as $s) {
+                if ($amt <= 0) {
+                    break;
+                }
+                $apply = min($amt, $rest[$s->id]);
+                $out[$s->id] += $apply;
+                $rest[$s->id] -= $apply;
+                $amt -= $apply;
+            }
         }
 
         return $this->allocationCache = $out;

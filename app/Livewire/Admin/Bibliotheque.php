@@ -61,12 +61,14 @@ class Bibliotheque extends Page
 
     protected function query()
     {
-        return Resource::with('formation')->when($this->scope() !== null, fn ($q) => $q->whereIn('formation_id', $this->scope()));
+        return Resource::with('formation', 'formations')->when($this->scope() !== null,
+            fn ($q) => $q->where(fn ($w) => $w->whereIn('formation_id', $this->scope())
+                ->orWhereHas('formations', fn ($f) => $f->whereIn('formations.id', $this->scope()))));
     }
 
     public function creer(): void
     {
-        $this->r = ['title' => '', 'category' => 'ebooks', 'formation_id' => $this->scope()[0] ?? '', 'description' => '', 'source' => 'fichier', 'url' => '',
+        $this->r = ['title' => '', 'category' => 'ebooks', 'formation_ids' => $this->scope() ?? [], 'description' => '', 'source' => 'fichier', 'url' => '',
             'format' => '', 'size' => '', 'licence' => 'Réservé EVC', 'compatible' => '', 'essential' => false, 'published' => true];
         $this->reset('fichier', 'editId');
         $this->notifier = true;
@@ -78,7 +80,8 @@ class Bibliotheque extends Page
     {
         $x = $this->query()->findOrFail($id);
         $this->r = $x->only(['title', 'category', 'description', 'url', 'format', 'size', 'licence', 'compatible', 'essential', 'published'])
-            + ['formation_id' => $x->formation_id ?? '', 'source' => $x->url ? 'lien' : 'fichier'];
+            + ['formation_ids' => $x->formations->pluck('id')->whenEmpty(fn () => collect([$x->formation_id])->filter())->values()->all(),
+               'source' => $x->url ? 'lien' : 'fichier'];
         $this->r = array_map(fn ($v) => $v ?? '', $this->r);
         $this->editId = $id;
         $this->reset('fichier');
@@ -94,14 +97,16 @@ class Bibliotheque extends Page
         $this->validate([
             'r.source' => 'required|in:fichier,lien', 'r.essential' => 'boolean', 'r.published' => 'boolean',
             'r.title' => 'required|string|max:150', 'r.category' => 'required|in:'.implode(',', array_keys(Resource::CATEGORIES)),
-            'r.formation_id' => $scope !== null ? 'required|in:'.implode(',', $scope) : 'nullable|exists:formations,id',
+            'r.formation_ids' => $scope !== null ? 'required|array|min:1' : 'nullable|array',
+            'r.formation_ids.*' => $scope !== null ? 'required|in:'.implode(',', $scope) : 'required|exists:formations,id',
             'r.description' => 'required|string|max:300', 'r.licence' => 'required|in:'.implode(',', Resource::LICENCES),
             'r.url' => $lien ? 'required|url:http,https|max:255' : 'nullable', 'r.format' => 'nullable|string|max:60', 'r.size' => 'nullable|string|max:30', 'r.compatible' => 'nullable|string|max:120',
             'fichier' => (! $lien && ! $x->path ? 'required|' : 'nullable|').'file|max:51200',
-        ], [], ['r.title' => 'titre', 'r.description' => 'description', 'r.url' => 'adresse du site officiel', 'r.formation_id' => 'formation']);
+        ], [], ['r.title' => 'titre', 'r.description' => 'description', 'r.url' => 'adresse du site officiel', 'r.formation_ids' => 'formations']);
 
+        $formationIds = collect($this->r['formation_ids'] ?? [])->map(fn ($v) => (int) $v)->filter(fn ($id) => $id > 0)->unique()->values();
         $x->fill([
-            'title' => $this->r['title'], 'category' => $this->r['category'], 'formation_id' => $this->r['formation_id'] ?: null, 'description' => $this->r['description'],
+            'title' => $this->r['title'], 'category' => $this->r['category'], 'formation_id' => $formationIds->first(), 'description' => $this->r['description'],
             'format' => $this->r['format'] ?: ($lien ? 'Site officiel' : 'Fichier'), 'size' => $this->r['size'] ?: null, 'licence' => $this->r['licence'],
             'compatible' => $this->r['compatible'] ?: null, 'url' => $lien ? $this->r['url'] : null, 'essential' => (bool) $this->r['essential'], 'published' => (bool) $this->r['published'],
         ]);
@@ -124,10 +129,11 @@ class Bibliotheque extends Page
         }
         $isNew = ! $x->exists;
         $x->save();
+        $x->formations()->sync($formationIds);
 
         if ($isNew && $x->published && $this->notifier) {
             $users = User::role('etudiant')->whereHas('student', fn ($s) => $s->where('status', 'actif')
-                ->when($x->formation_id, fn ($q) => $q->whereHas('enrollments', fn ($e) => $e->where('formation_id', $x->formation_id))))->get();
+                ->when($formationIds->isNotEmpty(), fn ($q) => $q->whereHas('enrollments', fn ($e) => $e->whereIn('formation_id', $formationIds))))->get();
             $users->each->notify(new Avis('Nouvelle ressource', '« '.$x->title.' » est disponible dans votre bibliothèque.', route('etudiant.bibliotheque'), 'fa-book-bookmark', 'lav'));
         }
         AuditLog::record($isNew ? 'Ressource ajoutée' : 'Ressource modifiée', 'Bibliothèque — '.$x->title);
@@ -165,7 +171,8 @@ class Bibliotheque extends Page
         $all = (clone $base)->get();
         $items = (clone $base)
             ->when($this->q, fn ($q) => $q->where('title', 'like', "%{$this->q}%"))
-            ->when($this->formation !== '', fn ($q) => $this->formation === 'ALL' ? $q->whereNull('formation_id') : $q->where('formation_id', $this->formation))
+            ->when($this->formation !== '', fn ($q) => $this->formation === 'ALL' ? $q->whereNull('formation_id')
+                : $q->where(fn ($w) => $w->where('formation_id', $this->formation)->orWhereHas('formations', fn ($f) => $f->where('formations.id', $this->formation))))
             ->when($this->rayon, fn ($q) => $q->where('category', $this->rayon))
             ->when($this->statut, fn ($q) => $q->where('published', $this->statut === 'pub'))
             ->latest()->paginate(20);

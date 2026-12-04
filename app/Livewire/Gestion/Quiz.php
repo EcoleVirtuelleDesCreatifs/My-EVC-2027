@@ -39,6 +39,15 @@ class Quiz extends Page
         return $this->redirect(gestion_route('quiz.editeur', $quiz), navigate: true);
     }
 
+    public function supprimer(int $id): void
+    {
+        $quiz = QuizModel::withCount('attempts')->findOrFail($id);
+        $this->verifierFormation($quiz->formation_id);
+        AuditLog::record('Quiz supprimé', $quiz->title.' ('.$quiz->questions()->count().' question(s), '.$quiz->attempts_count.' passage(s))');
+        $quiz->delete();
+        $this->toast('Quiz « '.$quiz->title.' » supprimé.');
+    }
+
     public function closeModal(): void
     {
         $this->form = false;
@@ -47,11 +56,14 @@ class Quiz extends Page
     public function render()
     {
         $fids = $this->formationsGerees();
-        $items = QuizModel::with('formation')->withCount(['questions', 'attempts as passages' => fn ($a) => $a->whereNotNull('submitted_at')])
+        $groupes = QuizModel::with('formation')->withCount(['questions', 'attempts as passages' => fn ($a) => $a->whereNotNull('submitted_at')])
             ->withAvg(['attempts as moyenne' => fn ($a) => $a->whereNotNull('submitted_at')], 'percent')
-            ->when($fids, fn ($q, $ids) => $q->whereIn('formation_id', $ids))->when($this->formation, fn ($q) => $q->where('formation_id', $this->formation))->latest()->get();
+            ->when($fids, fn ($q, $ids) => $q->whereIn('formation_id', $ids))->when($this->formation, fn ($q) => $q->where('formation_id', $this->formation))->latest()->get()
+            ->groupBy('formation_id')
+            ->map(fn ($qs) => ['f' => $qs->first()->formation, 'items' => $qs])
+            ->sortBy(fn ($g) => [$g['f']->position ?? 999, $g['f']->short_name])->values();
 
-        return $this->page('livewire.gestion.quiz', ['items' => $items, 'formations' => $this->listeFormations()], 'Quiz', $this->filAriane('Quiz'),
+        return $this->page('livewire.gestion.quiz', ['groupes' => $groupes, 'formations' => $this->listeFormations()], 'Quiz', $this->filAriane('Quiz'),
             '<button class="btn btn-primary t-cta" wire:click="creer"><i class="fa-solid fa-plus"></i>Nouveau quiz</button>');
     }
 }

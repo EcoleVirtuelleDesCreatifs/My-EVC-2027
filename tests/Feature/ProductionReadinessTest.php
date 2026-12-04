@@ -172,7 +172,7 @@ class ProductionReadinessTest extends TestCase
     public function test_formation_inconnue_ou_fermee_est_refusee_sans_dossier(): void
     {
         $this->seedBase();
-        $data = ['answers' => ['Nom' => ['Kouassi'], 'Prénoms' => ['Awa'], 'E-mail' => ['awa@example.test'], 'Téléphone' => ['0700000000'], 'Date souhaitée d’inscription et de paiement' => [now()->toDateString()], 'Formations' => ['Formation inconnue']]];
+        $data = ['answers' => ['Nom' => ['Kouassi'], 'Prénoms' => ['Awa'], 'E-mail' => ['awa@example.test'], 'Téléphone' => ['0700000000'], 'Date souhaitée d’inscription et de paiement' => [now()->toDateString()], 'Formations' => ['Formation inconnue']], 'fichiers' => ['Photo' => [\Illuminate\Http\UploadedFile::fake()->image('moi.jpg')]]];
         $this->postJson('/preinscription', $data)->assertUnprocessable()->assertJsonValidationErrors('answers.Formations');
         Formation::where('code', 'DG')->update(['active' => false]);
         $data['answers']['Formations'] = ['Infographie & design graphique'];

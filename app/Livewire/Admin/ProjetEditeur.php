@@ -26,7 +26,7 @@ class ProjetEditeur extends Page
             $this->p = $project->only(['formation_id', 'title', 'type', 'published']);
             $this->p['brief'] = $project->briefHtml();
         } else {
-            $formation = Formation::active()->whereKey(request()->integer('formation'))->value('id') ?? Formation::active()->value('id');
+            $formation = Formation::whereKey(request()->integer('formation'))->value('id') ?? Formation::active()->value('id');
             $this->p = ['formation_id' => $formation, 'title' => '', 'type' => 'Projet', 'brief' => ProjectBrief::template(), 'published' => false];
         }
     }

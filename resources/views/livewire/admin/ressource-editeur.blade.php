@@ -5,7 +5,15 @@
       <div class="row g-3">
         <div class="col-12"><label for="resource-title" class="form-label">Titre *</label><input id="resource-title" class="form-control" wire:model="r.title" maxlength="150" required>@error('r.title')<div class="small text-danger">{{ $message }}</div>@enderror</div>
         <div class="col-md-6"><label for="resource-category" class="form-label">Rayon *</label><select id="resource-category" class="form-select" wire:model="r.category">@foreach (\App\Models\Resource::CATEGORIES as $key => $category)<option value="{{ $key }}">{{ $category[0] }}</option>@endforeach</select>@error('r.category')<div class="small text-danger">{{ $message }}</div>@enderror</div>
-        <div class="col-md-6"><label for="resource-formation" class="form-label">Formation *</label><select id="resource-formation" class="form-select" wire:model="r.formation_id">@unless ($trainer)<option value="">Toutes les formations</option>@endunless @foreach ($formations as $f)<option value="{{ $f->id }}">{{ $f->code }} — {{ $f->name }}</option>@endforeach</select>@error('r.formation_id')<div class="small text-danger">{{ $message }}</div>@enderror</div>
+        <div class="col-md-6"><label class="form-label">Formation(s) {{ $trainer ? '*' : '' }}</label>
+          <div class="d-flex flex-wrap gap-3 border rounded-3 p-3">
+            @foreach ($formations as $f)
+              <label class="form-check d-flex align-items-center gap-2 mb-0"><input class="form-check-input mt-0" type="checkbox" wire:model="r.formation_ids" value="{{ $f->id }}"><x-fchip :code="$f->code" /> {{ $f->short_name }}</label>
+            @endforeach
+          </div>
+          @error('r.formation_ids')<div class="small text-danger mt-1">{{ $message }}</div>@enderror
+          @unless ($trainer)<p class="small muted mt-1 mb-0">Aucune case cochée = ressource commune à toutes les formations.</p>@endunless
+        </div>
         <div class="col-12"><label for="resource-description" class="form-label">Description *</label><textarea id="resource-description" class="form-control" wire:model="r.description" rows="4" maxlength="300" required placeholder="Présentez l’utilité de cette ressource et les conseils d’utilisation."></textarea><small class="muted">300 caractères maximum.</small>@error('r.description')<div class="small text-danger">{{ $message }}</div>@enderror</div>
       </div>
     </x-panel>

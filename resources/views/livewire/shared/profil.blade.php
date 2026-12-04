@@ -47,6 +47,23 @@
         <input class="form-control @error('phone') is-invalid @enderror" type="tel" id="phone" wire:model="phone" autocomplete="tel" placeholder="Ex. : +225 07 00 00 00 00">
         @error('phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
       </div>
+      @if ($u->student)
+        <div class="profile-section">
+          <h3 class="profile-section-title">Mon dossier</h3>
+          <div class="row g-3">
+            <div class="col-sm-6"><label class="form-label" for="p-nais">Date de naissance</label><input class="form-control @error('birthDate') is-invalid @enderror" type="date" id="p-nais" wire:model="birthDate" max="{{ now()->toDateString() }}">@error('birthDate')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+            <div class="col-sm-6"><label class="form-label" for="p-gen">Genre</label><select class="form-select @error('gender') is-invalid @enderror" id="p-gen" wire:model="gender"><option value="">—</option><option>Femme</option><option>Homme</option></select>@error('gender')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+            <div class="col-sm-6"><label class="form-label" for="p-nat">Nationalité</label><input class="form-control @error('nationality') is-invalid @enderror" id="p-nat" wire:model="nationality" placeholder="Ivoirienne">@error('nationality')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+            <div class="col-sm-6"><label class="form-label" for="p-pays">Pays de résidence</label><input class="form-control @error('country') is-invalid @enderror" id="p-pays" wire:model="country" autocomplete="country-name">@error('country')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+            <div class="col-sm-6"><label class="form-label" for="p-ville">Ville</label><input class="form-control @error('city') is-invalid @enderror" id="p-ville" wire:model="city">@error('city')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+            <div class="col-sm-6"><label class="form-label" for="p-com">Commune / quartier</label><input class="form-control @error('district') is-invalid @enderror" id="p-com" wire:model="district" placeholder="Cocody, Yopougon…">@error('district')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+            <div class="col-sm-6"><label class="form-label" for="p-sit">Situation actuelle</label><select class="form-select @error('occupation') is-invalid @enderror" id="p-sit" wire:model="occupation"><option value="">—</option>@foreach (['Élève', 'Étudiant(e)', 'Salarié(e)', 'En recherche'] as $sit)<option>{{ $sit }}</option>@endforeach</select>@error('occupation')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+            <div class="col-sm-6"><label class="form-label" for="p-etu">Niveau d'études</label><select class="form-select @error('educationLevel') is-invalid @enderror" id="p-etu" wire:model="educationLevel"><option value="">—</option>@foreach (['Sans diplôme', 'BEPC', 'BAC', 'BTS / BAC+2', 'Licence / BAC+3', 'Master / BAC+5', 'Autre'] as $etu)<option>{{ $etu }}</option>@endforeach</select>@error('educationLevel')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+            <div class="col-sm-6"><label class="form-label" for="p-niv">Niveau en formation</label><select class="form-select @error('level') is-invalid @enderror" id="p-niv" wire:model="level">@foreach (['Débutant', 'Intermédiaire', 'Avancé'] as $niv)<option>{{ $niv }}</option>@endforeach</select>@error('level')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+          </div>
+          <p class="small muted mt-2 mb-0">Ces informations complètent votre dossier administratif — ce sont les mêmes que celles demandées à la préinscription.</p>
+        </div>
+      @endif
       <div class="profile-actions"><button class="btn btn-primary" type="submit" wire:loading.attr="disabled" wire:target="enregistrer,photo"><i class="fa-solid fa-check" aria-hidden="true"></i>Enregistrer les modifications</button><span class="small muted" wire:loading wire:target="enregistrer" role="status">Enregistrement…</span></div>
     </form>
   </x-panel>

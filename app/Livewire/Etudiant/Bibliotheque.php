@@ -41,7 +41,7 @@ class Bibliotheque extends Page
     public function render()
     {
         $s = $this->student();
-        $all = Resource::visibleFor($this->formationIds())->with('formation')->get();
+        $all = Resource::visibleFor($this->formationIds())->with('formation', 'formations')->get();
         $got = $s->downloads()->pluck('resource_id')->all();
         $sort = fn ($c) => match ($this->tri) {
             'populaire' => $c->sortByDesc('downloads_count'), 'az' => $c->sortBy('title', SORT_NATURAL | SORT_FLAG_CASE), default => $c->sortByDesc('created_at'),

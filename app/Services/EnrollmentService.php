@@ -24,9 +24,13 @@ class EnrollmentService
         }
         $debut = $promotion->starts_on->copy()->max(now()->startOfDay());
         $student->enrollments()->create(['formation_id' => $formation->id, 'promotion_id' => $promotion->id, 'mode' => $mode]);
-        $student->schedules()->create(['formation_id' => $formation->id, 'label' => 'Acompte '.$formation->code, 'amount' => $formation->deposit, 'due_on' => now()->toDateString()]);
-        $student->schedules()->create(['formation_id' => $formation->id, 'label' => 'Solde '.$formation->code, 'amount' => $formation->balance(),
-            'due_on' => $debut->copy()->addDays($formation->balance_after_days)->toDateString()]);
+        if ($formation->deposit > 0) {
+            $student->schedules()->create(['formation_id' => $formation->id, 'label' => 'Acompte '.$formation->code, 'amount' => $formation->deposit, 'due_on' => now()->toDateString()]);
+        }
+        if ($formation->balance() > 0) {
+            $student->schedules()->create(['formation_id' => $formation->id, 'label' => 'Solde '.$formation->code, 'amount' => $formation->balance(),
+                'due_on' => $debut->copy()->addDays($formation->balance_after_days)->toDateString()]);
+        }
     }
 
     /**

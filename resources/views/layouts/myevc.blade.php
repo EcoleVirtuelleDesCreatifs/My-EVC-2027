@@ -21,15 +21,15 @@
 <title>{{ $title ?? 'MY EVC' }} · MY EVC</title>
 <meta name="theme-color" content="#1E1B4B">
 <link rel="icon" type="image/svg+xml" href="/assets/app/img/symbole-couleur.svg">
-<link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css">
-<link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css?v={{ filemtime(public_path('assets/vendor/bootstrap/bootstrap.min.css')) }}">
+<link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css?v={{ filemtime(public_path('assets/vendor/fontawesome/css/all.min.css')) }}">
 <link rel="stylesheet" href="/assets/app/css/tokens.css">
 <link rel="stylesheet" href="/assets/app/css/app.css?v={{ filemtime(public_path('assets/app/css/app.css')) }}">
 <link rel="stylesheet" href="/assets/app/css/complements.css">
 <link rel="stylesheet" href="/assets/app/css/bibliotheque.css">
 <link rel="stylesheet" href="{{ asset('assets/app/css/myevc.css') }}?v={{ filemtime(public_path('assets/app/css/myevc.css')) }}">
 <script data-navigate-once>try{const t=localStorage.getItem('myevc-theme');if(t&&t!=='auto')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
-<script src="/assets/vendor/bootstrap/bootstrap.bundle.min.js" data-navigate-once></script>
+<script src="/assets/vendor/bootstrap/bootstrap.bundle.min.js?v={{ filemtime(public_path('assets/vendor/bootstrap/bootstrap.bundle.min.js')) }}" data-navigate-once></script>
 <script src="{{ asset('assets/app/js/myevc.js') }}?v={{ filemtime(public_path('assets/app/js/myevc.js')) }}" data-navigate-once></script>
 </head>
 <body>

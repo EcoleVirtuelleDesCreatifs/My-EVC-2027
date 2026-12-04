@@ -42,9 +42,31 @@ class ProjectAttributionTest extends TestCase
         Assignment::create(['project_id' => $received->id, 'student_id' => $s->id, 'due_on' => now()->addDays(3), 'status' => 'valide']);
         Assignment::create(['project_id' => $available->id, 'student_id' => $other->id, 'due_on' => now()->addDays(3)]);
         Livewire::test(EtudiantFiche::class, ['student' => $s])->call('ouvrirAttribution')
-            ->assertViewHas('projects', fn ($projects) => $projects->pluck('id')->all() === [$available->id])
+            ->assertViewHas('projects', fn ($projects) => $projects->pluck('id')->sort()->values()->all() === collect([$available->id, $otherFormation->id])->sort()->values()->all())
             ->assertSee($received->title)->assertDontSee('value="'.$received->id.'">CM', false);
         $this->assertDatabaseCount('assignments', 2);
+    }
+
+    public function test_attribution_hors_formation_depuis_la_fiche(): void
+    {
+        // Étudiant en formation personnalisée : tout projet publié peut lui être attribué depuis sa fiche.
+        Formation::create(['code' => 'PERSO', 'name' => 'Formation personnalisée', 'short_name' => 'Perso', 'price' => 75_000, 'deposit' => 0, 'months' => 1, 'active' => false]);
+        $s = $this->makeStudent(['PERSO']);
+        $p = $this->project('DG');
+
+        Livewire::test(EtudiantFiche::class, ['student' => $s])->call('ouvrirAttribution')
+            ->set('projet', $p->id)->set('echeance', now()->addDays(7)->toDateString())
+            ->call('attribuer');
+
+        $this->assertDatabaseHas('assignments', ['project_id' => $p->id, 'student_id' => $s->id]);
+    }
+
+    public function test_attribution_collective_reste_limitee_aux_inscrits(): void
+    {
+        $s = $this->makeStudent(['CM']);
+        $p = $this->project('DG');
+        [$n, $skip] = app(ProjectService::class)->assign($p, collect([$s]), now()->addDays(10));
+        $this->assertSame([0, 1], [$n, $skip]);
     }
 
     public function test_aucune_reattribution_quel_que_soit_le_statut_et_sans_effacer_les_resultats(): void

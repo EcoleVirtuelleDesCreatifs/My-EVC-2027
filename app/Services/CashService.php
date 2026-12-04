@@ -10,13 +10,20 @@ use Illuminate\Support\Carbon;
 /** Caisse de l'école : encaissements (versements), dépenses et soldes, au total, par période et par moyen de paiement. */
 class CashService
 {
+    /** Bornes inclusives en datetime : couvre 'Y-m-d' (MySQL) comme 'Y-m-d H:i:s' (SQLite, cast date) au dernier jour. */
+    private static function period(Carbon $from, Carbon $to): array
+    {
+        return [$from->copy()->startOfDay(), $to->copy()->endOfDay()];
+    }
+
     /** Synthèse globale et pour une période [début, fin]. */
     public function summary(Carbon $from, Carbon $to): array
     {
+        $range = self::period($from, $to);
         $in = (int) Payment::sum('amount');
         $out = (int) Expense::sum('amount');
-        $periodIn = (int) Payment::whereBetween('paid_on', [$from->toDateString(), $to->toDateString()])->sum('amount');
-        $periodOut = (int) Expense::whereBetween('spent_on', [$from->toDateString(), $to->toDateString()])->sum('amount');
+        $periodIn = (int) Payment::whereBetween('paid_on', $range)->sum('amount');
+        $periodOut = (int) Expense::whereBetween('spent_on', $range)->sum('amount');
         /* Reste à encaisser : somme des soldes dus par étudiant (hors abandons), sans compenser un trop-perçu par un impayé */
         $due = (int) Student::where('status', '!=', 'abandon')->with('schedules', 'payments')->get()->sum(fn (Student $s) => $s->balance());
 
@@ -27,7 +34,7 @@ class CashService
     /** Solde par caisse (moyen de paiement) : entrées, sorties, solde ; et mouvements de la période. */
     public function byMethod(Carbon $from, Carbon $to): array
     {
-        $range = [$from->toDateString(), $to->toDateString()];
+        $range = self::period($from, $to);
         $in = Payment::selectRaw('method, SUM(amount) as total')->groupBy('method')->pluck('total', 'method');
         $out = Expense::selectRaw('method, SUM(amount) as total')->groupBy('method')->pluck('total', 'method');
         $pin = Payment::whereBetween('paid_on', $range)->selectRaw('method, SUM(amount) as total')->groupBy('method')->pluck('total', 'method');
@@ -44,7 +51,7 @@ class CashService
     {
         return collect(range($count - 1, 0))->map(function ($i) {
             $m = now()->startOfMonth()->subMonths($i);
-            $range = [$m->toDateString(), $m->copy()->endOfMonth()->toDateString()];
+            $range = self::period($m->copy()->startOfMonth(), $m->copy()->endOfMonth());
             $in = (int) Payment::whereBetween('paid_on', $range)->sum('amount');
             $out = (int) Expense::whereBetween('spent_on', $range)->sum('amount');
 
@@ -55,7 +62,7 @@ class CashService
     /** Dépenses de la période par catégorie, de la plus élevée à la plus faible. */
     public function byCategory(Carbon $from, Carbon $to): array
     {
-        return Expense::whereBetween('spent_on', [$from->toDateString(), $to->toDateString()])
+        return Expense::whereBetween('spent_on', self::period($from, $to))
             ->selectRaw('category, SUM(amount) as total, COUNT(*) as n')->groupBy('category')->orderByDesc('total')->get()
             ->map(fn ($r) => ['category' => $r->category, 'total' => (int) $r->total, 'n' => (int) $r->n])->all();
     }

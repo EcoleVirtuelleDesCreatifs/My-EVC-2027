@@ -2,7 +2,7 @@
 @section('title', 'Connexion')
 @section('content')
 <h2 class="l2-t">Connexion à votre espace</h2>
-<p class="muted mb-4">Étudiants, formateurs et équipe administrative.</p>
+<p class="muted mb-4 d-none d-md-block">Étudiants, formateurs et équipe administrative.</p>
 @if (session('status'))<div class="alert alert-success small">{{ session('status') }}</div>@endif
 <form method="POST" action="{{ route('login.attempt') }}" class="d-flex flex-column gap-3" novalidate>
   @csrf

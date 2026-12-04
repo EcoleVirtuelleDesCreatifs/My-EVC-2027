@@ -96,7 +96,7 @@ class Projets extends Page
 
         // Catalogue regroupé par formation (actives d'abord, formations archivées ensuite),
         // avec les compteurs par section — une seule requête déjà chargée, tout le reste en PHP.
-        $formations = Formation::active()->get();
+        $formations = Formation::manageable()->get();
         $parFormation = $catalogue->toBase()->groupBy('formation_id');
         $sections = $formations->map(fn ($f) => ['formation' => $f, 'projets' => $parFormation->get($f->id, collect())])
             ->merge($parFormation->except($formations->pluck('id')->all())->map(fn ($ps) => ['formation' => $ps->first()->formation, 'projets' => $ps]))
@@ -104,6 +104,8 @@ class Projets extends Page
                 'pub' => $g['projets']->where('published', true)->count(),
                 'attr' => $g['projets']->sum('assignments_count'),
                 'val' => $g['projets']->sum('valides_count'),
+                'publi' => $g['projets']->where('published', true)->values(),
+                'brouillons' => $g['projets']->where('published', false)->values(),
             ])
             ->when($this->formation, fn ($c) => $c->where('formation.id', (int) $this->formation)->values())
             ->when(! $this->formation && trim($this->rechercheCat) !== '', fn ($c) => $c->filter(fn ($g) => $g['projets']->isNotEmpty())->values());

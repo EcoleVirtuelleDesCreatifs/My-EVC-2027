@@ -50,7 +50,7 @@ class SitePerformanceMesureTest extends TestCase
         $this->get('/formation-design?utm_source=facebook&utm_medium=paid_social&utm_campaign=rentree-2027&fbclid=abc')->assertOk();
         $this->get('/preinscription')->assertOk();
         $this->postJson('/preinscription', ['answers' => ['Nom' => ['Kouassi'], 'Prénoms' => ['Awa'], 'E-mail' => ['awa@example.test'],
-            'Téléphone' => ['0700000000'], 'Date souhaitée d’inscription et de paiement' => [now()->toDateString()], 'Formations' => ['Infographie & design graphique']]])->assertOk()->assertJsonPath('formations', ['DG']);
+            'Téléphone' => ['0700000000'], 'Date souhaitée d’inscription et de paiement' => [now()->toDateString()], 'Formations' => ['Infographie & design graphique']], 'fichiers' => ['Photo' => [\Illuminate\Http\UploadedFile::fake()->image('moi.jpg')]]])->assertOk()->assertJsonPath('formations', ['DG']);
 
         $c = Candidature::firstOrFail();
         $this->assertSame(['facebook', 'paid_social', 'rentree-2027', 'Meta', '/formation-design'],
@@ -63,7 +63,7 @@ class SitePerformanceMesureTest extends TestCase
     {
         $this->seedBase();
         $this->postJson('/preinscription', ['answers' => ['Nom' => ['Kouassi'], 'Prénoms' => ['Awa'], 'E-mail' => ['awa@example.test'],
-            'Téléphone' => ['0700000000'], 'Date souhaitée d’inscription et de paiement' => [now()->toDateString()], 'Formations' => ['Infographie & design graphique']]])->assertOk();
+            'Téléphone' => ['0700000000'], 'Date souhaitée d’inscription et de paiement' => [now()->toDateString()], 'Formations' => ['Infographie & design graphique']], 'fichiers' => ['Photo' => [\Illuminate\Http\UploadedFile::fake()->image('moi.jpg')]]])->assertOk();
         $this->assertNull(Candidature::firstOrFail()->attribution);
         $this->assertSame('Accès direct ou non renseigné', Candidature::firstOrFail()->attributionLabel());
     }

@@ -49,9 +49,9 @@ class Disponibilite extends Page
             'retard' => $all->where('late', '>', 0), 'tous' => $all, default => $all->where('etat', $this->etat),
         };
         $rows = $rows->sortBy(fn ($r) => [['libre' => 0, 'recu' => 1, 'encours' => 2][$r['etat']], $r['s']->user->name]);
-        $parFormation = Formation::active()->get()->map(fn ($f) => ['f' => $f, 'rows' => $svc->rows($f->id)]);
+        $parFormation = Formation::manageable()->get()->map(fn ($f) => ['f' => $f, 'rows' => $svc->rows($f->id)]);
 
-        return $this->page('livewire.admin.disponibilite', compact('all', 'n', 'rows', 'parFormation') + ['formations' => Formation::active()->get()],
+        return $this->page('livewire.admin.disponibilite', compact('all', 'n', 'rows', 'parFormation') + ['formations' => Formation::manageable()->get()],
             'Disponibilité des étudiants', 'Administration <span class="sep">›</span> Projets <span class="sep">›</span> Disponibilité',
             '<button class="btn btn-primary t-cta" wire:click="donnerAuxLibres"><i class="fa-solid fa-paper-plane"></i>Donner un projet aux libres</button>');
     }

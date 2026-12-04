@@ -9,6 +9,7 @@ use App\Models\Promotion;
 use App\Services\AdmissionService;
 use App\Notifications\CandidatureMiseAJour;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 
 class CandidatureFiche extends Page
 {
@@ -114,6 +115,30 @@ class CandidatureFiche extends Page
     {
         $this->activer = false;
         $this->validerVersement = false;
+    }
+
+    public function supprimer()
+    {
+        abort_unless(auth()->user()->can('admin.candidatures'), 403);
+        $c = $this->candidature->refresh();
+        if ($c->student) {
+            $this->toast('Suppression impossible : cette candidature est liée au compte étudiant '.$c->student->matricule.'. Supprimez d\'abord le compte étudiant.', 'warn');
+            return;
+        }
+        if ($c->first_payment_id) {
+            $this->toast('Suppression impossible : un versement est rattaché à cette candidature.', 'warn');
+            return;
+        }
+        $reference = $c->reference;
+        foreach ($c->files as $file) {
+            Storage::disk('local')->delete($file->path);
+        }
+        Storage::disk('local')->deleteDirectory('candidatures/'.$reference);
+        AuditLog::record('Candidature supprimée', $reference.' — '.$c->full_name.' ('.$c->stageLabel().')');
+        $c->delete();
+        session()->flash('toast', 'Candidature '.$reference.' supprimée.');
+
+        return $this->redirect(route('admin.candidatures'), navigate: true);
     }
 
     public function confirmerActivation(AdmissionService $svc)

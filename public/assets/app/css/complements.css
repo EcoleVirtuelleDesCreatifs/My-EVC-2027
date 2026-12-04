@@ -10,7 +10,7 @@
 .l2-back { display: inline-flex; align-items: center; gap: .5rem; font-size: 13px; font-weight: 600; color: var(--corail-clair) !important; margin-bottom: 1.25rem; position: relative; z-index: 2; }
 .l2-back:hover { color: #fff !important; }
 .l2-back-m { display: none; color: var(--accent) !important; }
-@media (max-width: 991.98px) { .l2-back-m { display: inline-flex; } }
+@media (max-width: 991.98px) { .l2-back-m { display: inline-flex; } .l2-art > .l2-back { display: none; } }
 
 /* ---------- 2. Espace étudiant épuré ---------- */
 .e-wrap { max-width: 1040px; margin-inline: auto; display: flex; flex-direction: column; gap: 20px; }

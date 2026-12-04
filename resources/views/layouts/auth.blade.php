@@ -8,11 +8,11 @@
 <meta name="description" content="@yield('description', 'Espace MY EVC : connectez-vous pour accéder à vos cours, travaux, rendus et documents de scolarité de l’École Virtuelle des Créatifs.')">
 <meta name="theme-color" content="#1E1B4B">
 <link rel="icon" type="image/svg+xml" href="/assets/app/img/symbole-couleur.svg">
-<link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css">
-<link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="/assets/app/css/tokens.css">
-<link rel="stylesheet" href="/assets/app/css/app.css">
-<link rel="stylesheet" href="/assets/app/css/complements.css">
+<link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css?v={{ filemtime(public_path('assets/vendor/bootstrap/bootstrap.min.css')) }}">
+<link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css?v={{ filemtime(public_path('assets/vendor/fontawesome/css/all.min.css')) }}">
+<link rel="stylesheet" href="/assets/app/css/tokens.css?v={{ filemtime(public_path('assets/app/css/tokens.css')) }}">
+<link rel="stylesheet" href="/assets/app/css/app.css?v={{ filemtime(public_path('assets/app/css/app.css')) }}">
+<link rel="stylesheet" href="/assets/app/css/complements.css?v={{ filemtime(public_path('assets/app/css/complements.css')) }}">
 <script>try{const t=localStorage.getItem('myevc-theme');if(t&&t!=='auto')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 </head>
 <body>

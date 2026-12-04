@@ -21,8 +21,11 @@ function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)
 load(); if(pre) pre.checked=true;
 form.addEventListener('input',()=>{save();sync()}); form.addEventListener('change',()=>{save();sync()});
 
-/* Affichage conditionnel */
-function cond(){$$('[data-show-if]',form).forEach(el=>{const [n,vals]=el.dataset.showIf.split('=');const v=(form.querySelector(`[name="${n}"]:checked`)||{}).value;el.hidden=!vals.split('|').includes(v)})}
+/* Affichage conditionnel : data-show-if (valeur radio) + data-form-only (formation cochée) */
+function cond(){$$('[data-show-if],[data-form-only]',form).forEach(el=>{let h=false;
+  if(el.dataset.showIf){const [n,vals]=el.dataset.showIf.split('=');const v=(form.querySelector(`[name="${CSS.escape(n)}"]:checked`)||{}).value;h=!vals.split('|').includes(v)}
+  if(!h&&el.dataset.formOnly){const keys=el.dataset.formOnly.split('|');h=!$$('input[name="Formations"]:checked',form).some(i=>keys.includes(i.dataset.key))}
+  el.hidden=h})}
 
 /* Sélection (encart latéral) */
 function sync(){cond();
@@ -43,10 +46,12 @@ function show(i){cur=i;steps.forEach((s,k)=>s.hidden=k!==i);
   const top=$('#piStepper').getBoundingClientRect().top+scrollY-110; if(scrollY>top) scrollTo({top,behavior:'smooth'});
   const f=steps[i].querySelector('input:not([type=file]):not([type=checkbox]):not([type=radio]),select,textarea'); }
 function valid(i){const s=steps[i];let ok=true;
-  $$('input,select,textarea',s).forEach(el=>{if(el.closest('[hidden]'))return;
+  $$('input,select,textarea',s).forEach(el=>{if(el.closest('[hidden]')||el.type==='file')return;
     if(el.type==='radio'){const g=$$(`[name="${CSS.escape(el.name)}"]`,s);if(el.required&&!g.some(x=>x.checked)){ok=false;el.closest('.chips-in').classList.add('bad')}else el.closest('.chips-in')?.classList.remove('bad');return}
     if(!el.checkValidity()){ok=false;el.classList.add('is-invalid')}else el.classList.remove('is-invalid')});
   $$('[data-need-one]',s).forEach(g=>{if(!$$('input:checked',g).length){ok=false;$(`.pi-err[data-for="${g.dataset.needOne}"]`,s).classList.add('on')}});
+  $$('[data-need-files]',s).filter(g=>!g.closest('[hidden]')).forEach(g=>{const n=g.dataset.needFiles;if(!(files[n]||[]).length){ok=false;g.classList.add('bad');$(`.pi-err[data-for="${CSS.escape(n)}"]`,s)?.classList.add('on')}else{g.classList.remove('bad');$(`.pi-err[data-for="${CSS.escape(n)}"]`,s)?.classList.remove('on')}});
+  if(s.querySelector('input[name="Photo"]')&&!(files['Photo']||[]).length){ok=false;$('#avatarUp')?.classList.add('bad');$('.pi-err[data-for="Photo"]',s)?.classList.add('on')}
   if(!ok){const b=s.querySelector('.is-invalid,.bad,.pi-err.on');b&&b.scrollIntoView({behavior:'smooth',block:'center'})}
   return ok}
 next.addEventListener('click',()=>{if(valid(cur)) show(cur+1)});
@@ -58,11 +63,13 @@ form.addEventListener('change',e=>{if(e.target.type==='radio') e.target.closest(
 /* Fichiers : aperçu, glisser-déposer, suppression */
 const size=b=>b>1048576?(b/1048576).toFixed(1)+' Mo':Math.round(b/1024)+' Ko';
 function render(name){const list=files[name]||[];const inp=form.querySelector(`input[type=file][name="${CSS.escape(name)}"]`);const mode=inp.dataset.preview;
-  if(mode==='avatar'){const img=$('#avatarUp img'),ph=$('#avatarUp .av-ph');if(list[0]){img.src=URL.createObjectURL(list[0]);img.hidden=false;ph.hidden=true}else{img.hidden=true;ph.hidden=false}return}
+  if(mode==='avatar'){const img=$('#avatarUp img'),ph=$('#avatarUp .av-ph');if(list[0]){img.src=URL.createObjectURL(list[0]);img.hidden=false;ph.hidden=true}else{img.hidden=true;ph.hidden=false}
+    if(list[0]){$('#avatarUp').classList.remove('bad');$('.pi-err[data-for="Photo"]')?.classList.remove('on')}return}
   const box=form.querySelector(mode==='grid'?`[data-thumbs="${CSS.escape(name)}"]`:`[data-files="${CSS.escape(name)}"]`);
   box.innerHTML=list.map((f,i)=>mode==='grid'
     ?`<figure><img src="${URL.createObjectURL(f)}" alt=""><button type="button" data-rm="${escapeHtml(name)}" data-i="${i}" aria-label="Retirer">×</button></figure>`
-    :`<div class="file-i"><span>${f.type.includes('pdf')?'PDF':'IMG'}</span><b>${escapeHtml(f.name)}</b><small>${size(f.size)}</small><button type="button" data-rm="${escapeHtml(name)}" data-i="${i}" aria-label="Retirer">×</button></div>`).join('')}
+    :`<div class="file-i"><span>${f.type.includes('pdf')?'PDF':'IMG'}</span><b>${escapeHtml(f.name)}</b><small>${size(f.size)}</small><button type="button" data-rm="${escapeHtml(name)}" data-i="${i}" aria-label="Retirer">×</button></div>`).join('');
+  if(list.length){inp.closest('.drop')?.classList.remove('bad');$(`.pi-err[data-for="${CSS.escape(name)}"]`)?.classList.remove('on')}}
 /* Limites du serveur, et réduction des photos avant l'envoi (une photo de téléphone dépasse souvent la limite) */
 const LIMIT={file:+form.dataset.maxFile||10485760,total:+form.dataset.maxTotal||8388608};
 const MARGIN=262144;
@@ -93,11 +100,13 @@ form.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)re
 /* Récapitulatif */
 function data(){const d={};new FormData(form).forEach((v,k)=>{if(v instanceof File||!String(v).trim())return;(d[k]=d[k]||[]).push(v)});return d}
 const GROUPS=[["Formations",["Formations"]],["Identité",["Nom","Prénoms","Genre","Date de naissance","Nationalité","Téléphone","E-mail","Pays","Ville","Commune"]],
- ["Votre projet",["Situation","Niveau d'études","Objectif","Source","Motivation","Date souhaitée d’inscription et de paiement"]]];
-function recap(){const d=data();const fl=Object.entries(files).filter(([k,v])=>v.length);
+ ["Votre projet",["Situation","Niveau d'études","Objectif","Source","Motivation","Date souhaitée d’inscription et de paiement","Logiciels de création","Pages réseaux sociaux","Liens pages et profils","Logiciels bureautique"]],
+ ["En cas d'urgence",["Contact - Nom","Contact - Prénoms","Contact - WhatsApp","Contact - Lien","Contact - Ville"]]];
+function recap(){const d=data();const fl=Object.entries(files).filter(([k,v])=>v.length&&k!=='Photo');
   $('#piRecap').innerHTML=GROUPS.map(([g,keys],gi)=>{const rows=keys.filter(k=>d[k]).map(k=>`<div><span>${k.replace('Contact - ','')}</span><b>${escapeHtml(d[k].join(', '))}</b></div>`).join('');
-    const extra=g==='Portfolio'&&fl.length?fl.map(([k,v])=>`<div><span>${k}</span><b>${v.length} fichier${v.length>1?'s':''}</b></div>`).join(''):'';
-    const step=[0,1,2][gi];
+    const extra=(g==='Votre projet'&&fl.length?fl.map(([k,v])=>`<div><span>${k}</span><b>${v.length} fichier${v.length>1?'s':''}</b></div>`).join(''):'')
+      +(g==='Identité'&&files['Photo']&&files['Photo'].length?`<div><span>Photo d'identité</span><b>${escapeHtml(files['Photo'][0].name)}</b></div>`:'');
+    const step=[0,1,2,2][gi];
     return (rows||extra)?`<section><h6>${g}<button type="button" data-goto="${step}">Modifier</button></h6>${rows}${extra}</section>`:''}).join('')}
 $('#piRecap').addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(b)show(+b.dataset.goto)});
 
@@ -113,6 +122,8 @@ form.addEventListener('submit',async e=>{e.preventDefault();if(!valid(cur))retur
   let res;
   try{const r=await fetch('/preinscription',{method:'POST',body:fd,headers:{'X-CSRF-TOKEN':document.querySelector('meta[name=csrf-token]').content,'Accept':'application/json'}});
     if(r.status===413) throw {errors:{fichiers:['Les documents joints sont trop volumineux pour être envoyés en une seule fois. Retirez ou réduisez certains fichiers, puis réessayez.']}};
+    if(r.status===419){note('Votre session a expiré : la page va se recharger (vos réponses sont conservées) ; ajoutez de nouveau vos fichiers puis renvoyez.');setTimeout(()=>location.reload(),3000);return}
+    if(r.status===429) throw {errors:{_:['Trop d’envois successifs : patientez une minute puis réessayez.']}};
     res=await r.json();if(!r.ok) throw res}
   catch(err){if(btn){btn.disabled=false;btn.innerHTML=label}
     const msg=err&&err.errors?[...new Set(Object.values(err.errors).flat())].join(' '):"L'envoi n'a pas abouti. Vérifiez votre connexion puis réessayez.";

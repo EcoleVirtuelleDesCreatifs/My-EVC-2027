@@ -198,7 +198,7 @@
   </div></div></div>
 </div>
 
-<script src="/assets/vendor/bootstrap/bootstrap.bundle.min.js" defer></script>
+<script src="/assets/vendor/bootstrap/bootstrap.bundle.min.js?v={{ filemtime(public_path('assets/vendor/bootstrap/bootstrap.bundle.min.js')) }}" defer></script>
 @endverbatim
 @php($analytics = array_filter(['ga4' => config('services.analytics.ga4'), 'pixel' => config('services.analytics.meta_pixel')]))
 @if ($analytics)

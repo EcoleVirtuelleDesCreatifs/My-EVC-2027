@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Resource extends Model
@@ -31,9 +32,16 @@ class Resource extends Model
         return ['essential' => 'boolean', 'published' => 'boolean'];
     }
 
+    /** Formation principale (legacy) — la liste complète passe par formations(). */
     public function formation(): BelongsTo
     {
         return $this->belongsTo(Formation::class);
+    }
+
+    /** Formations ciblées par la ressource ; vide = commune à toutes les formations. */
+    public function formations(): BelongsToMany
+    {
+        return $this->belongsToMany(Formation::class);
     }
 
     public function downloads(): HasMany
@@ -43,7 +51,9 @@ class Resource extends Model
 
     public function scopeVisibleFor(Builder $q, array $formationIds): Builder
     {
-        return $q->where('published', true)->where(fn ($w) => $w->whereNull('formation_id')->orWhereIn('formation_id', $formationIds));
+        return $q->where('published', true)
+            ->where(fn ($w) => $w->whereNull('formation_id')->orWhereIn('formation_id', $formationIds)
+                ->orWhereHas('formations', fn ($f) => $f->whereIn('formations.id', $formationIds)));
     }
 
     public function isExternal(): bool
@@ -99,6 +109,8 @@ class Resource extends Model
 
     public function formationCode(): string
     {
-        return $this->formation?->code ?? 'EVC';
+        $codes = $this->formations->pluck('code');
+
+        return $codes->isNotEmpty() ? $codes->implode('+') : 'EVC';
     }
 }

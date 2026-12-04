@@ -81,10 +81,23 @@
     </x-panel>
     <div class="u-grid u-1-1 align-items-start">
       <x-panel title="Échéancier" :p0="true">
-        <x-slot:tools>@can('admin.finances')<button class="btn btn-primary btn-sm" wire:click="ouvrirVersement"><i class="fa-solid fa-plus"></i>Enregistrer un versement</button>@endcan</x-slot:tools>
+        <x-slot:tools>@can('admin.finances')
+          <button class="btn btn-ghost btn-sm" wire:click="ouvrirRemise"><i class="fa-solid fa-percent"></i>Remise</button>
+          <button class="btn btn-primary btn-sm" wire:click="ouvrirVersement"><i class="fa-solid fa-plus"></i>Enregistrer un versement</button>
+        @endcan</x-slot:tools>
         <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Échéance</th><th>Date</th><th class="text-end">Montant</th><th>État</th></tr></thead><tbody>
           @foreach ($schedules as $x)@php([$l, $t] = $x->state())<tr><td><x-fchip :code="$x->formation->code" /> {{ $x->label }}</td><td>{{ $x->due_on->translatedFormat('j M Y') }}</td><td class="text-end">{{ fcfa($x->amount) }}<div class="small muted">réglé {{ fcfa($x->paid()) }}</div></td><td><x-pill :tone="$t">{{ $l }}</x-pill></td></tr>@endforeach
         </tbody></table></div>
+        @if ($s->discounts->isNotEmpty())
+          <div class="p-3 border-top small muted">
+            @foreach ($s->discounts as $d)
+              <div class="d-flex align-items-center gap-2 @if (! $loop->first) mt-2 @endif"><i class="fa-solid fa-percent text-success"></i>
+                <span>Remise <b>{{ $d->intitule() }}</b> (−{{ fcfa($d->amount) }}) sur <x-fchip :code="$d->formation->code" /> — {{ $d->label ?: 'Remise commerciale' }}</span>
+                <span class="ms-auto text-nowrap">{{ $d->created_at->translatedFormat('j M Y') }}{{ $d->creator ? ' · '.$d->creator->name : '' }}</span>
+              </div>
+            @endforeach
+          </div>
+        @endif
       </x-panel>
       <x-panel title="Versements" :p0="true">
         @forelse ($s->payments as $p)
@@ -228,16 +241,33 @@
         <div class="col-sm-6"><label class="form-label" for="d">Date</label><input class="form-control @error('date') is-invalid @enderror" type="date" id="d" wire:model="date">@error('date')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
         <div class="col-sm-6"><label class="form-label" for="me">Mode</label><select class="form-select" id="me" wire:model="methode">@foreach (\App\Models\Payment::METHODS as $me)<option>{{ $me }}</option>@endforeach</select></div>
         <div class="col-sm-6"><label class="form-label" for="r">Référence de transaction</label><input class="form-control" id="r" wire:model="reference" placeholder="Facultatif"></div>
+        <div class="col-12"><label class="form-label" for="ech2">Échéance à solder</label><select class="form-select" id="ech2" wire:model.live="echeanceId">
+          @foreach ($schedules->filter(fn ($x) => $x->remaining() > 0) as $x)
+            <option value="{{ $x->id }}">{{ $x->label }} · échéance {{ $x->due_on->translatedFormat('j M') }} · reste {{ fcfa($x->remaining()) }}</option>
+          @endforeach
+        </select><div class="form-text">Le versement règle cette échéance en priorité ; l'excédent éventuel s'impute sur les plus anciennes.</div></div>
       </div>
       <p class="small muted mt-3 mb-0">Reste à payer : {{ fcfa($s->balance()) }}. Un reçu PDF est généré et l'étudiant est prévenu.</p>
       <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="enregistrerVersement" wire:loading.attr="disabled"><i class="fa-solid fa-check"></i>Enregistrer</button></x-slot:footer>
+    </x-modal>
+  @endif
+  @if ($remise)
+    <x-modal title="Accorder une remise" icon="fa-percent">
+      <div class="row g-3">
+        <div class="col-sm-6"><label class="form-label" for="rf">Formation</label><select class="form-select @error('remiseFormation') is-invalid @enderror" id="rf" wire:model="remiseFormation">@foreach ($s->formations as $f)<option value="{{ $f->id }}">{{ $f->code }} — {{ $f->name }}</option>@endforeach</select>@error('remiseFormation')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+        <div class="col-sm-6"><label class="form-label" for="rt">Type de remise</label><select class="form-select" id="rt" wire:model.live="remiseType"><option value="percent">Pourcentage (%)</option><option value="fixed">Montant (FCFA)</option></select></div>
+        <div class="col-sm-6"><label class="form-label" for="rv">{{ $remiseType === 'percent' ? 'Taux de remise (%)' : 'Montant de la remise (FCFA)' }}</label><input class="form-control @error('remiseValeur') is-invalid @enderror" type="number" id="rv" wire:model="remiseValeur" min="1" @if ($remiseType === 'percent') max="100" @endif>@error('remiseValeur')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+        <div class="col-sm-6"><label class="form-label" for="rm">Motif</label><input class="form-control @error('remiseMotif') is-invalid @enderror" id="rm" wire:model="remiseMotif" placeholder="Ex. : offre lancement" maxlength="80">@error('remiseMotif')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+      </div>
+      <p class="small muted mt-3 mb-0">La remise est retranchée des échéances de la formation, en commençant par la plus tardive (le solde). Elle s’affiche sur l’échéancier et l’étudiant est prévenu par e-mail.</p>
+      <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="enregistrerRemise" wire:loading.attr="disabled"><i class="fa-solid fa-check"></i>Appliquer la remise</button></x-slot:footer>
     </x-modal>
   @endif
   @if ($attribution)
     <x-modal title="Attribuer un projet" icon="fa-paper-plane">
       <div class="d-flex flex-column gap-3">
         <div><label class="form-label" for="pj">Projet</label><select class="form-select @error('projet') is-invalid @enderror" id="pj" wire:model="projet" @disabled($projects->isEmpty())><option value="">Choisir…</option>@foreach ($projects as $p)<option value="{{ $p->id }}">{{ $p->formation->code }} — {{ $p->title }}</option>@endforeach</select>@error('projet')<div class="invalid-feedback">{{ $message }}</div>@enderror
-          <p class="small muted mt-2 mb-0">{{ $projects->isEmpty() ? 'Aucun nouveau projet disponible pour cet étudiant.' : 'Seuls les projets publiés de ses formations qu’il n’a jamais reçus sont proposés.' }} Les projets déjà attribués restent dans son historique.</p>
+          <p class="small muted mt-2 mb-0">{{ $projects->isEmpty() ? 'Aucun projet publié disponible — créez ou publiez d’abord un projet dans le catalogue.' : 'Tous les projets publiés du catalogue sont proposés, préfixés par leur formation — même hors cursus de l’étudiant (ex. : formation personnalisée).' }} Les projets déjà attribués restent dans son historique.</p>
         </div>
         <div><label class="form-label" for="ech">À rendre le</label><input class="form-control @error('echeance') is-invalid @enderror" type="date" id="ech" wire:model="echeance">@error('echeance')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
       </div>
@@ -247,10 +277,12 @@
   @if ($editionProfil)
     <x-modal title="Modifier le profil étudiant" icon="fa-user-pen" size="modal-lg">
       <form id="student-profile-form" wire:submit="enregistrerProfil" class="row g-3">
-        @foreach (['name' => ['Nom complet', 'text'], 'email' => ['Adresse e-mail', 'email'], 'phone' => ['Téléphone / WhatsApp', 'tel'], 'birth_date' => ['Date de naissance', 'date'], 'gender' => ['Genre', 'text'], 'country' => ['Pays', 'text'], 'city' => ['Ville', 'text']] as $field => [$label, $type])
+        @foreach (['name' => ['Nom complet', 'text'], 'email' => ['Adresse e-mail', 'email'], 'phone' => ['Téléphone / WhatsApp', 'tel'], 'birth_date' => ['Date de naissance', 'date'], 'gender' => ['Genre', 'text'], 'nationality' => ['Nationalité', 'text'], 'country' => ['Pays de résidence', 'text'], 'city' => ['Ville', 'text'], 'district' => ['Commune / quartier', 'text']] as $field => [$label, $type])
           <div class="col-md-6"><label class="form-label" for="student-profile-{{ $field }}">{{ $label }}</label><input id="student-profile-{{ $field }}" type="{{ $type }}" class="form-control @error('profil.'.$field) is-invalid @enderror" wire:model="profil.{{ $field }}" @required(in_array($field, ['name', 'email']))>@error('profil.'.$field)<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
         @endforeach
-        <div class="col-md-6"><label class="form-label" for="student-profile-level">Niveau</label><select id="student-profile-level" class="form-select" wire:model="profil.level">@foreach (['Débutant', 'Intermédiaire', 'Avancé'] as $level)<option>{{ $level }}</option>@endforeach</select>@error('profil.level')<div class="text-danger small">{{ $message }}</div>@enderror</div>
+        <div class="col-md-6"><label class="form-label" for="student-profile-occupation">Situation actuelle</label><select id="student-profile-occupation" class="form-select" wire:model="profil.occupation"><option value="">—</option>@foreach (['Élève', 'Étudiant(e)', 'Salarié(e)', 'En recherche'] as $sit)<option>{{ $sit }}</option>@endforeach</select>@error('profil.occupation')<div class="text-danger small">{{ $message }}</div>@enderror</div>
+        <div class="col-md-6"><label class="form-label" for="student-profile-education">Niveau d'études</label><select id="student-profile-education" class="form-select" wire:model="profil.education_level"><option value="">—</option>@foreach (['Sans diplôme', 'BEPC', 'BAC', 'BTS / BAC+2', 'Licence / BAC+3', 'Master / BAC+5', 'Autre'] as $etu)<option>{{ $etu }}</option>@endforeach</select>@error('profil.education_level')<div class="text-danger small">{{ $message }}</div>@enderror</div>
+        <div class="col-md-6"><label class="form-label" for="student-profile-level">Niveau en formation</label><select id="student-profile-level" class="form-select" wire:model="profil.level">@foreach (['Débutant', 'Intermédiaire', 'Avancé'] as $level)<option>{{ $level }}</option>@endforeach</select>@error('profil.level')<div class="text-danger small">{{ $message }}</div>@enderror</div>
         <p class="small muted mb-0">Le matricule, les formations, la session, les paiements, les rôles et le mot de passe ne sont pas modifiés. L’adresse e-mail sert aussi à la connexion.</p>
       </form>
       <x-slot:footer><button type="button" class="btn btn-ghost" wire:click="closeModal">Annuler</button><button type="submit" form="student-profile-form" class="btn btn-primary" wire:loading.attr="disabled" wire:target="enregistrerProfil">Enregistrer le profil</button></x-slot:footer>

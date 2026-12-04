@@ -1572,7 +1572,7 @@ textarea.form-control{min-height:96px}
 .l2-copy p{font-size:17px;max-width:500px}
 .l2-form{display:flex;align-items:center;justify-content:center;padding:40px 24px}
 .l2-form .box{width:100%;max-width:460px}
-.l2-t{font-family:var(--f-display);font-size:30px;line-height:38px}
+.l2-t{font-family:var(--f-display);font-size:34px;line-height:40px;font-weight:700;letter-spacing:-.02em}
 .l2-mlogo{display:none;height:44px;margin-bottom:24px}.l2-mlogo .logo-h{height:44px}
 .role-seg input{position:absolute;opacity:0;pointer-events:none}
 .role-seg label{flex:1;text-align:center;padding:.6rem .5rem;border-radius:9px;font-weight:600;font-size:15px;cursor:pointer;color:var(--fg);transition:background-color .2s,box-shadow .2s}
@@ -1580,7 +1580,7 @@ textarea.form-control{min-height:96px}
 .role-seg input:focus-visible+label{outline:2px solid var(--i900)}
 .l2-demo summary{list-style:none;cursor:pointer;font-size:14px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px}
 .l2-demo summary::-webkit-details-marker{display:none}
-@media(max-width:900px){.login2{grid-template-columns:1fr}.l2-art{padding:28px 24px 40px;min-height:230px}.l2-copy h1{font-size:26px}.l2-copy p{display:none}.l2-motif{width:340px;height:340px;right:-100px;bottom:-140px}.l2-star{display:none}.l2-form{padding:0 16px 40px;margin-top:-22px}.l2-form .box{background:var(--surface);border-radius:24px 24px 0 0;padding:28px 20px}}
+@media(max-width:900px){.login2{grid-template-columns:1fr}.l2-art{padding:24px 24px 52px;min-height:0}.l2-copy{display:none}.l2-t{font-size:26px;line-height:32px;white-space:nowrap}.l2-motif{width:340px;height:340px;right:-100px;bottom:-140px}.l2-star{display:none}.l2-form{padding:0 16px 40px;margin-top:-22px}.l2-form .box{background:var(--surface);border-radius:24px 24px 0 0;padding:28px 20px}}
 /* Préinscription */
 .pub-top{display:flex;align-items:center;gap:12px;padding:16px 32px;background:var(--surface);border-bottom:1px solid var(--line)}
 .pt-logo{display:flex;align-items:center;gap:10px;height:40px}.pt-logo .logo-sym{height:40px}.pt-logo .logo-type{height:24px}

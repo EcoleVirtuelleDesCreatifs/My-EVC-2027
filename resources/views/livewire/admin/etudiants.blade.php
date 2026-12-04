@@ -4,18 +4,28 @@
     <select class="form-select" wire:model.live="formation" aria-label="Formation"><option value="">Toutes les formations</option>@foreach ($formations as $f)<option value="{{ $f->id }}">{{ $f->short_name }}</option>@endforeach</select>
     <select class="form-select" wire:model.live="promotion" aria-label="Session"><option value="">Toutes les sessions</option>@foreach ($promotions as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select>
     <select class="form-select" wire:model.live="statut" aria-label="Statut"><option value="">Tous les statuts</option>@foreach (\App\Models\Student::STATUSES as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>
+    <select class="form-select" wire:model.live="compte" aria-label="Compte"><option value="">Tous les comptes</option><option value="active">Compte activé</option><option value="attente">En attente d'activation</option></select>
       <button class="btn btn-ghost" wire:click="envoyerLiensConnexion" wire:confirm="Envoyer le lien de connexion à tous les étudiants correspondant aux filtres affichés ?"><i class="fa-solid fa-paper-plane"></i>Liens de connexion</button>
+      <a class="btn btn-ghost" href="{{ route('admin.etudiants.archives') }}" wire:navigate><i class="fa-solid fa-box-archive"></i>Archives</a>
+      <a class="btn btn-primary" href="{{ route('admin.etudiant.nouveau') }}" wire:navigate><i class="fa-solid fa-user-plus"></i>Inviter un étudiant</a>
 </div>
   <div class="panel tbl" wire:loading.class="wire-loading">
     <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Étudiant</th><th>Formations</th><th>Session</th><th class="text-end">Reste à payer</th><th>Statut</th><th></th></tr></thead><tbody>
       @forelse ($items as $s)
         <tr>
-          <td><div class="d-flex align-items-center gap-2"><x-avatar :src="$s->photoUrl()" :name="$s->user->name" /><div><a class="link-plain" href="{{ route('admin.etudiant', $s) }}" wire:navigate>{{ $s->user->name }}</a><div class="small muted mono">{{ $s->matricule }}</div></div></div></td>
+          <td><div class="d-flex align-items-center gap-2"><x-avatar :src="$s->photoUrl()" :name="$s->user->name" /><div><a class="link-plain" href="{{ route('admin.etudiant', $s) }}" wire:navigate>{{ $s->user->name }}</a><div class="small muted mono">{{ $s->matricule }}</div><x-pill class="mt-1" :tone="$s->user->email_verified_at ? 'ok' : 'warn'" title="{{ $s->user->email_verified_at ? 'Compte activé le '.$s->user->email_verified_at->translatedFormat('j M Y à H:i') : 'L\'étudiant n\'a pas encore choisi son mot de passe' }}">{{ $s->user->email_verified_at ? 'Compte activé' : 'En attente d\'activation' }}</x-pill></div></div></td>
           <td>@foreach ($s->formations as $f)<x-fchip :code="$f->code" /> @endforeach</td>
           <td class="small">{{ $s->promotion?->name ?? '—' }}</td>
           <td class="text-end {{ $s->balance() ? 'fw-sb' : 'muted' }}">{{ $s->balance() ? fcfa($s->balance()) : 'Soldé' }}</td>
           <td><x-pill :tone="['actif' => 'ok', 'suspendu' => 'bad', 'certifie' => 'info', 'abandon' => 'mute'][$s->status]">{{ \App\Models\Student::STATUSES[$s->status] }}</x-pill></td>
-          <td class="table-actions"><a class="btn btn-ghost btn-sm" href="{{ route('admin.etudiant', $s) }}" wire:navigate>Fiche</a></td>
+          <td class="table-actions text-nowrap">
+            <a class="btn btn-ghost btn-sm" href="{{ route('admin.etudiant', $s) }}" wire:navigate>Fiche</a>
+            @if (! $s->user->email_verified_at)
+              <button class="btn btn-quiet btn-sm" wire:click="relancer({{ $s->id }})" wire:confirm="Renvoyer le lien d'activation à {{ $s->user->email }} ? Un nouveau lien valable 7 jours sera envoyé." title="Renvoyer le lien d'activation" aria-label="Renvoyer le lien d'activation"><i class="fa-solid fa-paper-plane text-info"></i></button>
+            @endif
+            <button class="btn btn-quiet btn-sm" wire:click="basculerSuspension({{ $s->id }})" wire:confirm="{{ $s->status === 'suspendu' ? 'Réactiver le compte de '.$s->user->name.' ? Il pourra à nouveau se connecter.' : 'Désactiver le compte de '.$s->user->name.' ? Il ne pourra plus se connecter (données conservées).' }}" title="{{ $s->status === 'suspendu' ? 'Réactiver le compte' : 'Désactiver le compte' }}" aria-label="{{ $s->status === 'suspendu' ? 'Réactiver le compte' : 'Désactiver le compte' }}"><i class="fa-solid {{ $s->status === 'suspendu' ? 'fa-circle-play text-success' : 'fa-circle-pause text-warning' }}"></i></button>
+            <button class="btn btn-quiet btn-sm" wire:click="supprimer({{ $s->id }})" wire:confirm="SUPPRIMER DÉFINITIVEMENT {{ $s->user->name }} ({{ $s->matricule }}) ?\nÉchéancier, versements, présences, projets et certificats seront effacés. Cette action est irréversible." title="Supprimer définitivement" aria-label="Supprimer définitivement"><i class="fa-solid fa-trash text-danger"></i></button>
+          </td>
         </tr>
       @empty
         <tr><td colspan="6"><x-empty title="Aucun étudiant" text="Les étudiants apparaissent ici après l'activation de leur candidature." /></td></tr>

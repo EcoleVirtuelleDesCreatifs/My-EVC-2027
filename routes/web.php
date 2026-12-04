@@ -12,6 +12,7 @@ use App\Livewire\Formateur;
 use App\Livewire\Gestion;
 use App\Livewire\Shared;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 /* ==========================================================================
    Site vitrine
@@ -26,6 +27,13 @@ Route::middleware(['signed', 'throttle:120,1'])->group(function () {
 });
 Route::get('/certificats/verifier', [FormController::class, 'verifier'])->name('certificat.verifier');
 Route::get('/sitemap.xml', [PageController::class, 'sitemap'])->name('site.sitemap');
+
+// Hébergements sans suivi de symlinks (LWS) : sert le disque « public » via PHP
+Route::get('/storage/{path}', function (string $path) {
+    abort_if(str_contains($path, '..') || ! Storage::disk('public')->exists($path), 404);
+
+    return response()->file(Storage::disk('public')->path($path), ['Cache-Control' => 'public, max-age=86400']);
+})->where('path', '.+')->name('storage.public');
 
 Route::middleware('throttle:10,1')->group(function () {
     Route::post('/preinscription', [FormController::class, 'preinscription'])->name('preinscription.store');
@@ -116,10 +124,13 @@ Route::prefix('myevc')->group(function () {
         /* ---------- Administration ---------- */
         Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
             Route::get('/', Admin\Dashboard::class)->middleware('can:admin.dashboard')->name('dashboard');
+            Route::get('/audience', Admin\Audience::class)->middleware('can:admin.dashboard')->name('audience');
             Route::get('/candidatures', Admin\Candidatures::class)->middleware('can:admin.candidatures')->name('candidatures');
             Route::get('/candidatures/{candidature}', Admin\CandidatureFiche::class)->middleware('can:admin.candidatures')->name('candidature');
             Route::get('/candidatures/fichier/{file}', [FileController::class, 'candidature'])->middleware('can:admin.candidatures')->name('candidature.fichier');
             Route::get('/etudiants', Admin\Etudiants::class)->middleware('can:admin.etudiants')->name('etudiants');
+            Route::get('/etudiants/nouveau', Admin\EtudiantNouveau::class)->middleware('can:admin.etudiants')->name('etudiant.nouveau');
+            Route::get('/etudiants/archives', Admin\EtudiantsArchives::class)->middleware('can:admin.etudiants')->name('etudiants.archives');
             Route::get('/etudiants/{student}', Admin\EtudiantFiche::class)->middleware('can:admin.etudiants')->name('etudiant');
             Route::get('/etudiants/{student}/dossier-pro', Etudiant\DossierPro::class)->middleware('can:admin.etudiants')->name('etudiant.dossier');
             Route::get('/etudiants/{student}/publications', Etudiant\Publications::class)->middleware('can:admin.etudiants')->name('etudiant.publications');

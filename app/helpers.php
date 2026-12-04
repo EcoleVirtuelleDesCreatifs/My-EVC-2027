@@ -16,8 +16,11 @@ if (! function_exists('fcfa')) {
 
 if (! function_exists('jour')) {
     /** « Aujourd'hui », « Demain », « Hier » ou « lun. 12 oct. » */
-    function jour(Carbon $d): string
+    function jour(?Carbon $d): string
     {
+        if (! $d) {
+            return 'À planifier';
+        }
         $diff = (int) now()->startOfDay()->diffInDays($d->copy()->startOfDay(), false);
 
         return match ($diff) {

@@ -22,7 +22,7 @@
 <meta name="robots" content="noindex">
 <title>{{ $kicker }} | {{ $myevc ? 'MY EVC' : 'EVC Abidjan' }}</title>
 <link rel="icon" href="/assets/site/img/logo.png">
-<link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css">
+<link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css?v={{ filemtime(public_path('assets/vendor/fontawesome/css/all.min.css')) }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">

@@ -57,7 +57,7 @@
           <h3>{{ $fiche->title }}</h3>
           <p class="bf-desc">{{ $fiche->description }}</p>
           <div class="lib-dl">
-            <div class="lib-dl-row"><span>Formation</span><b>@if ($fiche->formation)<x-fchip :code="$fiche->formation->code" /> {{ $fiche->formation->short_name }}@else Toutes les formations @endif</b></div>
+            <div class="lib-dl-row"><span>Formation(s)</span><b>@forelse ($fiche->formations as $f)<x-fchip :code="$f->code" /> {{ $f->short_name }}@if (! $loop->last)<br>@endif @empty Toutes les formations @endforelse</b></div>
             <div class="lib-dl-row"><span>Format</span><b>{{ $fiche->format }}</b></div>
             @if ($fiche->size)<div class="lib-dl-row"><span>Taille</span><b>{{ $fiche->size }}</b></div>@endif
             <div class="lib-dl-row"><span>Licence</span><b>{{ $fiche->licence }}</b></div>

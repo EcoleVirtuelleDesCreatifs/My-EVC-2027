@@ -76,6 +76,44 @@ livrer réellement. Ne versionnez jamais les identifiants, mots de passe ou le f
    Si l'hébergeur limite les envois, publiez les replays en lien YouTube (non répertorié) ou Vimeo.
 6. Les dossiers `storage/` et `bootstrap/cache/` doivent être accessibles en écriture.
 
+**Hébergement mutualisé LWS** (docroot non modifiable) : déposez l'application dans un sous-dossier
+`evc/` du docroot, puis placez ce `.htaccess` à la racine du docroot pour router vers `evc/public/` :
+
+```apache
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+RewriteBase /
+RewriteCond %{REQUEST_URI} !^/evc/public/
+RewriteRule ^(.*)$ /evc/public/$1 [L]
+```
+
+Ajoutez aussi `RewriteBase /evc/public/` dans `public/.htaccess` juste après `RewriteEngine On` —
+sans cette ligne, toutes les routes sauf `/` renvoient une erreur 500 Apache chez LWS.
+C'est la configuration en place sur le registre `verification.ecolevirtuelledescreatifs.com`.
+
+**Production** (`www.ecolevirtuelledescreatifs.com`, depuis le 1ᵉʳ décembre 2026) : l'application vit dans
+`/htdocs/evc/` et le `.htaccess` racine de `htdocs/` route vers `/evc/public/` — avec une condition
+`%{HTTP_HOST}` sur le domaine principal, indispensable : Apache lit le `.htaccess` de tous les dossiers
+parents et sans garde, les autres sous-domaines (v5, gescom…) bouclent en erreur 500.
+
+```apache
+RewriteCond %{HTTP_HOST} ^(www\.)?ecolevirtuelledescreatifs\.com$ [NC]
+RewriteCond %{REQUEST_URI} !^/evc/public/
+RewriteRule ^(.*)$ /evc/public/$1 [L]
+```
+
+L'ancien site est archivé sur `v5.ecolevirtuelledescreatifs.com` (docroot `htdocs/v5.…/`) ; son contrôleur
+frontal utilise `FallbackResource /index.php` — `mod_rewrite` vers `index.php` boucle en erreur 500 sous
+le mapping de sous-domaines LWS (`Request exceeded the limit of 10 internal redirects`).
+`myevc.ecolevirtuelledescreatifs.com` redirige en 301 vers `www.ecolevirtuelledescreatifs.com`.
+Le cron `schedule:run` pointe `/htdocs/evc` ; les déploiements rsync ciblent désormais `htdocs/evc/`.
+
+Apache LWS ne suit pas les liens symboliques : supprimez `public/storage` sur le serveur —
+la route `GET /storage/{path}` de `routes/web.php` sert alors le disque public via PHP
+(avatars, visuels d'actualités, fichiers publics). Pensez aussi à synchroniser
+`storage/app/public/` lors du déploiement, rsync l'exclut parfois avec `storage/`.
+
 Les commandes de génération de clé ci-dessus sont réservées à une première installation. Conservez
 la clé `APP_KEY` d'une instance existante afin de ne pas invalider les liens signés et les données chiffrées.
 Configurez aussi `EVC_REGISTRE_URL` et `EVC_REGISTRE_TOKEN` sur le serveur, sans les versionner : les

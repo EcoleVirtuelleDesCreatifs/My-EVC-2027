@@ -1,6 +1,6 @@
 @extends('layouts.site')
 @section('title', "Préinscription · EVC — École Virtuelle des Créatifs")
-@section('description', "Préinscription en ligne à l'École Virtuelle des Créatifs : choisissez une ou plusieurs formations, présentez votre projet en 4 étapes, sans document à joindre.")
+@section('description', "Préinscription en ligne à l'École Virtuelle des Créatifs : choisissez une ou plusieurs formations, présentez votre projet en 4 étapes, avec votre photo d'identité.")
 @section('og_image', '/assets/site/img/ceremonie.jpg')
 @section('page', 'preinscription')
 
@@ -11,7 +11,7 @@
   <div class="container">
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><span>Préinscription</span></nav>
     <h1 class="mb-3 reveal">Préinscription <span>2026–2027</span></h1>
-    <p class="mb-0 reveal d1">Quatre étapes simples, environ 4 minutes. Aucun document à joindre : vous compléterez votre dossier ensuite depuis votre espace MY EVC. Un conseiller vous recontacte pour finaliser votre admission.</p>
+    <p class="mb-0 reveal d1">Quatre étapes simples, environ 4 minutes. Seule votre photo d'identité est demandée : vous compléterez le reste de votre dossier ensuite depuis votre espace MY EVC. Un conseiller vous recontacte pour finaliser votre admission.</p>
     
   </div>
 </header>
@@ -52,9 +52,10 @@
             <legend>Faisons connaissance</legend>
             <div class="row g-4 align-items-start">
               <div class="col-md-4">
-                <label class="form-label">Photo d'identité</label>
-                <label class="avatar-up" id="avatarUp"><input type="file" name="Photo" accept="image/*" data-preview="avatar"><span class="av-ph"><svg class="ico"><use href="#i-user"/></svg><small>Ajouter une photo</small></span><img loading="lazy" decoding="async" alt="" aria-hidden="true" hidden></label>
-                <small class="pi-help d-block mt-2">JPG ou PNG, visage bien visible.</small>
+                <label class="form-label">Photo d'identité *</label>
+                <label class="avatar-up" id="avatarUp"><input type="file" name="Photo" accept="image/jpeg,image/png,image/webp" data-preview="avatar" required><span class="av-ph"><svg class="ico"><use href="#i-user"/></svg><small>Ajouter une photo</small></span><img loading="lazy" decoding="async" alt="" aria-hidden="true" hidden></label>
+                <small class="pi-help d-block mt-2">JPG ou PNG, visage bien visible — obligatoire.</small>
+                <div class="pi-err" data-for="Photo">Ajoutez votre photo d'identité pour continuer.</div>
               </div>
               <div class="col-md-8"><div class="row g-3">
                 <div class="col-md-6"><label class="form-label" for="piNom">Nom *</label><input class="form-control" id="piNom" name="Nom" required autocomplete="family-name"></div>
@@ -85,13 +86,46 @@
               @endverbatim
               <div class="col-12"><label class="form-label" for="piInscription">Date souhaitée d’inscription et de paiement *</label><input class="form-control" id="piInscription" name="Date souhaitée d’inscription et de paiement" type="date" required min="{{ now()->toDateString() }}">
 @verbatim<small class="pi-help">Indiquez la date à laquelle vous prévoyez de finaliser votre inscription et d’effectuer votre premier paiement. Cette date est indicative : aucun paiement n’est demandé lors de la préinscription.</small></div>
+
+              <!-- Questions conditionnelles par formation -->
+              <div class="col-12" data-form-only="design"><h6 class="pi-sub">Vos outils de création</h6>
+                <label class="form-label">Avez-vous déjà utilisé ces logiciels : Photoshop, Illustrator, InDesign ? *</label>
+                <div class="chips-in"><label class="cin"><input type="radio" name="Logiciels de création" value="Oui" required><span>Oui</span></label><label class="cin"><input type="radio" name="Logiciels de création" value="Non"><span>Non</span></label></div>
+              </div>
+              <div class="col-12" data-form-only="design" data-show-if="Logiciels de création=Oui">
+                <label class="form-label">Ajoutez vos réalisations (images ou PDF) *</label>
+                <label class="drop sm" data-drop data-need-files="Réalisations"><input type="file" name="Réalisations" accept="image/jpeg,image/png,image/webp,application/pdf" multiple data-max="8"><span><svg class="ico"><use href="#i-plus"/></svg><small>Glissez-déposez ou cliquez — jusqu’à 8 fichiers (10 Mo chacun)</small></span></label>
+                <div class="mt-2 d-flex flex-column gap-2" data-files="Réalisations"></div>
+                <div class="pi-err" data-for="Réalisations">Ajoutez au moins une réalisation.</div>
+              </div>
+              <div class="col-12" data-form-only="cm"><h6 class="pi-sub">Vos réseaux sociaux</h6>
+                <label class="form-label">Avez-vous déjà créé une page Facebook, Instagram, LinkedIn ou X ? *</label>
+                <div class="chips-in"><label class="cin"><input type="radio" name="Pages réseaux sociaux" value="Oui" required><span>Oui</span></label><label class="cin"><input type="radio" name="Pages réseaux sociaux" value="Non"><span>Non</span></label></div>
+              </div>
+              <div class="col-12" data-form-only="cm" data-show-if="Pages réseaux sociaux=Oui">
+                <label class="form-label" for="piLiens">Liens de vos pages et profils *</label>
+                <textarea class="form-control" id="piLiens" name="Liens pages et profils" rows="2" required placeholder="https://facebook.com/…&#10;https://instagram.com/…"></textarea>
+              </div>
+              <div class="col-12" data-form-only="gia"><h6 class="pi-sub">Vos outils bureautiques</h6>
+                <label class="form-label">Avez-vous déjà utilisé Word, Excel ou Canva ? *</label>
+                <div class="chips-in"><label class="cin"><input type="radio" name="Logiciels bureautique" value="Oui" required><span>Oui</span></label><label class="cin"><input type="radio" name="Logiciels bureautique" value="Non"><span>Non</span></label></div>
+              </div>
+
+              <!-- Contact d'urgence (toutes formations) -->
+              <div class="col-12"><h6 class="pi-sub">En cas d’urgence — personne à contacter</h6><div class="row g-3">
+                <div class="col-md-6"><label class="form-label" for="piUrNom">Nom *</label><input class="form-control" id="piUrNom" name="Contact - Nom" required></div>
+                <div class="col-md-6"><label class="form-label" for="piUrPrenom">Prénom(s) *</label><input class="form-control" id="piUrPrenom" name="Contact - Prénoms" required></div>
+                <div class="col-md-4"><label class="form-label" for="piUrTel">WhatsApp *</label><input class="form-control" id="piUrTel" name="Contact - WhatsApp" type="tel" inputmode="tel" required placeholder="+225 …"></div>
+                <div class="col-md-4"><label class="form-label" for="piUrLien">Lien avec vous *</label><input class="form-control" id="piUrLien" name="Contact - Lien" required placeholder="Mère, frère, ami…"></div>
+                <div class="col-md-4"><label class="form-label" for="piUrVille">Ville *</label><input class="form-control" id="piUrVille" name="Contact - Ville" required></div>
+              </div></div>
             </div>
           </fieldset>
 
 <!-- 4 VALIDATION -->
           <fieldset class="pi-step" data-step="3" hidden>
             <legend>Vérifiez et envoyez</legend>
-            <div class="pi-help-box mb-3"><b>Et ensuite ?</b><span class="small">Après votre préinscription, vous compléterez votre dossier (photo, pièce d'identité, bulletins, personne à contacter) depuis votre espace <b>MY EVC</b>.</span></div>
+            <div class="pi-help-box mb-3"><b>Et ensuite ?</b><span class="small">Après votre préinscription, vous compléterez votre dossier (pièce d'identité, bulletins, personne à contacter) depuis votre espace <b>MY EVC</b>.</span></div>
             <div class="recap" id="piRecap"></div>
             <div class="pi-consents">
               <div class="form-check"><input class="form-check-input" type="checkbox" id="c1" required><label class="form-check-label" for="c1">J'ai lu et j'accepte les <a href="/conditions-generales-vente" target="_blank">conditions d'inscription</a> et le <a href="/reglement-interieur" target="_blank">règlement intérieur</a>. *</label></div>

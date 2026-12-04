@@ -11,7 +11,7 @@ use Livewire\WithPagination;
 
 class Etudiants extends Page
 {
-    use WithPagination;
+    use \App\Livewire\Concerns\ComptesEtudiants, WithPagination;
 
     #[Url(except: '')]
     public string $q = '';
@@ -24,6 +24,9 @@ class Etudiants extends Page
 
     #[Url(except: 'actif')]
     public string $statut = 'actif';
+
+    #[Url(except: '')]
+    public string $compte = '';
 
     public function updated($prop): void
     {
@@ -50,6 +53,8 @@ class Etudiants extends Page
             ->when($this->statut, fn ($q) => $q->where('status', $this->statut))
             ->when($this->formation, fn ($q) => $q->whereHas('enrollments', fn ($e) => $e->where('formation_id', $this->formation)))
             ->when($this->promotion, fn ($q) => $q->where('promotion_id', $this->promotion))
+            ->when($this->compte === 'active', fn ($q) => $q->whereHas('user', fn ($u) => $u->whereNotNull('email_verified_at')))
+            ->when($this->compte === 'attente', fn ($q) => $q->whereHas('user', fn ($u) => $u->whereNull('email_verified_at')))
             ->when($this->q, fn ($q) => $q->where(fn ($w) => $w->where('matricule', 'like', "%{$this->q}%")
                 ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$this->q}%")->orWhere('email', 'like', "%{$this->q}%")->orWhere('phone', 'like', "%{$this->q}%"))));
     }
@@ -60,7 +65,7 @@ class Etudiants extends Page
             ->orderBy(\App\Models\User::select('name')->whereColumn('users.id', 'students.user_id'))
             ->paginate(20);
 
-        return $this->page('livewire.admin.etudiants', ['items' => $items, 'formations' => Formation::active()->get(), 'promotions' => Promotion::orderByDesc('starts_on')->get()],
+        return $this->page('livewire.admin.etudiants', ['items' => $items, 'formations' => Formation::manageable()->get(), 'promotions' => Promotion::orderByDesc('starts_on')->get()],
             'Étudiants', 'Administration <span class="sep">›</span> Étudiants');
     }
 }

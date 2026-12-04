@@ -110,13 +110,13 @@ class ProjectService
     }
 
     /** Attribue un projet à plusieurs étudiants. Renvoie [attribués, ignorés]. */
-    public function assign(Project $project, Collection $students, Carbon $due, bool $notify = true, bool $auto = false): array
+    public function assign(Project $project, Collection $students, Carbon $due, bool $notify = true, bool $auto = false, bool $force = false): array
     {
         $done = 0;
         $skip = 0;
         foreach ($students as $s) {
             /** @var Student $s */
-            if (! $s->formations->contains('id', $project->formation_id)) {
+            if (! $force && ! $s->formations->contains('id', $project->formation_id)) {
                 $skip++;
 
                 continue;

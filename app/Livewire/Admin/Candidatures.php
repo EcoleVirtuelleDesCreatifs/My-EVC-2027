@@ -29,7 +29,9 @@ class Candidatures extends Page
         $counts = Candidature::selectRaw('stage, count(*) as n')->groupBy('stage')->pluck('n', 'stage');
         $items = Candidature::query()
             ->when($this->etape === 'actives', fn ($q) => $q->whereNotIn('stage', ['activee', 'refusee']))
-            ->when(! in_array($this->etape, ['actives', 'toutes']), fn ($q) => $q->where('stage', $this->etape))
+            ->when($this->etape === 'qualifiees', fn ($q) => $q->whereIn('stage', ['eligible', 'test', 'paiement', 'activee']))
+            ->when($this->etape === 'saop', fn ($q) => $q->whereNotNull('saop_submitted_at'))
+            ->when(! in_array($this->etape, ['actives', 'toutes', 'qualifiees', 'saop']), fn ($q) => $q->where('stage', $this->etape))
             ->when($this->q, fn ($q) => $q->where(fn ($w) => $w->where('reference', 'like', "%{$this->q}%")->orWhere('first_name', 'like', "%{$this->q}%")
                 ->orWhere('last_name', 'like', "%{$this->q}%")->orWhere('email', 'like', "%{$this->q}%")->orWhere('phone', 'like', "%{$this->q}%")))
             ->latest()->paginate(15);

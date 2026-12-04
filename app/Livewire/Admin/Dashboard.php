@@ -38,10 +38,14 @@ class Dashboard extends Page
             : collect();
         $today = Seance::with('formation', 'trainer')->whereDate('starts_at', today())->orderBy('starts_at')->get();
 
-        // Entonnoir d'admission : répartition des candidatures par étape.
-        $pipeline = $u->can('admin.candidatures')
-            ? Candidature::selectRaw('stage, count(*) as n')->groupBy('stage')->pluck('n', 'stage')
-            : collect();
+        // Entonnoir d'admission : jalons réels (candidatures + comptes/versements étudiants).
+        $pipeline = $u->can('admin.candidatures') ? collect([
+            'recue' => Candidature::count(),
+            'eligible' => Candidature::whereIn('stage', ['eligible', 'test', 'paiement', 'activee'])->count(),
+            'test' => Candidature::whereNotNull('saop_submitted_at')->count(),
+            'paiement' => \App\Models\Payment::distinct()->count('student_id'),
+            'activee' => Student::whereHas('user', fn ($q) => $q->whereNotNull('email_verified_at'))->count(),
+        ]) : collect();
         $activites = $u->can('admin.audit')
             ? \App\Models\AuditLog::with('user')->latest('created_at')->take(7)->get()
             : collect();
@@ -58,6 +62,28 @@ class Dashboard extends Page
                 ->take(10);
         }
 
+        // Audience du site vitrine : « en ligne » en direct, agrégats mis en cache 60 s.
+        $enLigneVisiteurs = \App\Models\SiteVisit::enLigne();
+        [$audience, $topPays, $topVilles, $topPages] = cache()->remember('dash:audience', 60, function () {
+            $semaine = fn () => \App\Models\SiteVisit::where('created_at', '>=', now()->subDays(7));
+
+            return [
+                [
+                    'jour' => \App\Models\SiteVisit::whereDate('created_at', today())->count(),
+                    'visiteurs_jour' => \App\Models\SiteVisit::whereDate('created_at', today())->distinct('visitor')->count('visitor'),
+                    'semaine' => $semaine()->count(),
+                ],
+                $semaine()->whereNotNull('country')
+                    ->selectRaw('country, country_code, count(*) as n')->groupBy('country', 'country_code')
+                    ->orderByDesc('n')->take(5)->get(),
+                $semaine()->whereNotNull('city')
+                    ->selectRaw('city, country_code, count(*) as n')->groupBy('city', 'country_code')
+                    ->orderByDesc('n')->take(5)->get(),
+                $semaine()->selectRaw('path, count(*) as n')->groupBy('path')
+                    ->orderByDesc('n')->take(6)->get(),
+            ];
+        });
+
         // Bandeau « À traiter » : chiffres transformés en actions concrètes.
         $actions = collect([
             $u->can('admin.candidatures') ? ['fa-user-plus', Candidature::where('stage', 'recue')->count(), 'dossier(s) à qualifier', route('admin.candidatures', ['etape' => 'recue'])] : null,
@@ -70,7 +96,7 @@ class Dashboard extends Page
             $u->can('admin.finances') ? ['fa-hourglass-half', $retards->count(), 'étudiant(s) en retard de paiement', route('admin.finances', ['vue' => 'retards'])] : null,
         ])->filter();
 
-        return $this->page('livewire.admin.dashboard', compact('actifs', 'aTraiter', 'caisse', 'aValider', 'etats', 'candidatures', 'retards', 'today', 'actions', 'pipeline', 'activites', 'connexions', 'enLigneIds') + ['masquer' => session('masquer_montants', false)],
+        return $this->page('livewire.admin.dashboard', compact('actifs', 'aTraiter', 'caisse', 'aValider', 'etats', 'candidatures', 'retards', 'today', 'actions', 'pipeline', 'activites', 'connexions', 'enLigneIds', 'enLigneVisiteurs', 'audience', 'topPays', 'topVilles', 'topPages') + ['masquer' => session('masquer_montants', false)],
             'Tableau de bord', 'Administration · '.ucfirst(now()->translatedFormat('l j F Y')));
     }
 }

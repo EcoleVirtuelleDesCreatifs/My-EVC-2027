@@ -87,7 +87,8 @@ class SiteTest extends TestCase
         $date = now()->addDays(7)->toDateString();
         $this->get('/preinscription')->assertOk()->assertSee('id="piInscription"', false)
             ->assertSee('min="'.now()->toDateString().'"', false);
-        $this->postJson('/preinscription', ['answers' => $answers + [$key => [$date]]])->assertOk();
+        $this->postJson('/preinscription', ['answers' => $answers + [$key => [$date]],
+            'fichiers' => ['Photo' => [UploadedFile::fake()->image('moi.jpg')]]])->assertOk();
         $c = Candidature::firstOrFail();
         $this->assertSame([$date], $c->answers[$key]);
         $this->actingAs($this->makeStaff('Super Administrateur'))
@@ -118,6 +119,27 @@ class SiteTest extends TestCase
     public function test_la_preinscription_refuse_un_dossier_incomplet(): void
     {
         $this->postJson('/preinscription', ['answers' => ['Nom' => ['X']]])->assertStatus(422)->assertJsonValidationErrors(['answers.E-mail.0', 'answers.Formations']);
+    }
+
+    public function test_la_photo_d_identite_est_obligatoire_a_la_preinscription(): void
+    {
+        Storage::fake('local');
+        Notification::fake();
+        $answers = ['Nom' => ['Koné'], 'Prénoms' => ['Awa'], 'E-mail' => ['awa@exemple.ci'], 'Téléphone' => ['0700000000'],
+            'Formations' => ['DG'], 'Date souhaitée d’inscription et de paiement' => [now()->toDateString()]];
+
+        // Sans photo : refus
+        $this->postJson('/preinscription', ['answers' => $answers])->assertUnprocessable()
+            ->assertJsonValidationErrors(['fichiers.Photo.0']);
+        // Un PDF n'est pas une photo d'identité
+        $this->postJson('/preinscription', ['answers' => $answers,
+            'fichiers' => ['Photo' => [UploadedFile::fake()->create('doc.pdf', 100, 'application/pdf')]]])
+            ->assertUnprocessable()->assertJsonValidationErrors(['fichiers.Photo.0']);
+        $this->assertSame(0, Candidature::count());
+        // Avec une image : accepté
+        $this->postJson('/preinscription', ['answers' => $answers,
+            'fichiers' => ['Photo' => [UploadedFile::fake()->image('moi.png')]]])->assertOk();
+        $this->assertSame('Photo', Candidature::firstOrFail()->files->first()->label);
     }
 
     public function test_le_suivi_exige_la_reference_et_l_email(): void

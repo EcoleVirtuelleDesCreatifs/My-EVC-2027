@@ -105,6 +105,8 @@ class EtudiantFiche extends Page
 
     public ?int $montant = null;
 
+    public ?int $echeanceId = null;
+
     public string $methode = 'Orange Money';
 
     public string $reference = '';
@@ -127,7 +129,8 @@ class EtudiantFiche extends Page
         abort_unless(auth()->user()->can('admin.etudiants'), 403);
         $s = $this->student->fresh('user');
         $this->profil = ['name' => $s->user->name, 'email' => $s->user->email, 'phone' => $s->user->phone,
-            'birth_date' => $s->birth_date?->toDateString(), 'gender' => $s->gender, 'country' => $s->country, 'city' => $s->city, 'level' => $s->level];
+            'birth_date' => $s->birth_date?->toDateString(), 'gender' => $s->gender, 'country' => $s->country, 'city' => $s->city, 'level' => $s->level,
+            'nationality' => $s->nationality, 'district' => $s->district, 'occupation' => $s->occupation, 'education_level' => $s->education_level];
         $this->resetErrorBag();
         $this->editionProfil = true;
     }
@@ -143,7 +146,7 @@ class EtudiantFiche extends Page
         if (is_string($this->profil['email'] ?? null)) {
             $this->profil['email'] = mb_strtolower($this->profil['email']);
         }
-        foreach (['phone', 'birth_date', 'gender', 'country', 'city'] as $field) {
+        foreach (['phone', 'birth_date', 'gender', 'country', 'city', 'nationality', 'district', 'occupation', 'education_level'] as $field) {
             if (($this->profil[$field] ?? null) === '') {
                 $this->profil[$field] = null;
             }
@@ -154,6 +157,8 @@ class EtudiantFiche extends Page
             'profil.phone' => 'nullable|string|max:30', 'profil.birth_date' => 'nullable|date|before_or_equal:today',
             'profil.gender' => 'nullable|string|max:20', 'profil.country' => 'nullable|string|max:100',
             'profil.city' => 'nullable|string|max:150', 'profil.level' => 'required|in:Débutant,Intermédiaire,Avancé',
+            'profil.nationality' => 'nullable|string|max:100', 'profil.district' => 'nullable|string|max:150',
+            'profil.occupation' => 'nullable|string|max:40', 'profil.education_level' => 'nullable|string|max:40',
         ], [], ['profil.name' => 'nom complet', 'profil.email' => 'adresse e-mail', 'profil.birth_date' => 'date de naissance'])['profil'];
         DB::transaction(function () use ($data) {
             $s = Student::lockForUpdate()->findOrFail($this->student->id);
@@ -164,7 +169,7 @@ class EtudiantFiche extends Page
                 $u->remember_token = null;
             }
             $u->fill($identity)->save();
-            $s->update(Arr::only($data, ['birth_date', 'gender', 'country', 'city', 'level']));
+            $s->update(Arr::only($data, ['birth_date', 'gender', 'country', 'city', 'level', 'nationality', 'district', 'occupation', 'education_level']));
             AuditLog::record('Profil étudiant modifié', $s->matricule);
         });
         $this->student->refresh();
@@ -172,19 +177,62 @@ class EtudiantFiche extends Page
         $this->toast('Profil étudiant mis à jour.');
     }
 
+    /* Remise commerciale : réduit l'échéancier d'une formation */
+    public bool $remise = false;
+
+    public ?int $remiseFormation = null;
+
+    public string $remiseType = 'percent';
+
+    public ?int $remiseValeur = null;
+
+    public ?string $remiseMotif = null;
+
+    public function ouvrirRemise(): void
+    {
+        abort_unless(auth()->user()->can('admin.finances'), 403);
+        $this->remiseFormation = $this->student->formations->first()?->id;
+        $this->remise = true;
+    }
+
+    public function enregistrerRemise(\App\Services\DiscountService $svc): void
+    {
+        abort_unless(auth()->user()->can('admin.finances'), 403);
+        $this->validate([
+            'remiseFormation' => 'required|exists:formations,id',
+            'remiseType' => 'required|in:percent,fixed',
+            'remiseValeur' => ['required', 'integer', 'min:1', 'max:'.($this->remiseType === 'percent' ? 100 : 100_000_000)],
+            'remiseMotif' => 'nullable|string|max:80',
+        ], [], ['remiseFormation' => 'formation', 'remiseValeur' => 'remise', 'remiseMotif' => 'motif']);
+        $formation = $this->student->formations->firstWhere('id', $this->remiseFormation);
+        abort_unless($formation, 422);
+        $d = $svc->apply($this->student, $formation, $this->remiseType, (int) $this->remiseValeur, $this->remiseMotif, auth()->user());
+        $this->reset('remise', 'remiseValeur', 'remiseMotif');
+        $this->student->refresh();
+        $this->toast('Remise de '.$d->intitule().' appliquée sur '.$formation->code.'.');
+    }
+
     public function ouvrirVersement(): void
     {
         abort_unless(auth()->user()->can('admin.finances'), 403);
-        $this->montant = $this->student->nextSchedule()?->remaining();
+        $next = $this->student->nextSchedule();
+        $this->echeanceId = $next?->id;
+        $this->montant = $next?->remaining();
         $this->date = now()->toDateString();
         $this->versement = true;
+    }
+
+    public function updatedEcheanceId($value): void
+    {
+        $this->montant = $value ? $this->student->schedules->firstWhere('id', $value)?->remaining() : null;
     }
 
     public function enregistrerVersement(PaymentService $svc): void
     {
         abort_unless(auth()->user()->can('admin.finances'), 403);
-        $this->validate(['montant' => 'required|integer|min:500', 'methode' => 'required|in:'.implode(',', Payment::METHODS), 'reference' => 'nullable|string|max:60', 'date' => 'required|date|before_or_equal:today']);
-        $p = $svc->record($this->student, $this->montant, $this->methode, $this->reference ?: null, Carbon::parse($this->date));
+        $this->validate(['montant' => 'required|integer|min:500', 'methode' => 'required|in:'.implode(',', Payment::METHODS), 'reference' => 'nullable|string|max:60', 'date' => 'required|date|before_or_equal:today', 'echeanceId' => 'nullable|integer']);
+        abort_if($this->echeanceId && ! $this->student->schedules->contains('id', $this->echeanceId), 422);
+        $p = $svc->record($this->student, $this->montant, $this->methode, $this->reference ?: null, Carbon::parse($this->date), null, $this->echeanceId);
         $this->reset('versement', 'montant', 'reference');
         $this->student->refreshAllocation();
         $this->toast('Versement enregistré : reçu '.$p->receipt_number.'.');
@@ -202,14 +250,14 @@ class EtudiantFiche extends Page
     {
         abort_unless(auth()->user()->can('admin.projets'), 403);
         $this->validate(['projet' => 'required|exists:projects,id', 'echeance' => 'required|date|after_or_equal:today']);
-        [$n] = $svc->assign(Project::findOrFail($this->projet), collect([$this->student->load('formations', 'user')]), Carbon::parse($this->echeance));
+        [$n] = $svc->assign(Project::findOrFail($this->projet), collect([$this->student->load('formations', 'user')]), Carbon::parse($this->echeance), force: true);
         $this->attribution = false;
-        $this->toast($n ? 'Projet attribué. L\'étudiant est prévenu.' : 'Ce projet a déjà été attribué à cet étudiant ou ne correspond pas à sa formation.', $n ? 'ok' : 'warn');
+        $this->toast($n ? 'Projet attribué. L\'étudiant est prévenu.' : 'Ce projet a déjà été attribué à cet étudiant.', $n ? 'ok' : 'warn');
     }
 
     public function closeModal(): void
     {
-        $this->versement = $this->attribution = $this->editionProfil = $this->inscription = false;
+        $this->versement = $this->attribution = $this->editionProfil = $this->inscription = $this->remise = false;
         $this->reset('profil');
         $this->resetErrorBag();
         $this->corrige = null;
@@ -246,12 +294,12 @@ class EtudiantFiche extends Page
     public function render(AvailabilityService $dispo)
     {
         $s = $this->student->load(['user', 'formations', 'promotion', 'assignments' => fn ($q) => $q->with('project.formation')->withCount('submissions'),
-            'payments.recorder', 'schedules.formation', 'certificates', 'finalReports.reviewer']);
+            'payments.recorder', 'schedules.formation', 'certificates', 'finalReports.reviewer', 'discounts.formation', 'discounts.creator']);
         /* Données chargées seulement quand elles sont affichées (la fiche s'actualise toutes les 15 s) */
         $presences = $this->onglet === 'presences' ? $s->presences()->with('seance.formation')->latest('created_at')->take(30)->get() : collect();
         $pubs = $this->onglet === 'compte' ? $s->assignments->filter(fn ($a) => $a->project->type === 'Personnel')
             ->sortByDesc('submitted_at')->each->load('submissions.files') : collect();
-        $projects = $this->attribution ? Project::whereIn('formation_id', $s->formations->pluck('id'))->where('published', true)
+        $projects = $this->attribution ? Project::with('formation')->where('published', true)
             ->whereDoesntHave('assignments', fn ($q) => $q->where('student_id', $s->id))->orderBy('formation_id')->orderBy('title')->get() : collect();
 
         $simulation = null;

@@ -44,16 +44,20 @@ class FormController extends Controller
             'answers.E-mail.0' => 'required|email|max:150', 'answers.Téléphone.0' => 'required|string|max:30',
             'answers.Formations' => 'required|array|min:1', 'answers.*.*' => 'nullable|string|max:3000',
             'answers.Date souhaitée d’inscription et de paiement.0' => 'required|date_format:Y-m-d|after_or_equal:today',
+            'fichiers.Photo.0' => 'required|file|image|mimes:jpg,jpeg,png,webp|max:10240',
             'fichiers.*.*' => 'file|max:10240|mimes:jpg,jpeg,png,webp,pdf',
         ], [
             'answers.Date souhaitée d’inscription et de paiement.0.required' => 'Indiquez la date souhaitée pour votre inscription et votre premier paiement.',
             'answers.Date souhaitée d’inscription et de paiement.0.date_format' => 'Indiquez une date d’inscription et de paiement valide.',
             'answers.Date souhaitée d’inscription et de paiement.0.after_or_equal' => 'La date souhaitée d’inscription et de paiement doit être aujourd’hui ou une date à venir.',
+            'fichiers.Photo.0.required' => 'Ajoutez votre photo d’identité (visage bien visible) : elle est indispensable pour votre dossier.',
+            'fichiers.Photo.0.image' => 'La photo d’identité doit être une image au format JPG, PNG ou WebP.',
+            'fichiers.Photo.0.mimes' => 'La photo d’identité doit être une image JPG, PNG ou WebP.',
             'fichiers.*.*.uploaded' => 'Un document joint n’a pas pu être reçu : chaque fichier doit peser au plus '.$limit.' Mo. Réduisez-le ou retirez-le, puis réessayez.',
             'fichiers.*.*.max' => 'Chaque document joint doit peser au plus 10 Mo.',
             'fichiers.*.*.mimes' => 'Les documents joints doivent être des images JPG, PNG ou WebP, ou des PDF.',
         ], ['answers.Nom.0' => 'nom', 'answers.Prénoms.0' => 'prénoms', 'answers.E-mail.0' => 'e-mail', 'answers.Téléphone.0' => 'téléphone',
-            'answers.Formations' => 'formation', 'fichiers.*.*' => 'fichier']);
+            'answers.Formations' => 'formation', 'fichiers.Photo.0' => 'photo d’identité', 'fichiers.*.*' => 'fichier']);
 
         $answers = collect($request->input('answers'))->map(fn ($v) => array_values(array_filter(Arr::wrap($v), fn ($x) => is_string($x) && trim($x) !== '')))->filter()->all();
         $one = fn (string $k) => $answers[$k][0] ?? null;
@@ -92,9 +96,14 @@ class FormController extends Controller
             return $c;
         });
 
-        Notification::route('mail', $c->email)->notify(new CandidatureRecue($c));
-        User::permission('admin.candidatures')->get()->each->notify(new Avis('Nouvelle préinscription',
-            $c->full_name.' — '.implode(' + ', $codes).' ('.$c->reference.')', route('admin.candidature', $c), 'fa-user-plus', 'cor', true));
+        /* Le dossier est créé : un échec d'envoi d'e-mail ne doit pas faire échouer la demande. */
+        try {
+            Notification::route('mail', $c->email)->notify(new CandidatureRecue($c));
+            User::permission('admin.candidatures')->get()->each->notify(new Avis('Nouvelle préinscription',
+                $c->full_name.' — '.implode(' + ', $codes).' ('.$c->reference.')', route('admin.candidature', $c), 'fa-user-plus', 'cor', true));
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return response()->json(['reference' => $c->reference, 'suivi' => self::suiviUrl($c), 'formations' => $codes]);
     }

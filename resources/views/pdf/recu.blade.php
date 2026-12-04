@@ -19,5 +19,11 @@
   @if ($p->note)<tr><td>Note</td><td>{{ $p->note }}</td></tr>@endif
 </table>
 <div class="box">Total de la formation : <b>{{ fcfa($s->totalDue()) }}</b> · Total réglé à ce jour : <b>{{ fcfa($s->totalPaid()) }}</b> · Reste à payer : <b>{{ fcfa($s->balance()) }}</b></div>
-<div class="sign">Le service financier<div class="line">École Virtuelle des Créatifs</div></div>
+<table style="width:100%;margin-top:30px"><tr>
+  <td style="vertical-align:bottom"><img src="{{ public_path('assets/app/img/cachet.png') }}" style="height:96px" alt=""></td>
+  <td class="right" style="vertical-align:bottom">
+    <img src="{{ public_path('assets/app/img/signature.png') }}" style="height:46px;margin-bottom:2px" alt=""><br>
+    <span style="display:inline-block;border-top:1px solid #14182B;padding-top:4px;min-width:220px">Le service financier<br>École Virtuelle des Créatifs</span>
+  </td>
+</tr></table>
 </body></html>

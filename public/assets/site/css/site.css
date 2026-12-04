@@ -1009,6 +1009,7 @@ mark.tbd{background:#FFE3B8;color:#7a4b00;padding:.05rem .35rem;border-radius:.3
 .cin input:focus-visible+span{outline:2px solid var(--royal)}
 .avatar-up{display:block;width:150px;height:150px;border-radius:50%;border:2px dashed rgba(53,99,173,.4);background:var(--cream);cursor:pointer;position:relative;overflow:hidden;transition:border-color .3s}
 .avatar-up:hover{border-color:var(--royal)}
+.avatar-up.bad{border-color:#c0392b}
 .avatar-up input,.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .av-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;color:var(--royal)}
 .av-ph .ico{width:34px;height:34px}.av-ph small{font-size:.72rem;font-weight:700}

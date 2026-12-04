@@ -61,19 +61,34 @@
             <x-fchip :code="$g['formation']->code" />
             <a class="btn btn-ghost btn-sm" href="{{ route('admin.projet.nouveau', ['formation' => $g['formation']->id]) }}" wire:navigate><i class="fa-solid fa-plus"></i>Nouveau projet</a>
           </x-slot:tools>
-          @if ($g['projets']->isNotEmpty())
+          @if ($g['publi']->isNotEmpty())
             <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Projet</th><th>Type</th><th class="text-end">Attribués</th><th class="text-end">Validés</th><th>Statut</th><th></th></tr></thead><tbody>
-              @foreach ($g['projets'] as $p)
+              @foreach ($g['publi'] as $p)
                 <tr wire:key="projet-{{ $p->id }}"><td><span class="fw-sb">{{ $p->title }}</span>@if ($autoConfig['enabled'] && $autoRank->has($p->id)) <span class="pill p-info" title="Attribué automatiquement, un projet à la fois : à l’activation du compte puis {{ \App\Services\ProjectService::delayLabel($autoConfig['delay']) }} après chaque rendu. Délai : {{ $autoConfig['days'] }} jours."><i class="fa-solid fa-robot me-1"></i>Auto {{ $autoRank[$p->id] }}/{{ $autoConfig['count'] }}</span>@endif<div class="small muted text-truncate" style="max-width:420px">{{ $p->briefExcerpt() }}</div></td>
                   <td class="small">{{ $p->type }}</td><td class="text-end"><button type="button" class="btn btn-ghost btn-sm" wire:click="voirDestinataires({{ $p->id }})" aria-label="Voir les destinataires de {{ $p->title }}">{{ $p->assignments_count }} étudiant(s)<i class="fa-solid fa-users ms-1"></i></button></td><td class="text-end">{{ $p->valides_count }}</td>
-                  <td><x-pill :tone="$p->published ? 'ok' : 'mute'">{{ $p->published ? 'Publié' : 'Brouillon' }}</x-pill></td>
+                  <td><x-pill tone="ok">Publié</x-pill></td>
                   <td class="table-actions"><button class="btn btn-ghost btn-sm" wire:click="ouvrirAttribution([], {{ $p->id }})">Attribuer</button><a class="btn btn-quiet btn-sm btn-icon" href="{{ route('admin.projet.modifier', $p) }}" wire:navigate aria-label="Modifier le projet"><i class="fa-solid fa-pen"></i></a></td></tr>
               @endforeach
             </tbody></table></div>
-          @else
+          @elseif ($g['brouillons']->isEmpty())
             <div class="p-4"><x-empty title="Aucun projet dans cette formation" text="Créez le premier projet du catalogue." /></div>
+          @else
+            <div class="p-4"><x-empty title="Aucun projet publié" text="Les brouillons sont regroupés dans le panneau ci-dessous." /></div>
           @endif
         </x-panel>
+        @if ($g['brouillons']->isNotEmpty())
+          <x-panel title="Brouillons" :sub="$g['brouillons']->count().' projet'.($g['brouillons']->count() > 1 ? 's' : '').' non publié'.($g['brouillons']->count() > 1 ? 's' : '').' — invisibles pour les étudiants et l’attribution automatique'" :p0="true" class="mb-4">
+            <x-slot:tools><x-fchip :code="$g['formation']->code" /></x-slot:tools>
+            <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Projet</th><th>Type</th><th class="text-end">Attribués</th><th class="text-end">Validés</th><th>Statut</th><th></th></tr></thead><tbody>
+              @foreach ($g['brouillons'] as $p)
+                <tr wire:key="brouillon-{{ $p->id }}"><td><span class="fw-sb">{{ $p->title }}</span><div class="small muted text-truncate" style="max-width:420px">{{ $p->briefExcerpt() }}</div></td>
+                  <td class="small">{{ $p->type }}</td><td class="text-end"><button type="button" class="btn btn-ghost btn-sm" wire:click="voirDestinataires({{ $p->id }})" aria-label="Voir les destinataires de {{ $p->title }}">{{ $p->assignments_count }} étudiant(s)<i class="fa-solid fa-users ms-1"></i></button></td><td class="text-end">{{ $p->valides_count }}</td>
+                  <td><x-pill tone="mute">Brouillon</x-pill></td>
+                  <td class="table-actions"><button class="btn btn-ghost btn-sm" wire:click="ouvrirAttribution([], {{ $p->id }})">Attribuer</button><a class="btn btn-quiet btn-sm btn-icon" href="{{ route('admin.projet.modifier', $p) }}" wire:navigate aria-label="Modifier le projet"><i class="fa-solid fa-pen"></i></a></td></tr>
+              @endforeach
+            </tbody></table></div>
+          </x-panel>
+        @endif
       @empty
         <x-panel :p0="true">
           <x-slot:tools><a class="btn btn-ghost btn-sm" href="{{ route('admin.projet.nouveau', ['formation' => $formation]) }}" wire:navigate><i class="fa-solid fa-plus"></i>Nouveau projet</a></x-slot:tools>
@@ -85,10 +100,16 @@
         <x-panel :title="$g['formation']->name" :sub="$g['projets']->count().' projet'.($g['projets']->count() > 1 ? 's' : '').' trouvé'.($g['projets']->count() > 1 ? 's' : '')" :p0="true" class="mb-4">
           <x-slot:tools><x-fchip :code="$g['formation']->code" /></x-slot:tools>
           <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Projet</th><th>Type</th><th class="text-end">Attribués</th><th class="text-end">Validés</th><th>Statut</th><th></th></tr></thead><tbody>
-            @foreach ($g['projets'] as $p)
+            @foreach ($g['publi'] as $p)
               <tr wire:key="projet-{{ $p->id }}"><td><span class="fw-sb">{{ $p->title }}</span>@if ($autoConfig['enabled'] && $autoRank->has($p->id)) <span class="pill p-info"><i class="fa-solid fa-robot me-1"></i>Auto {{ $autoRank[$p->id] }}/{{ $autoConfig['count'] }}</span>@endif<div class="small muted text-truncate" style="max-width:420px">{{ $p->briefExcerpt() }}</div></td>
                 <td class="small">{{ $p->type }}</td><td class="text-end"><button type="button" class="btn btn-ghost btn-sm" wire:click="voirDestinataires({{ $p->id }})" aria-label="Voir les destinataires de {{ $p->title }}">{{ $p->assignments_count }} étudiant(s)<i class="fa-solid fa-users ms-1"></i></button></td><td class="text-end">{{ $p->valides_count }}</td>
-                <td><x-pill :tone="$p->published ? 'ok' : 'mute'">{{ $p->published ? 'Publié' : 'Brouillon' }}</x-pill></td>
+                <td><x-pill tone="ok">Publié</x-pill></td>
+                <td class="table-actions"><button class="btn btn-ghost btn-sm" wire:click="ouvrirAttribution([], {{ $p->id }})">Attribuer</button><a class="btn btn-quiet btn-sm btn-icon" href="{{ route('admin.projet.modifier', $p) }}" wire:navigate aria-label="Modifier le projet"><i class="fa-solid fa-pen"></i></a></td></tr>
+            @endforeach
+            @foreach ($g['brouillons'] as $p)
+              <tr wire:key="brouillon-{{ $p->id }}" class="table-secondary-subtle"><td><span class="fw-sb">{{ $p->title }}</span><div class="small muted text-truncate" style="max-width:420px">{{ $p->briefExcerpt() }}</div></td>
+                <td class="small">{{ $p->type }}</td><td class="text-end"><button type="button" class="btn btn-ghost btn-sm" wire:click="voirDestinataires({{ $p->id }})" aria-label="Voir les destinataires de {{ $p->title }}">{{ $p->assignments_count }} étudiant(s)<i class="fa-solid fa-users ms-1"></i></button></td><td class="text-end">{{ $p->valides_count }}</td>
+                <td><x-pill tone="mute">Brouillon</x-pill></td>
                 <td class="table-actions"><button class="btn btn-ghost btn-sm" wire:click="ouvrirAttribution([], {{ $p->id }})">Attribuer</button><a class="btn btn-quiet btn-sm btn-icon" href="{{ route('admin.projet.modifier', $p) }}" wire:navigate aria-label="Modifier le projet"><i class="fa-solid fa-pen"></i></a></td></tr>
             @endforeach
           </tbody></table></div>
@@ -105,6 +126,7 @@
             <div class="lib-dl mb-3">
               <div class="lib-dl-row"><span>Projets au catalogue</span><b>{{ $g['projets']->count() }}</b></div>
               <div class="lib-dl-row"><span>Publiés</span><b>{{ $g['pub'] }}</b></div>
+              <div class="lib-dl-row"><span>Brouillons</span><b>{{ $g['brouillons']->count() }}</b></div>
               <div class="lib-dl-row"><span>Attributions</span><b>{{ $g['attr'] }}</b></div>
               <div class="lib-dl-row"><span>Projets validés</span><b>{{ $g['val'] }}</b></div>
             </div>

@@ -57,6 +57,45 @@ class AdminWorkflowTest extends TestCase
         $this->get(route('admin.ressource.modifier', $r))->assertOk()->assertSee('Modifier la ressource');
     }
 
+    public function test_une_ressource_peut_viser_plusieurs_formations(): void
+    {
+        $dg = \App\Models\Formation::where('code', 'DG')->firstOrFail();
+        $cm = \App\Models\Formation::where('code', 'CM')->firstOrFail();
+        $gia = \App\Models\Formation::where('code', 'GIA')->firstOrFail();
+
+        Livewire::test(RessourceEditeur::class)
+            ->set('r.title', 'Pack multi-formations')->set('r.description', 'Pour DG et CM.')
+            ->set('r.formation_ids', [$dg->id, $cm->id])->set('notifier', false)
+            ->set('fichier', UploadedFile::fake()->create('pack.pdf', 100, 'application/pdf'))
+            ->call('enregistrer')->assertHasNoErrors();
+
+        $r = Resource::where('title', 'Pack multi-formations')->firstOrFail();
+        $this->assertSame([$dg->id, $cm->id], $r->formations->pluck('id')->sort()->values()->all());
+        $this->assertSame($dg->id, $r->formation_id); // la première cochée reste la formation principale
+        $this->assertSame('DG+CM', $r->fresh('formations')->formationCode());
+
+        // Visible pour les étudiants DG et CM, pas pour un autre cursus
+        $this->assertTrue(Resource::visibleFor([$dg->id])->whereKey($r->id)->exists());
+        $this->assertTrue(Resource::visibleFor([$cm->id])->whereKey($r->id)->exists());
+        $this->assertFalse(Resource::visibleFor([$gia->id])->whereKey($r->id)->exists());
+    }
+
+    public function test_les_doublons_de_cases_a_cocher_ne_cassent_pas_la_synchro(): void
+    {
+        $cm = \App\Models\Formation::where('code', 'CM')->firstOrFail();
+        // Livewire peut envoyer des valeurs dupliquées : map(\'intval\') recevait la clé
+        // comme second argument (base) et produisait 0 => violation de clé étrangère.
+        Livewire::test(RessourceEditeur::class)
+            ->set('r.title', 'Doc doublons')->set('r.description', 'Payload dédoublonné.')
+            ->set('r.formation_ids', [$cm->id, $cm->id])->set('notifier', false)
+            ->set('fichier', UploadedFile::fake()->create('d.pdf', 50, 'application/pdf'))
+            ->call('enregistrer')->assertHasNoErrors();
+
+        $r = Resource::where('title', 'Doc doublons')->firstOrFail();
+        $this->assertSame([$cm->id], $r->formations->pluck('id')->all());
+        $this->assertSame($cm->id, $r->formation_id);
+    }
+
     public function test_formateur_ne_peut_pas_modifier_une_ressource_d_une_autre_formation(): void
     {
         $r = Resource::create(['title' => 'Ressource CM', 'category' => 'ebooks', 'format' => 'PDF', 'size' => '1 Mo', 'description' => 'Support CM', 'licence' => 'Réservé EVC', 'formation_id' => \App\Models\Formation::where('code', 'CM')->value('id')]);
@@ -93,7 +132,7 @@ class AdminWorkflowTest extends TestCase
     public function test_preinscription_sans_modalite_ni_disponibilites(): void
     {
         $this->get('/preinscription')->assertOk()->assertDontSee('Modalité souhaitée')->assertDontSee('name="Disponibilités"', false);
-        $this->postJson('/preinscription', ['answers' => ['Nom' => ['Kouassi'], 'Prénoms' => ['Awa'], 'E-mail' => ['awa@example.test'], 'Téléphone' => ['0700000000'], 'Date souhaitée d’inscription et de paiement' => [now()->toDateString()], 'Formations' => ['Infographie & design graphique']]])->assertOk();
+        $this->postJson('/preinscription', ['answers' => ['Nom' => ['Kouassi'], 'Prénoms' => ['Awa'], 'E-mail' => ['awa@example.test'], 'Téléphone' => ['0700000000'], 'Date souhaitée d’inscription et de paiement' => [now()->toDateString()], 'Formations' => ['Infographie & design graphique']], 'fichiers' => ['Photo' => [\Illuminate\Http\UploadedFile::fake()->image('moi.jpg')]]])->assertOk();
         $this->assertNull(Candidature::firstOrFail()->mode);
     }
 }

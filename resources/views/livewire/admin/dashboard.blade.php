@@ -51,9 +51,9 @@
         <x-panel title="Admission en cours" :p0="true" class="mb-4">
           <x-slot:tools><a class="btn btn-quiet btn-sm" href="{{ route('admin.candidatures') }}" wire:navigate>Toutes les préinscriptions</a></x-slot:tools>
           <div class="d-flex" style="overflow-x:auto">
-            @foreach (['recue' => ['Dossiers reçus', 'fa-inbox'], 'eligible' => ['Profils éligibles', 'fa-user-check'], 'test' => ['Tests réussis', 'fa-clipboard-check'], 'paiement' => ['1ers versements', 'fa-money-bill-wave'], 'activee' => ['Comptes activés', 'fa-circle-check']] as $stage => [$label, $icon])
+            @foreach (['recue' => ['Dossiers reçus', 'fa-inbox', route('admin.candidatures', ['etape' => 'toutes'])], 'eligible' => ['Profils éligibles', 'fa-user-check', route('admin.candidatures', ['etape' => 'qualifiees'])], 'test' => ['Tests réussis', 'fa-clipboard-check', route('admin.candidatures', ['etape' => 'saop'])], 'paiement' => ['1ers versements', 'fa-money-bill-wave', route('admin.finances', ['vue' => 'versements'])], 'activee' => ['Comptes activés', 'fa-circle-check', route('admin.etudiants', ['compte' => 'active'])]] as $stage => [$label, $icon, $href])
               @php($n = $pipeline[$stage] ?? 0)
-              <a class="flex-fill text-center text-decoration-none py-2 px-1" href="{{ route('admin.candidatures', ['etape' => $stage]) }}" wire:navigate style="min-width:90px;{{ ! $loop->last ? 'border-right:1px solid var(--line,#e5e7eb)' : '' }}">
+              <a class="flex-fill text-center text-decoration-none py-2 px-1" href="{{ $href }}" wire:navigate style="min-width:90px;{{ ! $loop->last ? 'border-right:1px solid var(--line,#e5e7eb)' : '' }}">
                 <i class="fa-solid {{ $icon }} d-block mb-1" style="color:var(--cor,#F39822)"></i>
                 <b class="d-block" style="font-size:1.3rem">{{ $n }}</b>
                 <small class="muted d-block" style="font-size:.72rem">{{ $label }}</small>
@@ -61,10 +61,10 @@
             @endforeach
           </div>
           <div class="px-3 pb-1">
-            @php($totalPipe = max(1, $pipeline->sum()))
-            <div class="d-flex rounded-3 overflow-hidden" style="height:8px;background:var(--soft,#e9edf5)">
-              @foreach (['recue' => '#8b9cf7', 'eligible' => '#5e7ce2', 'test' => '#F39822', 'paiement' => '#f7b955', 'activee' => '#3bbf7f'] as $stage => $color)
-                @if (($pipeline[$stage] ?? 0) > 0)<span style="width:{{ round($pipeline[$stage] / $totalPipe * 100) }}%;background:{{ $color }}" title="{{ $pipeline[$stage] }}"></span>@endif
+            @php($totalPipe = max(1, $pipeline['recue'] ?? 0))
+            <div class="position-relative rounded-3 overflow-hidden" style="height:8px;background:var(--soft,#e9edf5)">
+              @foreach (collect(['recue' => '#8b9cf7', 'eligible' => '#5e7ce2', 'test' => '#F39822', 'paiement' => '#f7b955', 'activee' => '#3bbf7f'])->sortByDesc(fn ($c, $k) => $pipeline[$k] ?? 0) as $stage => $color)
+                @if (($pipeline[$stage] ?? 0) > 0)<span class="position-absolute top-0 start-0 h-100" style="width:{{ round($pipeline[$stage] / $totalPipe * 100) }}%;background:{{ $color }}" title="{{ $pipeline[$stage] }}"></span>@endif
               @endforeach
             </div>
           </div>
@@ -122,6 +122,61 @@
             @endforelse
           </x-panel>
         @endcan
+
+        <x-panel title="Audience du site" :p0="true">
+          <x-slot:tools><x-pill :tone="$enLigneVisiteurs->count() ? 'ok' : 'mute'">{{ $enLigneVisiteurs->count() }} en ligne</x-pill><a class="btn btn-quiet btn-sm" href="{{ route('admin.audience') }}" wire:navigate>Statistiques</a></x-slot:tools>
+          <div class="d-flex gap-3 px-3 py-3 border-bottom">
+            <div><div class="fw-bold">{{ $audience['jour'] }}</div><div class="small muted">visites aujourd'hui</div></div>
+            <div><div class="fw-bold">{{ $audience['visiteurs_jour'] }}</div><div class="small muted">visiteurs uniques</div></div>
+            <div><div class="fw-bold">{{ $audience['semaine'] }}</div><div class="small muted">visites 7 jours</div></div>
+          </div>
+
+          @if ($enLigneVisiteurs->isNotEmpty())
+            <div class="px-3 pt-3 pb-1 small fw-semibold text-uppercase muted" style="letter-spacing:.4px">En ce moment</div>
+            @foreach ($enLigneVisiteurs->take(6) as $v)
+              <div class="row-item py-2">
+                <span style="font-size:20px;line-height:1;flex:none" title="{{ $v->country ?? 'Inconnu' }}">{{ \App\Models\SiteVisit::drapeau($v->country_code) }}</span>
+                <div class="ri-main"><div class="ri-t">{{ $v->city ?: '—' }}@if ($v->country)<span class="muted"> · {{ $v->country }}</span>@endif</div><div class="ri-s" style="white-space:normal">sur <span class="mono">{{ str($v->path)->limit(38) }}</span></div></div>
+                <span class="small muted text-nowrap">{{ $v->created_at->diffForHumans(short: true) }}</span>
+              </div>
+            @endforeach
+          @endif
+
+          @if ($topPays->isNotEmpty())
+            <div class="px-3 pt-3 pb-1 small fw-semibold text-uppercase muted" style="letter-spacing:.4px">Pays · 7 jours</div>
+            @foreach ($topPays as $p)
+              <div class="row-item py-2">
+                <span style="font-size:18px;line-height:1;flex:none">{{ \App\Models\SiteVisit::drapeau($p->country_code) }}</span>
+                <div class="ri-main"><div class="ri-t">{{ $p->country }}</div></div>
+                <span class="small fw-semibold">{{ $p->n }}</span>
+              </div>
+            @endforeach
+          @endif
+
+          @if ($topVilles->isNotEmpty())
+            <div class="px-3 pt-3 pb-1 small fw-semibold text-uppercase muted" style="letter-spacing:.4px">Villes · 7 jours</div>
+            @foreach ($topVilles as $v)
+              <div class="row-item py-2">
+                <div class="ri-main"><div class="ri-t">{{ $v->city }} <span class="muted">{{ \App\Models\SiteVisit::drapeau($v->country_code) }}</span></div></div>
+                <span class="small fw-semibold">{{ $v->n }}</span>
+              </div>
+            @endforeach
+          @endif
+
+          @if ($topPages->isNotEmpty())
+            <div class="px-3 pt-3 pb-1 small fw-semibold text-uppercase muted" style="letter-spacing:.4px">Pages les plus vues · 7 jours</div>
+            @foreach ($topPages as $p)
+              <div class="row-item py-2">
+                <div class="ri-main"><div class="ri-t mono" style="white-space:normal">{{ str($p->path)->limit(45) }}</div></div>
+                <span class="small fw-semibold">{{ $p->n }}</span>
+              </div>
+            @endforeach
+          @endif
+
+          @if ($enLigneVisiteurs->isEmpty() && $topPays->isEmpty() && $topPages->isEmpty())
+            <div class="p-3"><x-empty title="Aucune visite mesurée" text="Les visiteurs du site vitrine apparaîtront ici dès les premières visites (pays, ville, pages consultées)." /></div>
+          @endif
+        </x-panel>
 
         @if ($retards->isNotEmpty())
           <x-panel title="Paiements en retard" :p0="true">

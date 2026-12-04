@@ -40,6 +40,7 @@ class Accueil extends Page
 
         // Checklist d'accueil : étapes de prise en main, masquée une fois tout complété.
         $checklist = [
+            ['Coordonnées et dossier complétés', (bool) ($s->user->phone && $s->birth_date && $s->country && $s->city), 'myevc.profil'],
             ['Photo de profil ajoutée', (bool) $s->user->avatarUrl(), 'myevc.profil'],
             ['CV déposé dans mon dossier pro', (bool) $s->cv_path, 'etudiant.dossier'],
             ['Biographie rédigée', (bool) $s->biography, 'etudiant.dossier'],

@@ -52,6 +52,9 @@
           <a class="btn btn-primary w-100" href="{{ route('admin.etudiant', ['student' => $c->student]) }}" wire:navigate>Voir la fiche étudiant</a>
         @else
           <div class="alert alert-warning mb-0" role="status">Le dossier étudiant associé n’est plus disponible. L’historique de cette candidature est conservé.</div>
+          @if (! $c->first_payment_id)
+            <button class="btn btn-outline-danger btn-sm mt-2" wire:click="supprimer" wire:confirm="SUPPRIMER DÉFINITIVEMENT la candidature {{ $c->reference }} de {{ $c->full_name }} ? Les pièces jointes seront effacées. Cette action est irréversible."><i class="fa-solid fa-trash"></i>Supprimer le dossier</button>
+          @endif
         @endif
       @else
         <div class="d-flex flex-column gap-2">
@@ -62,6 +65,9 @@
           @if ($c->stage !== 'refusee')<button class="btn btn-outline-danger btn-sm" wire:click="etape('refusee')" wire:confirm="Marquer cette candidature comme non retenue ?">Non retenue</button>
           @else<button class="btn btn-ghost btn-sm" wire:click="etape('recue')">Rouvrir le dossier</button>@endif
         </div>
+        @if (! $c->student && ! $c->first_payment_id)
+          <button class="btn btn-outline-danger btn-sm mt-2" wire:click="supprimer" wire:confirm="SUPPRIMER DÉFINITIVEMENT la candidature {{ $c->reference }} de {{ $c->full_name }} ? Les pièces jointes seront effacées. Cette action est irréversible."><i class="fa-solid fa-trash"></i>Supprimer le dossier</button>
+        @endif
       @endif
     </x-panel>
     @if ($c->first_payment || in_array($c->stage, ['paiement', 'activee']))

@@ -19,7 +19,11 @@ class FileController extends Controller
     public function resource(Request $request, Resource $resource)
     {
         $student = $request->user()->student;
-        abort_unless($student && $resource->published && (! $resource->formation_id || $student->formations->contains('id', $resource->formation_id)), 403);
+        abort_unless($student && $resource->published, 403);
+        $formationIds = $student->formations->pluck('id')->all();
+        abort_unless(! $resource->formation_id
+            || in_array($resource->formation_id, $formationIds)
+            || $resource->formations->whereIn('id', $formationIds)->isNotEmpty(), 403);
 
         if ($student->downloads()->firstOrCreate(['resource_id' => $resource->id])->wasRecentlyCreated) {
             $resource->increment('downloads_count');

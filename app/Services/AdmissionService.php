@@ -9,6 +9,7 @@ use App\Models\Promotion;
 use App\Models\Student;
 use App\Models\User;
 use App\Notifications\CompteActive;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
@@ -34,9 +35,18 @@ class AdmissionService
             ]);
             $user->syncRoles(['etudiant']);
 
+            $answers = $c->answers ?? [];
+            try {
+                $birthDate = isset($answers['Date de naissance'][0]) ? Carbon::parse($answers['Date de naissance'][0])->toDateString() : null;
+            } catch (\Throwable) {
+                $birthDate = null;
+            }
             $student = $user->student ?: Student::create([
                 'user_id' => $user->id, 'matricule' => Student::nextMatricule(), 'promotion_id' => $promotion->id,
-                'country' => $c->country, 'city' => $c->city, 'gender' => $c->answers['Genre'][0] ?? null,
+                'country' => $c->country, 'city' => $c->city, 'gender' => $answers['Genre'][0] ?? null,
+                'birth_date' => $birthDate, 'nationality' => $answers['Nationalité'][0] ?? null,
+                'district' => $answers['Commune'][0] ?? null, 'occupation' => $answers['Situation'][0] ?? null,
+                'education_level' => $answers["Niveau d'études"][0] ?? null,
             ]);
 
             /* Le solde est dû N jours après le début de la formation pour l'étudiant (session, ou inscription si plus tardive) */

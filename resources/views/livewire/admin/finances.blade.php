@@ -4,7 +4,7 @@
     <x-kpi label="Solde de caisse" :value="fcfa($kpi['balance'])" icon="fa-cash-register" :tone="$kpi['balance'] >= 0 ? 'ok' : 'bad'" :sub="'Encaissé '.fcfa($kpi['in']).' − dépenses '.fcfa($kpi['out'])" :sub-tone="$kpi['balance'] < 0 ? 'bad' : null" />
     <x-kpi label="Encaissé · {{ $periodLabel }}" :value="fcfa($kpi['periodIn'])" icon="fa-arrow-down" tone="lav" sub="versements des étudiants" />
     <x-kpi label="Dépenses · {{ $periodLabel }}" :value="fcfa($kpi['periodOut'])" icon="fa-arrow-up" tone="cor" :sub="'Résultat du mois : '.($kpi['periodResult'] >= 0 ? '+' : '−').fcfa(abs($kpi['periodResult']))" :sub-tone="$kpi['periodResult'] < 0 ? 'bad' : 'ok'" />
-    <x-kpi label="Reste à encaisser" :value="fcfa($kpi['due'])" icon="fa-hourglass-half" tone="warn" :sub="$retards->count().' échéance(s) en retard · '.fcfa($retards->sum(fn ($x) => $x->remaining()))" :sub-tone="$retards->count() ? 'bad' : null" />
+    <x-kpi label="Reste à encaisser" :value="fcfa($kpi['due'])" icon="fa-hourglass-half" tone="warn" :sub="$retards->count().' étudiant(s) débiteur(s) · '.$retards->sum(fn ($r) => $r['lignes']->count()).' échéance(s) impayée(s) dont '.$enRetard.' en retard · '.fcfa($retards->sum(fn ($r) => $r['lignes']->sum(fn ($x) => $x->remaining())))" :sub-tone="$enRetard ? 'bad' : null" />
   </div>
   <div class="filters-row mb-3">
     <ul class="nav nav-tabs border-0 flex-grow-1">
@@ -93,15 +93,31 @@
       </tbody></table></div>
     </x-panel>
   @else
+    <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+      <select class="input" style="max-width:260px" wire:model.live="formation">
+        <option value="">Toutes les formations</option>
+        @foreach ($formations as $f)
+          <option value="{{ $f->id }}">{{ $f->name }}</option>
+        @endforeach
+      </select>
+      <span class="small muted">{{ $retards->count() }} étudiant(s) débiteur(s)</span>
+    </div>
     <x-panel :p0="true">
-      @forelse ($retards as $x)
-        <div class="row-item"><x-avatar :src="$x->student->photoUrl()" :name="$x->student->user->name" />
-          <div class="ri-main"><div class="ri-t">{{ $x->student->user->name }} · {{ $x->label }}</div><div class="ri-s">Échéance du {{ $x->due_on->translatedFormat('j F') }} ({{ $x->due_on->diffForHumans() }})@if ($x->reminded_at) · relancé {{ $x->reminded_at->diffForHumans() }}@endif</div></div>
-          <b class="text-danger small me-2">{{ fcfa($x->remaining()) }}</b>
-          <button class="btn btn-ghost btn-sm" wire:click="relancer({{ $x->id }})"><i class="fa-solid fa-bell"></i>Relancer</button>
-          <button class="btn btn-primary btn-sm" wire:click="nouveau({{ $x->student_id }})">Encaisser</button></div>
+      @forelse ($retards as $r)
+        @php($s = $r['s'])
+        @php($lignesRetard = $r['lignes']->filter(fn ($x) => $x->due_on->endOfDay()->isPast()))
+        @php($relance = $r['lignes']->whereNotNull('reminded_at')->sortByDesc('reminded_at')->first())
+        <div class="row-item"><x-avatar :src="$s->photoUrl()" :name="$s->user->name" />
+          <div class="ri-main"><div class="ri-t">{{ $s->user->name }}
+            @if ($lignesRetard->isNotEmpty())<x-pill tone="bad">En retard</x-pill>@else<x-pill tone="mute">À échoir</x-pill>@endif
+            @if ($s->status !== 'actif')<x-pill tone="warn" nodot>{{ \App\Models\Student::STATUSES[$s->status] ?? $s->status }}</x-pill>@endif</div>
+            <div class="ri-s">{{ $r['lignes']->map(fn ($x) => $x->label.' · échéance '.$x->due_on->translatedFormat('j M').' · reste '.fcfa($x->remaining()).($x->due_on->endOfDay()->isPast() ? ' (en retard)' : ''))->implode(' — ') }}</div>
+            @if ($relance)<div class="ri-s">Relancé {{ $relance->reminded_at->diffForHumans() }}</div>@endif</div>
+          <b class="text-danger small me-2">{{ fcfa($r['lignes']->sum(fn ($x) => $x->remaining())) }}</b>
+          <button class="btn btn-ghost btn-sm" wire:click="relancer({{ ($lignesRetard->first() ?? $r['lignes']->first())->id }})"><i class="fa-solid fa-bell"></i>Relancer</button>
+          <button class="btn btn-primary btn-sm" wire:click="nouveau({{ $s->id }})">Encaisser</button></div>
       @empty
-        <div class="p-4"><x-empty title="Aucun retard de paiement" text="Toutes les échéances passées sont réglées." /></div>
+        <div class="p-4"><x-empty title="Aucun étudiant débiteur" text="Toutes les échéances enregistrées sont soldées." /></div>
       @endforelse
     </x-panel>
   @endif
@@ -135,6 +151,13 @@
             @foreach ($found as $f)<button type="button" class="d-block w-100 text-start btn btn-quiet btn-sm mt-1" wire:click="choisir({{ $f->id }})">{{ $f->user->name }} <span class="muted mono">{{ $f->matricule }}</span></button>@endforeach
           @endif
         </div>
+        @if ($chosen)
+          <div><label class="form-label">Échéance à solder</label><select class="form-select" wire:model.live="echeance">
+            @foreach ($chosen->scheduleRows()->filter(fn ($x) => $x->remaining() > 0) as $x)
+              <option value="{{ $x->id }}">{{ $x->label }} · échéance {{ $x->due_on->translatedFormat('j M') }} · reste {{ fcfa($x->remaining()) }}</option>
+            @endforeach
+          </select><div class="form-text">Le versement règle cette échéance en priorité ; l'excédent éventuel s'impute sur les plus anciennes.</div></div>
+        @endif
         <div class="row g-3">
           <div class="col-sm-6"><label class="form-label">Montant (FCFA)</label><input class="form-control @error('montant') is-invalid @enderror" type="number" wire:model="montant">@error('montant')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
           <div class="col-sm-6"><label class="form-label">Date</label><input class="form-control" type="date" wire:model="date"></div>

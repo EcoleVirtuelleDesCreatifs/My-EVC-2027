@@ -71,6 +71,16 @@ class ModulesTest extends TestCase
         $this->assertSame(1, $v->fresh()->views_count);
     }
 
+    public function test_la_page_certificats_indique_si_le_compte_est_actif(): void
+    {
+        $s = $this->makeStudent(['CM']);
+        $admin = $this->makeStaff('Super Administrateur');
+        $s->user->forceFill(['email_verified_at' => null])->save();
+        Livewire::actingAs($admin)->test(\App\Livewire\Admin\Certificats::class)->assertSee("En attente d'activation");
+        $s->user->forceFill(['email_verified_at' => now()])->save();
+        Livewire::actingAs($admin)->test(\App\Livewire\Admin\Certificats::class)->assertSee('Compte activé')->assertDontSee("En attente d'activation");
+    }
+
     public function test_confirmation_certificat_sans_selection_ne_provoque_pas_d_erreur_serveur(): void
     {
         \Illuminate\Support\Facades\Notification::fake();
@@ -97,9 +107,11 @@ class ModulesTest extends TestCase
         $page = Livewire::actingAs($admin)->test(\App\Livewire\Admin\Certificats::class)
             ->call('ouvrir', $s->id, $fid)->assertHasNoErrors()->assertSet('delivrer', $s->id.'-'.$fid)
             ->assertSee('Transmettre au registre officiel')->assertSee('wire:loading.attr="disabled"', false);
-        $page->call('confirmer')->assertHasNoErrors()->assertSet('delivrer', null)->assertSee('Dossier reçu par le registre');
+        // Conditions manquantes : la transmission est bloquée sans confirmation explicite
+        $page->call('confirmer')->assertHasErrors('confirmerManquants')->assertSet('delivrer', $s->id.'-'.$fid);
+        $page->set('confirmerManquants', true)->call('confirmer')->assertHasNoErrors()->assertSet('delivrer', null)->assertSee('Dossier reçu par le registre');
         $page->call('confirmer')->assertHasErrors('delivrer');
-        $page->call('ouvrir', $s->id, $fid)->call('confirmer')->assertHasNoErrors();
+        $page->call('ouvrir', $s->id, $fid)->set('confirmerManquants', true)->call('confirmer')->assertHasNoErrors();
         $this->assertDatabaseCount('certificates', 0);
         $this->assertDatabaseCount('certificate_requests', 1);
         \Illuminate\Support\Facades\Notification::assertNothingSent();
@@ -137,6 +149,34 @@ class ModulesTest extends TestCase
     }
 
     /* ---------------- QCM ---------------- */
+
+    public function test_un_certificat_delivre_reste_visible_dans_le_suivi(): void
+    {
+        $s = $this->makeStudent(['CM']);
+        \App\Models\Certificate::create(['code' => 'EVC-CM-2026-0042', 'student_id' => $s->id,
+            'formation_id' => $s->formations->first()->id, 'issued_on' => now(), 'appreciation' => 'Très bien']);
+
+        Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(\App\Livewire\Admin\Certificats::class)
+            ->assertSee('Certificat délivré')->assertSee('EVC-CM-2026-0042')
+            ->assertDontSee('Décision du jury');
+    }
+
+    public function test_un_quiz_peut_etre_supprime_avec_ses_passages(): void
+    {
+        $s = $this->makeStudent(['DG']);
+        $q = $this->quiz();
+        $svc = app(QuizService::class);
+        $svc->submit($svc->start($q, $s), $q->questions->mapWithKeys(fn ($x) => [$x->id => 0])->all());
+        $this->assertDatabaseHas('quiz_attempts', ['quiz_id' => $q->id]);
+
+        Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(\App\Livewire\Gestion\Quiz::class)
+            ->call('supprimer', $q->id)->assertHasNoErrors();
+
+        $this->assertDatabaseMissing('quizzes', ['id' => $q->id]);
+        $this->assertDatabaseMissing('quiz_questions', ['quiz_id' => $q->id]);
+        $this->assertDatabaseMissing('quiz_attempts', ['quiz_id' => $q->id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'Quiz supprimé']);
+    }
 
     public function test_quiz_correction_tentatives_et_temps(): void
     {

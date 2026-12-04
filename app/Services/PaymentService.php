@@ -11,10 +11,10 @@ use Illuminate\Support\Facades\DB;
 
 class PaymentService
 {
-    public function record(Student $student, int $amount, string $method, ?string $reference = null, ?Carbon $paidOn = null, ?string $note = null): Payment
+    public function record(Student $student, int $amount, string $method, ?string $reference = null, ?Carbon $paidOn = null, ?string $note = null, ?int $scheduleId = null): Payment
     {
-        $payment = DB::transaction(function () use ($student, $amount, $method, $reference, $paidOn, $note) {
-            $schedule = $student->nextSchedule();
+        $payment = DB::transaction(function () use ($student, $amount, $method, $reference, $paidOn, $note, $scheduleId) {
+            $schedule = $scheduleId ? $student->schedules->firstWhere('id', $scheduleId) : $student->nextSchedule();
 
             return Payment::create([
                 'receipt_number' => Payment::nextReceiptNumber(), 'student_id' => $student->id,

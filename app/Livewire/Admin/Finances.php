@@ -27,6 +27,8 @@ class Finances extends Page
 
     public ?int $etudiant = null;
 
+    public ?int $echeance = null;
+
     public string $recherche = '';
 
     public ?int $montant = null;
@@ -43,6 +45,10 @@ class Finances extends Page
 
     #[Url(except: '')]
     public string $categorie = '';
+
+    /** Filtre par formation sur la vue « retards ». */
+    #[Url(except: '')]
+    public string $formation = '';
 
     /* Dépense */
     public bool $depenseForm = false;
@@ -130,9 +136,10 @@ class Finances extends Page
 
     public function nouveau(?int $studentId = null): void
     {
-        $this->reset('montant', 'reference', 'recherche');
+        $this->reset('montant', 'reference', 'recherche', 'echeance');
         $this->etudiant = $studentId;
-        $this->montant = $studentId ? Student::find($studentId)?->nextSchedule()?->remaining() : null;
+        $this->echeance = $studentId ? Student::find($studentId)?->nextSchedule()?->id : null;
+        $this->montant = $this->echeance ? PaymentSchedule::find($this->echeance)?->remaining() : null;
         $this->date = now()->toDateString();
         $this->form = true;
     }
@@ -140,15 +147,25 @@ class Finances extends Page
     public function choisir(int $id): void
     {
         $this->etudiant = $id;
-        $this->montant = Student::find($id)?->nextSchedule()?->remaining();
+        $next = Student::find($id)?->nextSchedule();
+        $this->echeance = $next?->id;
+        $this->montant = $next?->remaining();
         $this->recherche = '';
+    }
+
+    public function updatedEcheance($value): void
+    {
+        $this->montant = $value ? PaymentSchedule::with('student')->find($value)?->remaining() : null;
     }
 
     public function enregistrer(PaymentService $svc): void
     {
-        $this->validate(['etudiant' => 'required|exists:students,id', 'montant' => 'required|integer|min:500', 'methode' => 'required|in:'.implode(',', Payment::METHODS),
+        $this->validate(['etudiant' => 'required|exists:students,id', 'echeance' => 'nullable|integer',
+            'montant' => 'required|integer|min:500', 'methode' => 'required|in:'.implode(',', Payment::METHODS),
             'reference' => 'nullable|string|max:60', 'date' => 'required|date|before_or_equal:today'], [], ['etudiant' => 'étudiant']);
-        $p = $svc->record(Student::with('user', 'schedules', 'payments')->findOrFail($this->etudiant), $this->montant, $this->methode, $this->reference ?: null, Carbon::parse($this->date));
+        $s = Student::with('user', 'schedules', 'payments')->findOrFail($this->etudiant);
+        abort_if($this->echeance && ! $s->schedules->contains('id', $this->echeance), 422);
+        $p = $svc->record($s, $this->montant, $this->methode, $this->reference ?: null, Carbon::parse($this->date), null, $this->echeance);
         $this->form = false;
         $this->toast('Versement enregistré : reçu '.$p->receipt_number.'.');
     }
@@ -156,7 +173,8 @@ class Finances extends Page
     public function relancer(int $scheduleId): void
     {
         $x = PaymentSchedule::with('student.user', 'student.schedules', 'student.payments')->findOrFail($scheduleId);
-        $x->student->user->notify(new Avis('Rappel de paiement', 'Échéance « '.$x->label.' » du '.$x->due_on->translatedFormat('j F').' : '.fcfa($x->remaining()).' restant à régler.',
+        $late = $x->due_on->endOfDay()->isPast();
+        $x->student->user->notify(new Avis('Rappel de paiement', 'Échéance « '.$x->label.' » du '.$x->due_on->translatedFormat('j F').' : '.fcfa($x->remaining()).' restant à régler'.($late ? ' (en retard)' : ' (à échoir)').'.',
             route('etudiant.paiements'), 'fa-bell', 'warn', true));
         $x->update(['reminded_at' => now()]);
         AuditLog::record('Relance de paiement', $x->student->matricule.' — '.$x->label);
@@ -174,7 +192,7 @@ class Finances extends Page
         $cash = app(\App\Services\CashService::class);
         $kpi = $cash->summary($from, $to);
         $caisse = $this->vue === 'caisse' ? ['methods' => $cash->byMethod($from, $to), 'months' => $cash->months(6), 'categories' => $cash->byCategory($from, $to)] : null;
-        $expenseQuery = \App\Models\Expense::whereBetween('spent_on', [$from->toDateString(), $to->toDateString()])
+        $expenseQuery = \App\Models\Expense::whereBetween('spent_on', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
             ->when($this->categorie, fn ($q) => $q->where('category', $this->categorie))
             ->when($this->q, fn ($q) => $q->where(fn ($w) => $w->where('label', 'like', "%{$this->q}%")->orWhere('beneficiary', 'like', "%{$this->q}%")->orWhere('reference', 'like', "%{$this->q}%")));
         $expenses = $this->vue === 'depenses' ? (clone $expenseQuery)->with('recorder')->latest('spent_on')->latest('id')->paginate(20) : null;
@@ -184,12 +202,19 @@ class Finances extends Page
             ->when($this->q, fn ($q) => $q->where(fn ($w) => $w->where('receipt_number', 'like', "%{$this->q}%")->orWhere('transaction_ref', 'like', "%{$this->q}%")
                 ->orWhereHas('student', fn ($s) => $s->where('matricule', 'like', "%{$this->q}%")->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$this->q}%")))))
             ->latest('paid_on')->latest('id')->paginate(20) : null;
-        $retards = Student::with('user', 'schedules', 'payments')->where('status', 'actif')->get()
-            ->flatMap(fn ($s) => $s->scheduleRows()->filter(fn ($x) => $x->remaining() > 0 && $x->due_on->endOfDay()->isPast()))->sortBy('due_on')->values();
+        $retards = Student::with('user', 'schedules', 'payments')->get()
+            ->map(fn ($s) => ['s' => $s, 'lignes' => $s->scheduleRows()
+                ->filter(fn ($x) => $x->remaining() > 0)
+                ->when($this->formation, fn ($c) => $c->filter(fn ($x) => $x->formation_id == $this->formation))
+                ->sortBy('due_on')->values()])
+            ->filter(fn ($r) => $r['lignes']->isNotEmpty())
+            ->sortBy(fn ($r) => [$r['lignes']->contains(fn ($x) => $x->due_on->endOfDay()->isPast()) ? 0 : 1, $r['lignes']->min('due_on')])
+            ->values();
+        $enRetard = $retards->sum(fn ($r) => $r['lignes']->filter(fn ($x) => $x->due_on->endOfDay()->isPast())->count());
         $found = $this->recherche ? Student::with('user')->where('matricule', 'like', "%{$this->recherche}%")->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$this->recherche}%"))->take(6)->get() : collect();
         $chosen = $this->etudiant ? Student::with('user', 'schedules', 'payments')->find($this->etudiant) : null;
 
-        return $this->page('livewire.admin.finances', compact('kpi', 'payments', 'retards', 'found', 'chosen', 'caisse', 'expenses', 'expensesTotal', 'months', 'from', 'to'), 'Finances', 'Administration <span class="sep">›</span> Finances',
+        return $this->page('livewire.admin.finances', compact('kpi', 'payments', 'retards', 'enRetard', 'found', 'chosen', 'caisse', 'expenses', 'expensesTotal', 'months', 'from', 'to') + ['formations' => \App\Models\Formation::manageable()->get()], 'Finances', 'Administration <span class="sep">›</span> Finances',
             '<button class="btn btn-ghost t-cta me-2" wire:click="nouvelleDepense"><i class="fa-solid fa-receipt"></i>Ajouter une dépense</button><button class="btn btn-primary t-cta" wire:click="nouveau"><i class="fa-solid fa-plus"></i>Enregistrer un versement</button>');
     }
 }

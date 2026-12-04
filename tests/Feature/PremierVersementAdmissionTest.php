@@ -12,6 +12,7 @@ use App\Services\AdmissionService;
 use App\Services\PaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -31,6 +32,36 @@ class PremierVersementAdmissionTest extends TestCase
     {
         return Candidature::create($attributes + ['reference' => Candidature::nextReference(), 'first_name' => 'Awa', 'last_name' => 'Koné',
             'email' => 'awa@example.test', 'phone' => '0700000000', 'formations' => ['DG'], 'answers' => [], 'stage' => 'test']);
+    }
+
+    public function test_une_candidature_sans_lien_est_supprimable_avec_ses_pieces(): void
+    {
+        Storage::fake('local');
+        $c = $this->candidature(['stage' => 'refusee']);
+        Storage::disk('local')->put('candidatures/'.$c->reference.'/photo.jpg', 'img');
+        $c->files()->create(['label' => 'Photo', 'path' => 'candidatures/'.$c->reference.'/photo.jpg', 'original_name' => 'photo.jpg', 'size' => 3, 'mime' => 'image/jpeg']);
+
+        Livewire::test(CandidatureFiche::class, ['candidature' => $c])->call('supprimer')
+            ->assertRedirect(route('admin.candidatures'));
+
+        $this->assertDatabaseMissing('candidatures', ['id' => $c->id]);
+        $this->assertDatabaseMissing('candidature_files', ['candidature_id' => $c->id]);
+        Storage::disk('local')->assertMissing('candidatures/'.$c->reference.'/photo.jpg');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'Candidature supprimée']);
+    }
+
+    public function test_la_suppression_est_refusee_si_la_candidature_est_liee_a_un_etudiant_ou_a_un_versement(): void
+    {
+        $s = $this->makeStudent(['DG']);
+        $c = $this->candidature(['stage' => 'activee', 'student_id' => $s->id]);
+        Livewire::test(CandidatureFiche::class, ['candidature' => $c])->call('supprimer')->assertNoRedirect();
+        $this->assertDatabaseHas('candidatures', ['id' => $c->id]);
+
+        $pay = Payment::create(['receipt_number' => 'REC-2026-9900', 'student_id' => $s->id, 'amount' => 1000,
+            'method' => 'Wave', 'paid_on' => now()->toDateString(), 'recorded_by' => auth()->id()]);
+        $c2 = $this->candidature(['stage' => 'paiement', 'student_id' => null, 'first_payment_id' => $pay->id]);
+        Livewire::test(CandidatureFiche::class, ['candidature' => $c2])->call('supprimer')->assertNoRedirect();
+        $this->assertDatabaseHas('candidatures', ['id' => $c2->id]);
     }
 
     private function details(): array

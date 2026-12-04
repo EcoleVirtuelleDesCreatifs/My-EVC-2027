@@ -12,5 +12,10 @@
   @foreach ($s->formations as $f)<tr><td>{{ $f->name }}</td><td>{{ $f->months }} mois</td><td>{{ $s->promotion?->name ?? '—' }}</td></tr>@endforeach
 </table>
 <p style="font-size:12px">En foi de quoi, la présente attestation lui est délivrée pour servir et valoir ce que de droit.</p>
-<div class="sign">Fait à Abidjan, le {{ now()->translatedFormat('j F Y') }}<div class="line">{{ $director }}<br>Directeur général</div></div>
+<table style="width:100%;margin-top:24px"><tr>
+  <td style="vertical-align:bottom"><img src="{{ public_path('assets/app/img/cachet.png') }}" style="height:100px" alt=""></td>
+  <td class="right" style="vertical-align:bottom">
+    <div class="sign" style="float:none;display:inline-block">Fait à Abidjan, le {{ now()->translatedFormat('j F Y') }}<div class="line">{{ $director }}<br>Directeur général</div></div>
+  </td>
+</tr></table>
 </body></html>
