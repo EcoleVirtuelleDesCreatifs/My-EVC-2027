@@ -24,9 +24,12 @@
     @foreach ($groups as $g => $keys)
       @php($rows = collect($keys)->filter(fn ($k) => ! empty($c->answers[$k])))
       @if ($rows->isNotEmpty())
-        <x-panel :title="$g"><div class="lib-dl">@foreach ($rows as $k)<div class="lib-dl-row"><span>{{ str_replace('Contact - ', '', $k) }}</span><b style="white-space:pre-line">{{ $k === 'Date souhaitée d’inscription et de paiement' ? \Carbon\Carbon::parse($c->answers[$k][0])->format('d/m/Y') : implode(', ', $c->answers[$k]) }}</b></div>@endforeach</div></x-panel>
+        <x-panel :title="$g"><div class="lib-dl">@foreach ($rows as $k)<div class="lib-dl-row"><span>{{ str_replace('Contact - ', '', $k) }}</span><b style="white-space:pre-line">{{ str_starts_with($k, 'Date souhaitée') ? \Carbon\Carbon::parse($c->answers[$k][0])->format('d/m/Y') : implode(', ', $c->answers[$k]) }}</b></div>@endforeach</div></x-panel>
       @endif
     @endforeach
+    @if (! empty($autres))
+      <x-panel title="Autres informations"><div class="lib-dl">@foreach ($autres as $k)<div class="lib-dl-row"><span>{{ $k }}</span><b style="white-space:pre-line">{{ implode(', ', (array) $c->answers[$k]) }}</b></div>@endforeach</div></x-panel>
+    @endif
     <x-panel title="Questionnaire SAOP · 30 minutes">
       <p class="small muted">{{ $c->saop_submitted_at ? 'Soumis le '.$c->saop_submitted_at->translatedFormat('d/m/Y à H:i') : ($c->saopClosed() ? 'Temps écoulé · réponses verrouillées' : ($c->saop_started_at ? 'En cours · échéance : '.$c->saop_started_at->copy()->addMinutes(30)->format('d/m/Y H:i') : 'Pas encore démarré')) }}</p>
       <p class="small">Évaluation humaine : les contraintes techniques, la résidence et les besoins d’accompagnement ne constituent pas des motifs automatiques d’exclusion.</p>

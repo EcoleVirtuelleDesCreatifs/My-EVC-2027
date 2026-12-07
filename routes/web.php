@@ -125,6 +125,7 @@ Route::prefix('myevc')->group(function () {
         Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
             Route::get('/', Admin\Dashboard::class)->middleware('can:admin.dashboard')->name('dashboard');
             Route::get('/audience', Admin\Audience::class)->middleware('can:admin.dashboard')->name('audience');
+            Route::get('/marketing', Admin\Marketing::class)->middleware('can:admin.parametres')->name('marketing');
             Route::get('/candidatures', Admin\Candidatures::class)->middleware('can:admin.candidatures')->name('candidatures');
             Route::get('/candidatures/{candidature}', Admin\CandidatureFiche::class)->middleware('can:admin.candidatures')->name('candidature');
             Route::get('/candidatures/fichier/{file}', [FileController::class, 'candidature'])->middleware('can:admin.candidatures')->name('candidature.fichier');

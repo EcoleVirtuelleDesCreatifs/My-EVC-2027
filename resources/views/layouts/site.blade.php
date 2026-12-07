@@ -200,7 +200,7 @@
 
 <script src="/assets/vendor/bootstrap/bootstrap.bundle.min.js?v={{ filemtime(public_path('assets/vendor/bootstrap/bootstrap.bundle.min.js')) }}" defer></script>
 @endverbatim
-@php($analytics = array_filter(['ga4' => config('services.analytics.ga4'), 'pixel' => config('services.analytics.meta_pixel')]))
+@php($analytics = array_filter(['ga4' => \App\Models\Setting::get('ga4_measurement_id', config('services.analytics.ga4')), 'pixel' => \App\Models\Setting::get('meta_pixel_id', config('services.analytics.meta_pixel'))]))
 @if ($analytics)
 <script>window.EVC_ANALYTICS = @json($analytics);</script>
 <div class="ck-banner" id="ckBanner" role="dialog" aria-labelledby="ckTitle" aria-describedby="ckText" hidden>

@@ -87,12 +87,15 @@ class Portfolio
         return (bool) (preg_match(self::IMAGE, $file->original_name) || preg_match(self::IMAGE, $file->path));
     }
 
+    /** Budget cumulé de génération de miniatures par requête (s) : au-delà, on renonce pour ne pas dépasser le temps max. */
+    private static float $budget = 0.0;
+
     /** Miniature JPEG mise en cache (stockage privé), générée à la demande. Retourne le chemin absolu, ou null. */
     public static function thumbnail(SubmissionFile $file, int $width = 960): ?string
     {
         $width = in_array($width, [480, 960, 1600], true) ? $width : 960;
         $disk = Storage::disk('local');
-        if (! self::isImage($file) || ! $disk->exists($file->path)) {
+        if (! self::isImage($file) || ! $disk->exists($file->path) || self::$budget > 20) {
             return null;
         }
         $target = 'portfolio-apercus/'.$file->id.'-'.$width.'.jpg';
@@ -100,7 +103,19 @@ class Portfolio
         if ($disk->exists($target) && $disk->lastModified($target) >= filemtime($source)) {
             return $disk->path($target);
         }
+        if (extension_loaded('imagick')) {
+            $t = microtime(true);
+            $r = self::thumbnailImagick($source, $disk, $target, $width);
+            self::$budget += microtime(true) - $t;
+
+            return $r;
+        }
         [$w, $h, $type] = @getimagesize($source) ?: [0, 0, 0];
+        $limit = ini_parse_quantity((string) ini_get('memory_limit'));
+        $needed = $w * $h * 5;
+        if (! $w || ! $h || ($limit > 0 && $needed > $limit - memory_get_usage(true) - 16 * 1048576)) {
+            return null;
+        }
         $image = match ($type) {
             IMAGETYPE_JPEG => @imagecreatefromjpeg($source), IMAGETYPE_PNG => @imagecreatefrompng($source),
             IMAGETYPE_WEBP => @imagecreatefromwebp($source), IMAGETYPE_GIF => @imagecreatefromgif($source), default => false,
@@ -117,6 +132,29 @@ class Portfolio
         imagejpeg($canvas, $disk->path($target), 82);
         imagedestroy($image);
         imagedestroy($canvas);
+
+        return $disk->path($target);
+    }
+
+    /** Repli Imagick pour les images trop lourdes pour GD (retourne null si indisponible ou en échec). */
+    private static function thumbnailImagick(string $source, \Illuminate\Contracts\Filesystem\Filesystem $disk, string $target, int $width): ?string
+    {
+        if (! extension_loaded('imagick')) {
+            return null;
+        }
+        try {
+            $im = new \Imagick($source.'[0]');
+            $im->setImageBackgroundColor('white');
+            $im->setImageAlphaChannel(\Imagick::ALPHACHANNEL_REMOVE);
+            $im->thumbnailImage($width, 0);
+            $im->setImageFormat('jpeg');
+            $im->setImageCompressionQuality(82);
+            $disk->makeDirectory('portfolio-apercus');
+            $im->writeImage($disk->path($target));
+            $im->clear();
+        } catch (\Throwable) {
+            return null;
+        }
 
         return $disk->path($target);
     }

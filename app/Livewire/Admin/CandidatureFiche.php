@@ -155,13 +155,16 @@ class CandidatureFiche extends Page
         $c = $this->candidature->load('files', 'student', 'firstPayment');
         $versementsExistants = $this->validerVersement && $c->student ? $c->student->payments()->get() : collect();
         $groups = [
-            'Identité' => ['Genre', 'Date de naissance', 'Nationalité', 'Pays', 'Ville', 'Commune'],
-            'Profil' => ['Situation', 'Niveau d\'études', 'Établissement', 'Poste', 'Niveau dans le domaine', 'Outils', 'Ordinateur', 'Connexion', 'Objectif', 'Source', 'Motivation', 'Disponibilités', 'Lien portfolio'],
-            'Inscription et paiement' => ['Date souhaitée d’inscription et de paiement'],
-            'Personne à contacter' => ['Contact - Nom', 'Contact - Lien', 'Contact - Téléphone', 'Contact - E-mail', 'Contact - Fonction', 'Contact - Résidence', 'Contact - Prend en charge les frais'],
+            'Identité' => ['Genre', 'Date de naissance', 'Nationalité', 'Pays', 'Ville', 'Commune', 'Droit à l\'image'],
+            'Profil' => ['Situation', 'Niveau d\'études', 'Établissement', 'Domaine d\'études', 'Poste', 'Niveau dans le domaine', 'Compétences', 'Outils', 'Ordinateur', 'Smartphone', 'Connexion', 'Programme', 'Objectif', 'Source', 'Motivation', 'Disponibilités', 'Modalité', 'Lien portfolio'],
+            'Expérience dans le domaine' => ['Logiciels de création', 'Pages réseaux sociaux', 'Liens pages et profils', 'Logiciels bureautique'],
+            'Inscription et paiement' => ['Date souhaitée d’inscription et de paiement', 'Date souhaitée d\'inscription et de paiement'],
+            'En cas d\'urgence — personne à contacter' => ['Contact - Nom', 'Contact - Prénoms', 'Contact - Lien', 'Contact - WhatsApp', 'Contact - Téléphone', 'Contact - E-mail', 'Contact - Fonction', 'Contact - Résidence', 'Contact - Ville', 'Contact - Prend en charge les frais'],
         ];
+        $dejaAffichees = collect($groups)->flatten()->merge(['Formations', 'Nom', 'Prénoms', 'Téléphone', 'E-mail', 'Photo'])->all();
+        $autres = collect((array) $c->answers)->keys()->diff($dejaAffichees)->values()->all();
 
-        return $this->page('livewire.admin.candidature', ['c' => $c, 'groups' => $groups, 'versementsExistants' => $versementsExistants, 'promotions' => Promotion::orderByDesc('starts_on')->get()],
+        return $this->page('livewire.admin.candidature', ['c' => $c, 'groups' => $groups, 'autres' => $autres, 'versementsExistants' => $versementsExistants, 'promotions' => Promotion::orderByDesc('starts_on')->get()],
             $c->full_name, 'Administration <span class="sep">›</span> <a href="'.route('admin.candidatures').'" wire:navigate>Préinscriptions</a> <span class="sep">›</span> '.$c->reference);
     }
 }

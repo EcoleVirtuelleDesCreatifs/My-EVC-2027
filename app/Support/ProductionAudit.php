@@ -56,7 +56,7 @@ class ProductionAudit
             ['Registre officiel non configuré', (int) (! config('services.registre.url') || ! config('services.registre.token')), 'Configurer la connexion privée au registre avant de délivrer les certificats.'],
             ['Adresse de production non HTTPS', (int) ! str_starts_with((string) config('app.url'), 'https://'), 'Configurer le domaine public et HTTPS avant mise en service.'],
             ['Adresse publique locale', (int) (bool) preg_match('#^https?://(localhost|127\.|0\.0\.0\.0|\[::1\])#i', (string) config('app.url')), 'APP_URL doit contenir le domaine public : le sitemap et les images de partage en dépendent.'],
-            ['Mesure d’audience non configurée', (int) (! config('services.analytics.ga4') && ! config('services.analytics.meta_pixel')), 'Renseigner GA4_MEASUREMENT_ID et/ou META_PIXEL_ID pour suivre les campagnes.'],
+            ['Mesure d’audience non configurée', (int) (! \App\Models\Setting::get('ga4_measurement_id', config('services.analytics.ga4')) && ! \App\Models\Setting::get('meta_pixel_id', config('services.analytics.meta_pixel'))), 'Renseigner l’ID GA4 et/ou Meta Pixel dans Administration › Paramètres pour suivre les campagnes.'],
         ];
         if (PHP_SAPI !== 'cli') {
             $limit = min(50 * 1048576, ini_parse_quantity(ini_get('upload_max_filesize')) ?: PHP_INT_MAX, ini_parse_quantity(ini_get('post_max_size')) ?: PHP_INT_MAX);
