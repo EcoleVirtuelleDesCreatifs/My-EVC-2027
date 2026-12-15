@@ -33,7 +33,13 @@ class Project extends Model
     /** Fichiers joints aux consignes, dans l'ordre d'ajout. */
     public function files(): HasMany
     {
-        return $this->hasMany(ProjectFile::class)->orderBy('id');
+        return $this->hasMany(ProjectFile::class)->where('inline', false)->orderBy('id');
+    }
+
+    /** Images placées dans le texte des consignes. */
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProjectFile::class)->where('inline', true);
     }
 
     public function assignments(): HasMany

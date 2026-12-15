@@ -7,6 +7,9 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 class ProjectBrief
 {
+    /** Adresse provisoire d'une image envoyée mais pas encore enregistrée avec le projet. */
+    public const TEMP_IMAGE = '/image-temporaire/';
+
     private const SECTIONS = [
         'ANNONCEUR', 'PROBLÉMATIQUE', 'OBJECTIF', 'INDICATEURS DE RÉUSSITE', 'CIBLE', 'PLATEFORMES',
         'PROMESSE', 'TON', 'TEXTES FOURNIS', 'ACCROCHE', 'DONNÉES FOURNIES', 'CONTENU À INTÉGRER',
@@ -19,18 +22,43 @@ class ProjectBrief
         foreach (['p', 'div', 'br', 'strong', 'b', 'em', 'i', 'u', 'h2', 'h3', 'ul', 'ol', 'li', 'blockquote', 'table', 'tbody', 'thead', 'td', 'details', 'summary'] as $tag) {
             $config = $config->allowElement($tag);
         }
+        $config = $config->allowRelativeMedias()->allowMediaSchemes([])->allowElement('img', ['src', 'alt']);
         $config = $config->allowElement('a', ['href', 'title'])->allowElement('tr', ['data-section'])->allowElement('th', ['scope']);
         foreach (['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template'] as $tag) {
             $config = $config->dropElement($tag);
         }
 
-        return (new HtmlSanitizer($config))->sanitize($html);
+        // Seules les images envoyées depuis l'éditeur sont admises : aucune adresse externe.
+        return self::mapImages((new HtmlSanitizer($config))->sanitize($html),
+            fn (string $src) => str_starts_with($src, self::TEMP_IMAGE) || self::imageId($src) ? $src : null);
+    }
+
+    /** Remplace l'adresse de chaque image du texte ; l'image est retirée si la fonction renvoie null. */
+    public static function mapImages(string $html, callable $map): string
+    {
+        return preg_replace_callback('/<img\b[^>]*>/i', function ($m) use ($map) {
+            $attribute = fn ($name) => preg_match('/\s'.$name.'="([^"]*)"/i', $m[0], $v) ? html_entity_decode($v[1], ENT_QUOTES | ENT_HTML5, 'UTF-8') : '';
+            $src = $map($attribute('src'));
+
+            return $src === null ? '' : '<img src="'.e($src).'" alt="'.e($attribute('alt')).'">';
+        }, $html);
+    }
+
+    public static function imageUrl(int $id): string
+    {
+        return route('fichier.projet.image', $id, false);
+    }
+
+    /** Identifiant du fichier désigné par l'adresse d'une image du texte. */
+    public static function imageId(string $src): ?int
+    {
+        return preg_match('#/(\d+)/image$#', $src, $m) && $src === self::imageUrl((int) $m[1]) ? (int) $m[1] : null;
     }
 
     /** Retire les rubriques laissées vides : la fiche remise à l'étudiant ne montre que ce qui est rédigé. */
     public static function withoutEmptyRows(string $html): string
     {
-        return preg_replace_callback('/<tr\b[^>]*>.*?<\/tr>/is', fn ($m) => stripos($m[0], '<td') !== false && self::text($m[0]) === '' ? '' : $m[0], $html);
+        return preg_replace_callback('/<tr\b[^>]*>.*?<\/tr>/is', fn ($m) => stripos($m[0], '<td') !== false && stripos($m[0], '<img') === false && self::text($m[0]) === '' ? '' : $m[0], $html);
     }
 
     public static function fromText(string $text): string
@@ -67,7 +95,7 @@ class ProjectBrief
     public static function fromHtml(string $html): string
     {
         $safe = self::sanitize($html);
-        if (preg_match('/<(?:table|h2|h3|strong|b|em|i|u|ul|ol|li|a|blockquote|details|summary)\b/i', $safe)) {
+        if (preg_match('/<(?:table|h2|h3|strong|b|em|i|u|ul|ol|li|a|blockquote|details|summary|img)\b/i', $safe)) {
             return $safe;
         }
         $text = preg_replace('/<br\s*\/?\s*>\r?\n?/i', "\n", $safe);
@@ -76,13 +104,6 @@ class ProjectBrief
         $formatted = self::fromText($text);
 
         return str_starts_with($formatted, '<table>') ? $formatted : $safe;
-    }
-
-    public static function template(): string
-    {
-        $labels = array_values(array_diff(self::SECTIONS, ['ACCROCHE', 'DONNÉES FOURNIES', 'BRIEF CRÉATIF']));
-
-        return '<table><tbody>'.implode('', array_map(fn ($label) => self::row($label, '<p><br></p>'), $labels)).'</tbody></table>';
     }
 
     /** Rubriques proposées par l'éditeur, avec l'aide à la rédaction affichée dans les cellules vides. */

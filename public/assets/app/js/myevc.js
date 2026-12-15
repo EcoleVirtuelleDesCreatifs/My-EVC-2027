@@ -47,11 +47,12 @@ window.evcBriefEditor = (wire, options) => {
   const SECTIONS = {'PROBLÉMATIQUE': 'problematique', 'TEXTES FOURNIS': 'textes-fournis', 'ACCROCHE': 'accroche'};
   const escape = text => text.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
   const visible = text => (text || '').replace(/[\s ​-‍﻿]+/g, ' ').trim();
-  const isInline = node => node.nodeType === 3 || (node.nodeType === 1 && !/^(p|div|h2|h3|ul|ol|blockquote|table|details)$/.test(node.localName));
+  const isInline = node => node.nodeType === 3 || (node.nodeType === 1 && !/^(p|div|h2|h3|ul|ol|blockquote|table|details|hr)$/.test(node.localName));
   const safeUrl = value => {
     try { const url = new URL(value); return ['https:', 'http:', 'mailto:'].includes(url.protocol) ? url.href : ''; } catch (_) { return ''; }
   };
   // Historique propre à l'éditeur : l'annulation du navigateur ignore les rubriques déplacées ou supprimées.
+  const uploaded = new Map();
   let body, history = [], position = -1, timer, savedRange, currentRow = null, queue = Promise.resolve();
   const abort = new AbortController();
 
@@ -100,7 +101,10 @@ window.evcBriefEditor = (wire, options) => {
     active: {block: '', bold: false, italic: false, underline: false, ul: false, ol: false, link: false},
     menu: false, available: [], row: false, rowTop: 0,
     linking: false, linkUrl: '', linkError: '',
-    upload: null, refused: [],
+    upload: null, pending: 0, refused: [], refusedImages: [],
+
+    body: () => body,
+    fitTitle() { const el = this.$refs.title; if (el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; } },
 
     get sheetCode() { return (wire.p?.title || '').match(/^((?:[A-Z]{2,5}-[0-9]{2,})|(?:PM-[A-C]))/)?.[1] || 'PROJET'; },
     get sheetTitle() {
@@ -119,7 +123,7 @@ window.evcBriefEditor = (wire, options) => {
         body = this.$refs.body;
         document.execCommand('defaultParagraphSeparator', false, 'p');
         document.execCommand('styleWithCSS', false, false);
-        body.innerHTML = wire.p?.brief || '';
+        body.innerHTML = wire.p?.brief || '<p><br></p>';
         this.refresh();
         this.record();
       });
@@ -132,7 +136,7 @@ window.evcBriefEditor = (wire, options) => {
       let filled = 0;
       rows.forEach(tr => {
         const cell = tr.querySelector('td');
-        const empty = !visible(cell.textContent) && !cell.querySelector('li,h2,h3,blockquote');
+        const empty = !visible(cell.textContent) && !cell.querySelector('li,h2,h3,blockquote,img');
         const label = visible(tr.querySelector('th')?.textContent).toUpperCase();
         tr.classList.toggle('is-empty', empty);
         const hint = options.hints[label] || 'Rédigez cette rubrique…';
@@ -143,16 +147,25 @@ window.evcBriefEditor = (wire, options) => {
       copy.querySelectorAll('th').forEach(th => th.remove());
       copy.querySelectorAll('p,div,h2,h3,li,td,br,summary').forEach(el => el.after(' '));
       this.count = visible(copy.textContent).length;
+      body.classList.toggle('is-blank', !visible(body.textContent) && !body.querySelector('table,li,h2,h3,blockquote,img'));
       this.rows = rows.length; this.filled = filled;
       this.placeRow();
     },
     sync() {
-      const copy = body.cloneNode(true);
+      // Copie dans un document inerte : les adresses provisoires des images n'y déclenchent aucun chargement.
+      const copy = document.implementation.createHTMLDocument('').importNode(body, true);
       copy.querySelectorAll('[class],[style],[data-hint]').forEach(el => ['class', 'style', 'data-hint'].forEach(a => el.removeAttribute(a)));
+      copy.querySelectorAll('img[data-local]').forEach(img => {
+        const name = uploaded.get(img.dataset.local);
+        if (!name) { img.remove(); return; }
+        img.setAttribute('src', options.tempImage + encodeURIComponent(name));
+        img.removeAttribute('data-local');
+      });
       wire.$set('p.brief', copy.innerHTML, false);
     },
     changed() { this.dirty = true; this.refresh(); this.sync(); },
     typed() {
+      if (!body.firstElementChild && !visible(body.textContent)) { body.innerHTML = '<p><br></p>'; window.getSelection().collapse(body.firstChild, 0); }
       this.changed();
       clearTimeout(timer);
       timer = setTimeout(() => this.record(), 350);
@@ -238,8 +251,8 @@ window.evcBriefEditor = (wire, options) => {
     },
     /* Les commandes du navigateur laissent des listes ou des tableaux dans un paragraphe, et du texte nu dans les cellules. */
     tidy() {
-      const nested = [...body.querySelectorAll('p > ul, p > ol, p > table, p > p')].map(el => el.parentNode);
-      const loose = [...body.querySelectorAll('td')].filter(td => [...td.childNodes].some(n => isInline(n) && visible(n.textContent)));
+      const nested = [...body.querySelectorAll('p > ul, p > ol, p > table, p > p, p > h2, p > h3, p > blockquote')].map(el => el.parentNode);
+      const loose = [body, ...body.querySelectorAll('td')].filter(td => [...td.childNodes].some(n => isInline(n) && visible(n.textContent)));
       if (!nested.length && !loose.length) return;
       this.keepCaret(() => {
         new Set(nested).forEach(p => p.replaceWith(...p.childNodes));
@@ -262,7 +275,7 @@ window.evcBriefEditor = (wire, options) => {
       body.focus();
       const range = document.createRange();
       let target = el;
-      while (target.lastElementChild && target.lastElementChild.localName !== 'br') target = target.lastElementChild;
+      while (target.lastElementChild && !['br', 'img'].includes(target.lastElementChild.localName)) target = target.lastElementChild;
       range.selectNodeContents(target);
       range.collapse(!visible(target.textContent));
       const selection = window.getSelection();
@@ -297,7 +310,7 @@ window.evcBriefEditor = (wire, options) => {
       if (!this.editing) return;
       const data = event.clipboardData;
       const html = data.getData('text/html'), text = data.getData('text/plain');
-      if (!html && !text) { if (data.files.length) this.addFiles(data.files); return; }
+      if (!html && !text) { if (data.files.length) this.addMixed(data.files); return; }
       const clean = html && !this.cell('th') ? cleanPaste(html) : '';
       if (clean) document.execCommand('insertHTML', false, clean);
       else document.execCommand('insertText', false, this.cell('th') ? visible(text) : text);
@@ -383,7 +396,56 @@ window.evcBriefEditor = (wire, options) => {
     },
     drop(event) {
       this.dropping = false;
-      if (event.dataTransfer.files.length) this.addFiles(event.dataTransfer.files);
+      const files = event.dataTransfer.files;
+      if (!files.length || !this.editing) return;
+      const range = document.caretRangeFromPoint?.(event.clientX, event.clientY);
+      if (range && body.contains(range.startContainer)) { body.focus(); window.getSelection().removeAllRanges(); window.getSelection().addRange(range); }
+      this.addMixed(files);
+    },
+    /* Dans le texte : les images s'affichent, les autres fichiers deviennent des pièces jointes. */
+    addMixed(list) {
+      const isImage = file => options.images.includes(file.name.split('.').pop().toLowerCase());
+      const images = [...list].filter(isImage), others = [...list].filter(file => !isImage(file));
+      if (images.length) this.addImages(images);
+      if (others.length) this.addFiles(others);
+    },
+    pickImage() {
+      const selection = window.getSelection();
+      if (!selection.rangeCount || !body.contains(selection.anchorNode)) this.focusCell(body.querySelector('td') || body);
+      this.$refs.imagePicker.click();
+    },
+    addImages(list) {
+      this.refusedImages = [];
+      [...list].forEach(file => {
+        if (!options.images.includes(file.name.split('.').pop().toLowerCase())) { this.refusedImages.push(`« ${file.name} » : utilisez une image JPG, PNG, WebP ou GIF.`); return; }
+        if (file.size > options.imageMaxMb * 1048576) { this.refusedImages.push(`« ${file.name} » dépasse ${options.imageMaxMb} Mo : joignez-la plutôt en pièce jointe.`); return; }
+        const id = 'i' + Math.random().toString(36).slice(2);
+        this.placeImage(id, file);
+        this.enqueue(file, 'nouvellesImages', names => { uploaded.set(id, names[0]); this.sync(); }, () => {
+          body.querySelector(`img[data-local="${id}"]`)?.remove(); this.changed();
+        });
+      });
+    },
+    placeImage(id, file) {
+      const selection = window.getSelection();
+      if (!selection.rangeCount || !body.contains(selection.anchorNode) || this.cell('th')) this.focusCell(body.querySelector('td') || body);
+      this.tidy();
+      const image = document.createElement('p'), after = document.createElement('p'), img = document.createElement('img');
+      img.src = URL.createObjectURL(file); img.alt = file.name.replace(/\.[^.]+$/, ''); img.dataset.local = id;
+      image.append(img); after.innerHTML = '<br>';
+      const home = this.cell('td') || body;
+      let block = window.getSelection().anchorNode;
+      while (block !== home && block.parentNode !== home) block = block.parentNode;
+      if (block === home) home.append(image);
+      else if (block.localName === 'p' && !visible(block.textContent) && !block.querySelector('img')) block.replaceWith(image);
+      else block.after(image);
+      if (!image.nextElementSibling) image.after(after);
+      window.getSelection().collapse(image.nextElementSibling, 0);
+      this.changed(); this.record(); this.track();
+    },
+    enqueue(file, property, done = () => {}, failed = () => {}) {
+      this.dirty = true; this.pending++;
+      queue = queue.then(() => this.send(file, property, done, failed)).finally(() => { this.pending--; });
     },
     addFiles(list) {
       this.refused = [];
@@ -391,22 +453,22 @@ window.evcBriefEditor = (wire, options) => {
         const extension = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
         if (!options.extensions.includes(extension)) this.refused.push(`« ${file.name} » : ce format n’est pas accepté. Placez-le dans un fichier ZIP.`);
         else if (file.size > options.maxMb * 1048576) this.refused.push(`« ${file.name} » dépasse ${options.maxMb} Mo.`);
-        else { this.dirty = true; queue = queue.then(() => this.send(file)); }
+        else this.enqueue(file, 'nouveaux');
       });
     },
-    send(file) {
+    send(file, property, done, failed) {
       // Un fichier par requête : un envoi refusé par l'hébergeur ne bloque pas les autres.
       this.upload = {name: file.name, progress: 0};
       return new Promise(resolve => {
-        const done = () => { this.upload = null; resolve(); };
-        wire.uploadMultiple('nouveaux', [file], done,
-          () => { this.refused.push(`« ${file.name} » n’a pas pu être envoyé. Vérifiez votre connexion et réessayez.`); done(); },
+        const end = () => { this.upload = null; resolve(); };
+        wire.uploadMultiple(property, [file], names => { done([].concat(names)); end(); },
+          () => { failed(); (property === 'nouveaux' ? this.refused : this.refusedImages).push(`« ${file.name} » n’a pas pu être envoyé. Vérifiez votre connexion et réessayez.`); end(); },
           event => { if (this.upload) this.upload.progress = event.detail.progress; });
       });
     },
 
     async save() {
-      if (this.saving || this.upload) return;
+      if (this.saving || this.pending) return;
       this.sync();
       this.saving = true; this.dirty = false;
       let saved = false;

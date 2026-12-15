@@ -11,11 +11,21 @@ class ProjectFile extends Model
     public const EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'ppt', 'pptx', 'txt', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'svg',
         'ai', 'psd', 'indd', 'idml', 'eps', 'zip', 'rar', 'mp4', 'mov', 'mp3', 'wav', 'ttf', 'otf'];
 
+    /** Images affichées dans le texte des consignes. */
+    public const IMAGES = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+
+    public const IMAGE_MAX_MB = 10;
+
     public const MAX_MB = 50;
 
     public const MAX_FILES = 20;
 
     protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['inline' => 'boolean'];
+    }
 
     public function project(): BelongsTo
     {

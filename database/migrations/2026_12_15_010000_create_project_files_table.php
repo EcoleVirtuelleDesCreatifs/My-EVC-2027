@@ -15,6 +15,7 @@ return new class extends Migration
             $table->string('path');
             $table->string('original_name');
             $table->unsignedInteger('size');
+            $table->boolean('inline')->default(false);     // image placée dans le texte des consignes
             $table->timestamps();
         });
     }

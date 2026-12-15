@@ -205,4 +205,36 @@ class ProjetEditeurTest extends TestCase
         $this->assertSame(20, $p->files()->count());
         $this->assertModelExists($etranger);
     }
+
+    public function test_nouveau_projet_en_page_libre_avec_images_dans_le_texte(): void
+    {
+        Storage::fake('local');
+        $admin = $this->makeStaff('Super Administrateur');
+        $s = $this->makeStudent(['CM']);
+        $autre = $this->makeStudent(['CM']);
+        $edit = Livewire::actingAs($admin)->test(ProjetEditeur::class)->assertSet('p.brief', '')->assertSee('pe-article', false)
+            ->set('nouvellesImages', [UploadedFile::fake()->image('moodboard.jpg', 40, 30), UploadedFile::fake()->create('faux.png', 5, 'text/html')])
+            ->assertHasErrors('images')->assertCount('images', 1);
+        $temp = \App\Support\ProjectBrief::TEMP_IMAGE.rawurlencode($edit->get('images')[0]->getFilename());
+        $edit->set('p.formation_id', $s->formations->first()->id)->set('p.title', 'CM-02 — Article')
+            ->set('p.brief', '<p>Contexte</p><p><img src="'.$temp.'" alt="Planche" onerror="alert(1)"></p><img src="https://pirate.test/x.png"><img src="/myevc/deconnexion">')
+            ->call('enregistrer')->assertHasNoErrors();
+        $p = Project::firstOrFail();
+        $image = $p->images()->firstOrFail();
+        $url = route('fichier.projet.image', $image, false);
+        $this->assertStringContainsString('<img src="'.$url.'" alt="Planche">', $p->brief);
+        $this->assertSame(1, substr_count($p->brief, '<img'));
+        $this->assertCount(0, $p->files);
+
+        $a = Assignment::create(['project_id' => $p->id, 'student_id' => $s->id, 'due_on' => now()->addDays(3)]);
+        $this->actingAs($s->user)->get(route('etudiant.projet', $a))->assertOk()->assertSee('src="'.$url.'"', false);
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->actingAs($autre->user)->get($url)->assertForbidden();
+
+        Livewire::actingAs($admin)->test(ProjetEditeur::class, ['project' => $p])->call('enregistrer')->assertHasNoErrors();
+        $this->assertModelExists($image);
+        Livewire::actingAs($admin)->test(ProjetEditeur::class, ['project' => $p->fresh()])->set('p.brief', '<p>Sans image</p>')->call('enregistrer')->assertHasNoErrors();
+        $this->assertModelMissing($image);
+        Storage::disk('local')->assertMissing($image->path);
+    }
 }

@@ -1,18 +1,21 @@
+@php($article = ! str_contains($p['brief'], '<table'))
 @php($restants = \App\Models\ProjectFile::MAX_FILES - count($fichiers) - $joints->whereNotIn('id', $aRetirer)->count())
 <div>
   <a class="btn btn-quiet btn-sm mb-3" href="{{ route('admin.projets', ['onglet' => 'catalogue']) }}" wire:navigate><i class="fa-solid fa-arrow-left"></i>Retour au catalogue</a>
   @if ($assigned)
     <div class="alert-strip as-warn mb-3">Ce projet est déjà attribué à {{ $assigned }} étudiant(s). Les modifications des consignes et des fichiers seront visibles sur leurs fiches. La formation ne peut plus être changée.</div>
   @endif
-  <form class="pe-layout" x-data="evcBriefEditor($wire, @js(['hints' => \App\Support\ProjectBrief::hints(), 'extensions' => \App\Models\ProjectFile::EXTENSIONS, 'maxMb' => \App\Models\ProjectFile::MAX_MB]))"
+  <form class="pe-layout" x-data="evcBriefEditor($wire, @js(['hints' => \App\Support\ProjectBrief::hints(), 'extensions' => \App\Models\ProjectFile::EXTENSIONS, 'maxMb' => \App\Models\ProjectFile::MAX_MB, 'images' => \App\Models\ProjectFile::IMAGES, 'imageMaxMb' => \App\Models\ProjectFile::IMAGE_MAX_MB, 'tempImage' => \App\Support\ProjectBrief::TEMP_IMAGE]))"
         @submit.prevent="save()" @input="dirty = true" @change="dirty = true" @keydown.ctrl.s.prevent="save()" @keydown.meta.s.prevent="save()">
     <div class="pe-main">
+      @unless ($article)
       <x-panel>
         <label class="form-label" for="project-title">Titre du projet</label>
         <input id="project-title" class="form-control pe-title @error('p.title') is-invalid @enderror" wire:model="p.title" maxlength="150" required placeholder="DG-01 — Identité visuelle d’un restaurant" aria-describedby="project-title-help">
         @error('p.title')<div class="invalid-feedback">{{ $message }}</div>@enderror
         <p id="project-title-help" class="small muted mt-2 mb-0">Commencez par le code (DG-01, CM-12…) : il s’affiche en badge sur la fiche et fixe l’ordre dans le catalogue.</p>
       </x-panel>
+      @endunless
 
       <x-panel title="Éditeur de consignes" class="pe-panel">
         <x-slot:tools>
@@ -21,7 +24,7 @@
             <button type="button" @click="preview()" :aria-pressed="!editing" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i>Aperçu étudiant</button>
           </div>
         </x-slot:tools>
-        <div class="project-editor pe-editor" wire:ignore :class="{ 'is-preview': !editing, 'is-drop': dropping }"
+        <div class="project-editor pe-editor {{ $article ? 'pe-article' : '' }}" wire:ignore :class="{ 'is-preview': !editing, 'is-drop': dropping }"
              @dragenter="dragOver($event)" @dragover="dragOver($event)" @dragleave="if (!$el.contains($event.relatedTarget)) dropping = false" @drop.prevent="drop($event)">
           <div class="pe-bar" x-show="editing">
             <div class="pe-tools" role="toolbar" aria-label="Mise en forme des consignes">
@@ -46,10 +49,11 @@
               </span>
               <span class="pe-group">
                 <button type="button" @mousedown.prevent @click="openLink()" :aria-pressed="active.link" :aria-expanded="linking" title="Lien (Ctrl+K)" aria-label="Ajouter ou modifier un lien"><i class="fa-solid fa-link"></i></button>
+                <button type="button" @mousedown.prevent @click="pickImage()" title="Insérer une image dans le texte" aria-label="Insérer une image"><i class="fa-solid fa-image"></i></button>
                 <button type="button" @mousedown.prevent @click="$refs.picker.click()" title="Joindre des fichiers" aria-label="Joindre des fichiers"><i class="fa-solid fa-paperclip"></i></button>
                 <button type="button" @mousedown.prevent @click="clearFormat()" title="Effacer la mise en forme" aria-label="Effacer la mise en forme"><i class="fa-solid fa-eraser"></i></button>
               </span>
-              <button type="button" class="pe-add" @mousedown.prevent @click="toggleMenu()" :aria-expanded="menu" aria-controls="pe-rubriques"><i class="fa-solid fa-plus"></i>Rubrique</button>
+              @unless ($article)<button type="button" class="pe-add" @mousedown.prevent @click="toggleMenu()" :aria-expanded="menu" aria-controls="pe-rubriques"><i class="fa-solid fa-plus"></i>Rubrique</button>@endunless
             </div>
             <div class="pe-pop" x-show="linking" x-cloak @keydown.escape.stop="closeLink()">
               <label class="visually-hidden" for="pe-link">Adresse du lien</label>
@@ -66,9 +70,12 @@
             </div>
           </div>
           <div class="pe-canvas" x-ref="canvas">
+            @if ($article)
+              <textarea id="project-title" class="pe-headline" rows="1" x-show="editing" wire:model="p.title" maxlength="150" required placeholder="Titre du projet" aria-label="Titre du projet" x-ref="title" x-init="$nextTick(() => fitTitle())" @input="fitTitle()" @keydown.enter.prevent="focusCell(body())"></textarea>
+            @endif
             <x-project-sheet :title="$p['title']" :type="$p['type']" :editor="true">
-              <div x-ref="body" class="project-editor-body project-brief" contenteditable="true" :contenteditable="editing" role="textbox" tabindex="0" aria-label="Consignes du projet" aria-multiline="true" :aria-readonly="!editing" aria-describedby="project-editor-help"
-                   @input="typed()" @beforeinput="beforeInput($event)" @paste="paste($event)" @keydown="keys($event)" @click="if (!editing && $event.target.closest('a')) $event.preventDefault()"></div>
+              <div x-ref="body" class="project-editor-body project-brief" data-placeholder="Rédigez les consignes ici : contexte, mission, livrables…" contenteditable="true" :contenteditable="editing" role="textbox" tabindex="0" aria-label="Consignes du projet" aria-multiline="true" :aria-readonly="!editing" aria-describedby="project-editor-help"
+                   @input="typed()" @beforeinput="beforeInput($event)" @paste="paste($event)" @keydown="keys($event)" @dragstart.prevent @click="if (!editing && $event.target.closest('a')) $event.preventDefault()"></div>
               <p class="pe-blank" x-show="!editing && count === 0" x-cloak>Aucune consigne rédigée pour le moment.</p>
             </x-project-sheet>
             <div class="pe-row" x-show="editing && row" x-cloak :style="`top:${rowTop}px`" role="toolbar" aria-label="Rubrique sélectionnée">
@@ -76,12 +83,16 @@
               <button type="button" @mousedown.prevent @click="moveRow(1)" title="Descendre la rubrique" aria-label="Descendre la rubrique"><i class="fa-solid fa-arrow-down"></i></button>
               <button type="button" @mousedown.prevent @click="removeRow()" title="Supprimer la rubrique (Ctrl+Z pour annuler)" aria-label="Supprimer la rubrique"><i class="fa-solid fa-trash"></i></button>
             </div>
-            <div class="pe-drop" x-show="dropping" x-cloak><span><i class="fa-solid fa-paperclip"></i>Déposez pour joindre au projet</span></div>
+            <div class="pe-drop" x-show="dropping" x-cloak><span><i class="fa-solid fa-paperclip"></i>Image : dans le texte · autre fichier : en pièce jointe</span></div>
           </div>
         </div>
+        <input type="file" class="d-none" x-ref="imagePicker" multiple accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Choisir des images" @change="addImages($event.target.files); $event.target.value = ''">
+        <template x-for="(message, i) in refusedImages" :key="i"><p class="small text-danger mt-2 mb-0" role="alert" x-text="message"></p></template>
+        @foreach ([...$errors->get('images'), ...collect($errors->get('images.*'))->flatten()] as $message)<p class="small text-danger mt-2 mb-0" role="alert" data-error>{{ $message }}</p>@endforeach
+        @if ($article) @error('p.title')<div class="text-danger small mt-2" role="alert" data-error>{{ $message }}</div>@enderror @endif
         @error('p.brief')<div class="text-danger small mt-2" role="alert" data-error>{{ $message }}</div>@enderror
         <div class="pe-foot small muted">
-          <p id="project-editor-help" class="mb-0">Tabulation : rubrique suivante. Le collage depuis Word ou Google Docs garde titres, gras, listes et liens. Les rubriques laissées vides n’apparaissent pas sur la fiche de l’étudiant.</p>
+          <p id="project-editor-help" class="mb-0">@if ($article)Le collage depuis Word ou Google Docs garde titres, gras, listes et liens. Un code au début du titre (DG-01, CM-12…) s’affiche en badge sur la fiche de l’étudiant.@else Tabulation : rubrique suivante. Le collage depuis Word ou Google Docs garde titres, gras, listes et liens. Les rubriques laissées vides n’apparaissent pas sur la fiche de l’étudiant.@endif</p>
           <span class="pe-count"><span x-show="rows"><b x-text="filled"></b> / <span x-text="rows"></span> rubriques · </span><span :class="{ 'text-danger': count > 20000 }"><span x-text="count.toLocaleString('fr-FR')">0</span> / 20 000 caractères</span></span>
         </div>
       </x-panel>
@@ -138,7 +149,7 @@
             <span><b x-text="$wire.p.published ? 'Publié' : 'Brouillon'">{{ $p['published'] ? 'Publié' : 'Brouillon' }}</b><span class="small muted d-block" x-text="$wire.p.published ? 'Disponible pour attribution aux étudiants.' : 'Visible uniquement par l’équipe.'"></span></span>
           </label>
           <div class="pe-actions">
-            <button class="btn btn-primary" type="submit" :disabled="saving || !!upload"><i class="fa-solid fa-floppy-disk"></i><span x-text="saving ? 'Enregistrement…' : (upload ? 'Envoi des fichiers…' : 'Enregistrer le projet')">Enregistrer le projet</span></button>
+            <button class="btn btn-primary" type="submit" :disabled="saving || pending > 0"><i class="fa-solid fa-floppy-disk"></i><span x-text="saving ? 'Enregistrement…' : (pending ? 'Envoi des fichiers…' : 'Enregistrer le projet')">Enregistrer le projet</span></button>
             <a class="btn btn-ghost" href="{{ route('admin.projets', ['onglet' => 'catalogue']) }}" wire:navigate>Annuler</a>
           </div>
         </div>

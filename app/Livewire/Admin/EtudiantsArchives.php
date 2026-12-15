@@ -10,12 +10,12 @@ use App\Models\Student;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
 
-/** Archives : comptes désactivés et étudiants dont la formation est terminée (certifié, abandon). */
+/** Archives : comptes suspendus et étudiants dont la formation est terminée (certifié, abandon). */
 class EtudiantsArchives extends Page
 {
     use ComptesEtudiants, WithPagination;
 
-    public const VUES = ['suspendus' => 'Comptes désactivés', 'terminees' => 'Formations terminées'];
+    public const VUES = ['suspendus' => 'Comptes suspendus', 'terminees' => 'Formations terminées'];
 
     #[Url(except: 'suspendus')]
     public string $vue = 'suspendus';
@@ -56,6 +56,6 @@ class EtudiantsArchives extends Page
         return $this->page('livewire.admin.etudiants-archives', [
             'items' => $items, 'compteurs' => $compteurs,
             'formations' => Formation::manageable()->get(), 'promotions' => Promotion::orderByDesc('starts_on')->get(),
-        ], 'Archives des étudiants', 'Administration <span class="sep">›</span> <a href="'.route('admin.etudiants').'" wire:navigate>Étudiants</a> <span class="sep">›</span> Archives');
+        ], $this->vue === 'suspendus' ? 'Comptes suspendus' : 'Archives des étudiants', 'Administration <span class="sep">›</span> <a href="'.route('admin.etudiants').'" wire:navigate>Étudiants</a> <span class="sep">›</span> '.self::VUES[$this->vue === 'suspendus' ? 'suspendus' : 'terminees']);
     }
 }
