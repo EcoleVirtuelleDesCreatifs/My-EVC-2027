@@ -1,13 +1,12 @@
 <div class="u-grid u-2-1 align-items-start">
   <div class="stack">
-    <x-panel :title="$a->project->title">
+    <x-panel title="Consignes du projet">
       <x-slot:tools><x-pill :tone="$a->tone()">{{ $a->isLate() ? 'En retard' : $a->label() }}</x-pill></x-slot:tools>
       <div class="d-flex flex-wrap gap-3 small muted mb-3">
         <span><x-fchip :code="$a->project->formation->code" /> {{ $a->project->formation->short_name }}</span>
         <span><i class="fa-regular fa-calendar me-1"></i>À rendre le {{ $a->due_on->translatedFormat('l j F') }}</span>
         <span><i class="fa-solid fa-tag me-1"></i>{{ $a->project->type }}</span>
       </div>
-      <h3 class="small-caps">Consignes</h3>
       <div class="mb-3"><x-project-sheet :title="$a->project->title" :type="$a->project->type">{!! $a->project->briefHtml() !!}</x-project-sheet></div>
       @if ($a->project->files->isNotEmpty())
         <h3 class="small-caps">Fichiers du projet</h3>

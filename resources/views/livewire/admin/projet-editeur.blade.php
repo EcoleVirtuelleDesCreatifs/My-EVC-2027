@@ -73,7 +73,7 @@
             @if ($article)
               <textarea id="project-title" class="pe-headline" rows="1" x-show="editing" wire:model="p.title" maxlength="150" required placeholder="Titre du projet" aria-label="Titre du projet" x-ref="title" x-init="$nextTick(() => fitTitle())" @input="fitTitle()" @keydown.enter.prevent="focusCell(body())"></textarea>
             @endif
-            <x-project-sheet :title="$p['title']" :type="$p['type']" :editor="true">
+            <x-project-sheet :title="$p['title']" :type="$p['type']" :editor="true" :article="$article">
               <div x-ref="body" class="project-editor-body project-brief" data-placeholder="Rédigez les consignes ici : contexte, mission, livrables…" contenteditable="true" :contenteditable="editing" role="textbox" tabindex="0" aria-label="Consignes du projet" aria-multiline="true" :aria-readonly="!editing" aria-describedby="project-editor-help"
                    @input="typed()" @beforeinput="beforeInput($event)" @paste="paste($event)" @keydown="keys($event)" @dragstart.prevent @click="if (!editing && $event.target.closest('a')) $event.preventDefault()"></div>
               <p class="pe-blank" x-show="!editing && count === 0" x-cloak>Aucune consigne rédigée pour le moment.</p>

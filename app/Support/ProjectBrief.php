@@ -7,6 +7,186 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 class ProjectBrief
 {
+    private const BLOCKS = ['p', 'div', 'h2', 'h3', 'ul', 'ol', 'blockquote', 'table', 'details'];
+
+    /**
+     * Met en page un texte libre pour la lecture : vrais paragraphes, intertitres (ligne entièrement en gras),
+     * listes (« 1. », « - », « • » en début de ligne) et adresses web cliquables. Les fiches en tableau ne changent pas.
+     */
+    public static function article(string $html): string
+    {
+        if (trim($html) === '' || stripos($html, '<table') !== false) {
+            return $html;
+        }
+        $doc = new \DOMDocument();
+        $errors = libxml_use_internal_errors(true);
+        $doc->loadHTML('<?xml encoding="UTF-8"><body>'.$html.'</body>', LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($errors);
+        $body = $doc->getElementsByTagName('body')->item(0);
+        if (! $body) {
+            return $html;
+        }
+        self::linkify($doc, $body);
+
+        // 1. Lignes de texte et blocs déjà mis en forme (null = ligne vide).
+        $lines = [];
+        $inline = '';
+        $flush = function (bool $blank = false) use (&$lines, &$inline) {
+            $line = trim(preg_replace('/^(?:\s|\x{00A0})+|(?:\s|\x{00A0})+$/u', '', $inline));
+            $inline = '';
+            if ($line !== '') {
+                $lines[] = ['text', $line];
+            }
+            if ($line === '' || $blank) {
+                $lines[] = null;
+            }
+        };
+        $walk = function (\DOMNode $node) use (&$walk, &$lines, &$inline, $flush, $doc) {
+            foreach (iterator_to_array($node->childNodes) as $child) {
+                $tag = $child instanceof \DOMElement ? $child->tagName : '';
+                if ($tag === 'br') {
+                    $flush();
+                } elseif (in_array($tag, ['p', 'div'], true)) {
+                    if ($inline !== '') {
+                        $flush();
+                    }
+                    $walk($child);
+                    $flush($tag === 'p');
+                } elseif (in_array($tag, self::BLOCKS, true)) {
+                    if ($inline !== '') {
+                        $flush();
+                    }
+                    if (trim($child->textContent) !== '' || $child->getElementsByTagName('img')->length) {
+                        $lines[] = ['block', $doc->saveHTML($child)];
+                    }
+                } elseif ($tag !== '' && $child->getElementsByTagName('br')->length) {
+                    // Mise en forme à cheval sur plusieurs lignes : chaque ligne garde la sienne.
+                    $parts = preg_split('/<br\s*\/?>/i', self::inner($doc, $child));
+                    foreach ($parts as $i => $part) {
+                        $inline .= trim($part) === '' ? '' : '<'.$tag.($tag === 'a' ? ' href="'.e($child->getAttribute('href')).'"' : '').'>'.$part.'</'.$tag.'>';
+                        if ($i < count($parts) - 1) {
+                            $flush();
+                        }
+                    }
+                } else {
+                    $inline .= $doc->saveHTML($child);
+                }
+            }
+        };
+        $walk($body);
+        if ($inline !== '') {
+            $flush();
+        }
+
+        $titled = (bool) preg_match('/<h[23]\b/i', $html);   // l'auteur a utilisé de vrais titres : ses gras restent des gras
+
+        // 2. Regroupement des lignes en paragraphes, intertitres et listes.
+        $out = '';
+        $paragraph = [];
+        $close = function () use (&$out, &$paragraph) {
+            if ($paragraph) {
+                $out .= '<p>'.implode('<br>', $paragraph).'</p>';
+                $paragraph = [];
+            }
+        };
+        for ($i = 0, $n = count($lines); $i < $n; $i++) {
+            if ($lines[$i] === null) {
+                $close();
+                continue;
+            }
+            [$kind, $content] = $lines[$i];
+            if ($kind === 'block') {
+                $close();
+                $out .= $content;
+                continue;
+            }
+            [$items, $next, $list] = self::listAt($lines, $i);
+            if ($items) {
+                $close();
+                $out .= '<'.$list.'><li>'.implode('</li><li>', $items).'</li></'.$list.'>';
+                $i = $next - 1;
+                continue;
+            }
+            // Tableau collé depuis Word : colonnes séparées par des tabulations.
+            $rows = [];
+            for ($j = $i; $j < $n && $lines[$j] !== null && $lines[$j][0] === 'text' && preg_match('/^([^\t<]{1,60})\t+(.+)$/su', $lines[$j][1], $m); $j++) {
+                $rows[] = '<strong>'.trim($m[1]).'</strong> : '.trim(str_replace("\t", ' · ', $m[2]));
+            }
+            if (count($rows) > 1) {
+                $close();
+                $out .= '<ul><li>'.implode('</li><li>', $rows).'</li></ul>';
+                $i = $j - 1;
+                continue;
+            }
+            if (! $titled && preg_match('/^[^<>.!?]{4,60}$/u', $content) && preg_match('/\p{Lu}{4}/u', $content) && mb_strtoupper(html_entity_decode($content)) === html_entity_decode($content)) {
+                $close();
+                $out .= '<h3>'.preg_replace('/[\s:\x{00A0}]+$/u', '', $content).'</h3>';
+                continue;
+            }
+            if (! $titled && preg_match('/^<(b|strong)>((?:(?!<\/?\1>).)+)<\/\1>\s*:?$/su', $content, $m) && stripos($content, '<img') === false && mb_strlen(strip_tags($content)) <= 90) {
+                $close();
+                $out .= '<h3>'.preg_replace('/[\s:\x{00A0}]+$/u', '', $m[2]).'</h3>';
+                continue;
+            }
+            $paragraph[] = $content;
+        }
+        $close();
+
+        return $out;
+    }
+
+    /** Liste commençant à la ligne $i : au moins deux puces, ou une numérotation suivie depuis 1. */
+    private static function listAt(array $lines, int $i): array
+    {
+        foreach (['ol' => '/^((?:<(?:b|strong|em|i|u)>)*)(\d{1,2})\s?[.)]\s+/u', 'ul' => '/^((?:<(?:b|strong|em|i|u)>)*)([-–•▪●*])\s+/u'] as $list => $pattern) {
+            $items = [];
+            $next = $i;
+            for ($j = $i; $j < count($lines); $j++) {
+                if ($lines[$j] === null) {
+                    continue;
+                }
+                if ($lines[$j][0] !== 'text' || ! preg_match($pattern, $lines[$j][1], $m) || ($list === 'ol' && (int) $m[2] !== count($items) + 1)) {
+                    break;
+                }
+                $items[] = $m[1].substr($lines[$j][1], strlen($m[0]));
+                $next = $j + 1;
+            }
+            if (count($items) > 1) {
+                return [$items, $next, $list];
+            }
+        }
+
+        return [[], $i, ''];
+    }
+
+    private static function linkify(\DOMDocument $doc, \DOMNode $root): void
+    {
+        foreach (iterator_to_array((new \DOMXPath($doc))->query('.//text()[not(ancestor::a)]', $root)) as $text) {
+            $parts = preg_split('~(https?://[^\s<>"«»]+[^\s<>"«».,;:!?)\]])~iu', $text->data, -1, PREG_SPLIT_DELIM_CAPTURE);
+            if (! $parts || count($parts) < 2) {
+                continue;
+            }
+            $fragment = $doc->createDocumentFragment();
+            foreach ($parts as $k => $part) {
+                if ($k % 2) {
+                    $a = $doc->createElement('a');
+                    $a->setAttribute('href', $part);
+                    $a->appendChild($doc->createTextNode($part));
+                    $fragment->appendChild($a);
+                } elseif ($part !== '') {
+                    $fragment->appendChild($doc->createTextNode($part));
+                }
+            }
+            $text->parentNode->replaceChild($fragment, $text);
+        }
+    }
+
+    private static function inner(\DOMDocument $doc, \DOMNode $node): string
+    {
+        return implode('', array_map(fn ($c) => $doc->saveHTML($c), iterator_to_array($node->childNodes)));
+    }
+
     /** Adresse provisoire d'une image envoyée mais pas encore enregistrée avec le projet. */
     public const TEMP_IMAGE = '/image-temporaire/';
 

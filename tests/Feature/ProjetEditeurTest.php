@@ -237,4 +237,24 @@ class ProjetEditeurTest extends TestCase
         $this->assertModelMissing($image);
         Storage::disk('local')->assertMissing($image->path);
     }
+
+    public function test_texte_libre_mis_en_page_pour_tous_les_comptes_sans_modifier_la_base(): void
+    {
+        $brief = '<b>Votre mission</b><div>Reproduisez le logo « NCI ».</div><div><br /></div><div><b>Consignes de réalisation</b></div>'
+            .'<div>1. Préparez.</div><div>2. Dessinez &lt;à la main&gt;.</div><div><br /></div><div><b>Lien :</b> https://www.youtube.com/watch?v=a&amp;t=5s</div><div>- AI</div><div>- PNG</div><div>Salon 2026</div>';
+        foreach (['DG', 'CM', 'GIA'] as $code) {
+            $s = $this->makeStudent([$code]);
+            $p = Project::create(['formation_id' => $s->formations->first()->id, 'title' => 'Brief libre '.$code, 'type' => 'Personnel', 'brief_format' => 'html', 'brief' => $brief, 'published' => true]);
+            $a = Assignment::create(['project_id' => $p->id, 'student_id' => $s->id, 'due_on' => now()->addDays(3)]);
+            $this->actingAs($s->user)->get(route('etudiant.projet', $a))->assertOk()
+                ->assertSee('is-article', false)->assertSee('<h3>Votre mission</h3><p>Reproduisez le logo « NCI ».</p><h3>Consignes de réalisation</h3>', false)
+                ->assertSee('<ol><li>Préparez.</li><li>Dessinez &lt;à la main&gt;.</li></ol>', false)
+                ->assertSee('<a href="https://www.youtube.com/watch?v=a&amp;t=5s">', false)
+                ->assertSee('<ul><li>AI</li><li>PNG</li></ul><p>Salon 2026</p>', false);
+            $this->assertSame($brief, $p->fresh()->brief);
+            $this->assertSame('<h3>MISSION</h3><p>Créer 3 affiches.</p><ul><li><strong>logo.ai</strong> : Source</li><li><strong>logo.png</strong> : Final</li></ul>',
+                \App\Support\ProjectBrief::article("MISSION<br />\n<br />\nCréer 3 affiches.<br />\n<br />\nlogo.ai\tSource<br />\nlogo.png\tFinal"));
+            $this->assertSame($p->briefHtml(), \App\Support\ProjectBrief::article($p->briefHtml()));
+        }
+    }
 }

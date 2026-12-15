@@ -17,7 +17,8 @@ class Project extends Model
 
     public function briefHtml(): string
     {
-        return $this->brief_format === 'html' ? \App\Support\ProjectBrief::fromHtml($this->brief) : \App\Support\ProjectBrief::fromText($this->brief);
+        return \App\Support\ProjectBrief::article($this->brief_format === 'html'
+            ? \App\Support\ProjectBrief::fromHtml($this->brief) : \App\Support\ProjectBrief::fromText($this->brief));
     }
 
     public function briefExcerpt(): string
