@@ -81,6 +81,20 @@ class FileController extends Controller
         return response()->file(Storage::disk('local')->path($file->path));
     }
 
+    /** Fichier joint aux consignes : équipe habilitée, formateurs de la formation et étudiants ayant reçu le projet. */
+    public function projectFile(Request $request, \App\Models\ProjectFile $file)
+    {
+        $u = $request->user();
+        $student = $u->student;
+        $allowed = $u->can('admin.projets')
+            || in_array($file->project->formation_id, $u->taughtFormationIds())
+            || ($student && ! $student->isReadOnly() && $student->assignments()->where('project_id', $file->project_id)->exists());
+        abort_unless($allowed, 403);
+        abort_unless(Storage::disk('local')->exists($file->path), 404, 'Ce fichier n’est plus disponible. Contactez l’administration.');
+
+        return Storage::disk('local')->download($file->path, $file->original_name);
+    }
+
     public function submission(Request $request, SubmissionFile $file)
     {
         $this->authorizeSubmission($request, $file);

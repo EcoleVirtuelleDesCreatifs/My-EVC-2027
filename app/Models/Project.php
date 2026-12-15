@@ -30,6 +30,12 @@ class Project extends Model
         return $this->belongsTo(Formation::class);
     }
 
+    /** Fichiers joints aux consignes, dans l'ordre d'ajout. */
+    public function files(): HasMany
+    {
+        return $this->hasMany(ProjectFile::class)->orderBy('id');
+    }
+
     public function assignments(): HasMany
     {
         return $this->hasMany(Assignment::class);

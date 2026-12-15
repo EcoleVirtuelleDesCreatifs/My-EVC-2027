@@ -27,6 +27,12 @@ class ProjectBrief
         return (new HtmlSanitizer($config))->sanitize($html);
     }
 
+    /** Retire les rubriques laissées vides : la fiche remise à l'étudiant ne montre que ce qui est rédigé. */
+    public static function withoutEmptyRows(string $html): string
+    {
+        return preg_replace_callback('/<tr\b[^>]*>.*?<\/tr>/is', fn ($m) => stripos($m[0], '<td') !== false && self::text($m[0]) === '' ? '' : $m[0], $html);
+    }
+
     public static function fromText(string $text): string
     {
         $normalized = str_replace(["\r\n", "\r"], "\n", $text);
@@ -77,6 +83,32 @@ class ProjectBrief
         $labels = array_values(array_diff(self::SECTIONS, ['ACCROCHE', 'DONNÉES FOURNIES', 'BRIEF CRÉATIF']));
 
         return '<table><tbody>'.implode('', array_map(fn ($label) => self::row($label, '<p><br></p>'), $labels)).'</tbody></table>';
+    }
+
+    /** Rubriques proposées par l'éditeur, avec l'aide à la rédaction affichée dans les cellules vides. */
+    public static function hints(): array
+    {
+        return array_replace(array_fill_keys(self::SECTIONS, 'Rédigez cette rubrique…'), [
+            'ANNONCEUR' => 'Qui est le client ? Activité, marché, positionnement…',
+            'PROBLÉMATIQUE' => 'Quel problème de communication l’étudiant doit-il résoudre ?',
+            'OBJECTIF' => 'Quel résultat l’annonceur attend-il ?',
+            'INDICATEURS DE RÉUSSITE' => 'À quoi verra-t-on que l’objectif est atteint ?',
+            'CIBLE' => 'À qui s’adresse-t-on ? Âge, habitudes, attentes…',
+            'PLATEFORMES' => 'Supports et canaux de diffusion',
+            'PROMESSE' => 'Le bénéfice à retenir, en une phrase',
+            'TON' => 'Registre, personnalité, niveau de langage',
+            'TEXTES FOURNIS' => 'Textes à reprendre tels quels',
+            'ACCROCHE' => 'Accroche imposée ou à proposer',
+            'DONNÉES FOURNIES' => 'Chiffres, études, informations utiles',
+            'CONTENU À INTÉGRER' => 'Logo, coordonnées, mentions obligatoires…',
+            'CONTRAINTES' => 'Formats, couleurs, délais, interdits…',
+            'MISSION' => 'Ce que l’étudiant doit réaliser, étape par étape',
+            'LIVRABLES' => 'Fichiers attendus : nombre, formats, dimensions',
+            'OUTILS' => 'Logiciels à utiliser',
+            'RESSOURCES' => 'Liens utiles ; joignez les fichiers sous l’éditeur',
+            'COMPÉTENCES' => 'Compétences travaillées dans ce projet',
+            'VALIDATION' => 'Critères d’évaluation et barème',
+        ]);
     }
 
     private static function row(string $label, string $html): string

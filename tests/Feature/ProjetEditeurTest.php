@@ -7,6 +7,8 @@ use App\Models\Assignment;
 use App\Models\Formation;
 use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -142,5 +144,65 @@ class ProjetEditeurTest extends TestCase
         $this->actingAs($s->user)->get(route('etudiant.projet', $a))->assertOk()
             ->assertSee('<strong>Deux posts</strong>', false)->assertDontSee('onerror=', false)->assertDontSee('<script>alert(2)', false);
         $this->assertSame($f->id, $p->fresh()->formation_id);
+    }
+
+    public function test_rubriques_vides_retirees_a_l_enregistrement(): void
+    {
+        $admin = $this->makeStaff('Super Administrateur');
+        Livewire::actingAs($admin)->test(ProjetEditeur::class)->set('p.title', 'DG-01 — Logo')
+            ->set('p.brief', '<table><tbody><tr data-section="rubrique"><th scope="row">CIBLE</th><td><p><br></p></td></tr><tr data-section="rubrique"><th scope="row">MISSION</th><td><p>Créer un logo</p></td></tr></tbody></table>')
+            ->call('enregistrer')->assertHasNoErrors();
+        $brief = Project::firstOrFail()->brief;
+        $this->assertStringNotContainsString('CIBLE', $brief);
+        $this->assertStringContainsString('Créer un logo', $brief);
+    }
+
+    public function test_fichiers_joints_ajoutes_telecharges_puis_retires(): void
+    {
+        Storage::fake('local');
+        $admin = $this->makeStaff('Super Administrateur');
+        $s = $this->makeStudent(['CM']);
+        $autre = $this->makeStudent(['CM']);
+        $f = $s->formations->first();
+        Livewire::actingAs($admin)->test(ProjetEditeur::class)
+            ->set('p.formation_id', $f->id)->set('p.title', 'CM-01 — Menu')->set('p.brief', '<p>Créer un menu</p>')
+            ->set('nouveaux', [UploadedFile::fake()->create('Logo client.pdf', 20), UploadedFile::fake()->create('script.php', 1)])
+            ->assertHasErrors('fichiers')->assertCount('fichiers', 1)->assertSee('Logo client.pdf')
+            ->set('nouveaux', [UploadedFile::fake()->create('textes.docx', 10)])->assertCount('fichiers', 2)
+            ->call('enregistrer')->assertHasNoErrors()->assertReturned(true);
+        $p = Project::firstOrFail();
+        $this->assertSame(['Logo client.pdf', 'textes.docx'], $p->files->pluck('original_name')->all());
+        $file = $p->files->first();
+        Storage::disk('local')->assertExists($file->path);
+
+        $a = Assignment::create(['project_id' => $p->id, 'student_id' => $s->id, 'due_on' => now()->addDays(3)]);
+        $this->actingAs($s->user)->get(route('etudiant.projet', $a))->assertOk()->assertSee('Logo client.pdf');
+        $this->get(route('fichier.projet', $file))->assertOk()->assertDownload('Logo client.pdf');
+        $this->actingAs($autre->user)->get(route('fichier.projet', $file))->assertForbidden();
+        $this->actingAs($this->makeStaff('formateur', 'CM'))->get(route('fichier.projet', $file))->assertOk();
+        $this->actingAs($this->makeStaff('formateur', 'DG'))->get(route('fichier.projet', $file))->assertForbidden();
+
+        $edit = Livewire::actingAs($admin)->test(ProjetEditeur::class, ['project' => $p])->call('basculerRetrait', $file->id);
+        Storage::disk('local')->assertExists($file->path);
+        $edit->call('enregistrer')->assertHasNoErrors();
+        $this->assertSame(['textes.docx'], $p->files()->pluck('original_name')->all());
+        Storage::disk('local')->assertMissing($file->path);
+    }
+
+    public function test_nombre_de_fichiers_limite_et_retrait_limite_au_projet(): void
+    {
+        Storage::fake('local');
+        $admin = $this->makeStaff('Super Administrateur');
+        $f = Formation::where('code', 'CM')->firstOrFail();
+        [$p, $q] = collect(['A', 'B'])->map(fn ($t) => Project::create(['formation_id' => $f->id, 'title' => $t, 'type' => 'Projet', 'brief' => 'Texte', 'published' => true]))->all();
+        foreach (range(1, 19) as $i) {
+            $p->files()->create(['path' => "projets/a$i", 'original_name' => "$i.pdf", 'size' => 1]);
+        }
+        $etranger = $q->files()->create(['path' => 'projets/b', 'original_name' => 'b.pdf', 'size' => 1]);
+        Livewire::actingAs($admin)->test(ProjetEditeur::class, ['project' => $p])->call('basculerRetrait', $etranger->id)
+            ->set('nouveaux', [UploadedFile::fake()->create('x.pdf', 1), UploadedFile::fake()->create('y.pdf', 1)])
+            ->assertHasErrors('fichiers')->assertCount('fichiers', 1)->call('enregistrer')->assertHasNoErrors();
+        $this->assertSame(20, $p->files()->count());
+        $this->assertModelExists($etranger);
     }
 }

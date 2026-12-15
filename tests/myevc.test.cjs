@@ -200,7 +200,9 @@ test('les liens de l’editeur refusent javascript et acceptent https', () => {
 });
 
 test('l’en-tete de la fiche suit le code et le titre saisis dans l’editeur', () => {
-  const b = projectEditor();
+  const window = {}, wire = { p: { title: '' } };
+  vm.runInNewContext(source.slice(0, source.indexOf('\n(() => {')), { window, AbortController });
+  const b = { wire, editor: window.evcBriefEditor(wire, { hints: {}, extensions: [], maxMb: 50 }) };
   b.wire.p.title = 'CM-01 — Fiche marque du restaurant';
   assert.equal(b.editor.sheetCode, 'CM-01');
   assert.equal(b.editor.sheetTitle, 'Fiche marque du restaurant');

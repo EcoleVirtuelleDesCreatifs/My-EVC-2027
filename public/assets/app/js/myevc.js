@@ -2,13 +2,6 @@
 window.evcProjectEditor = (wire, field = 'p.brief') => ({
   editing: true,
   count: 0,
-  get sheetCode() {
-    return (wire.p?.title || '').match(/^((?:[A-Z]{2,5}-[0-9]{2,})|(?:PM-[A-C]))/)?.[1] || 'PROJET';
-  },
-  get sheetTitle() {
-    const title = (wire.p?.title || '').replace(/^((?:[A-Z]{2,5}-[0-9]{2,})|(?:PM-[A-C]))\s*(?:[—–-]\s*)?/, '').trim();
-    return title || 'Nouveau projet';
-  },
   init() {
     this.$nextTick(() => {
       this.$refs.body.innerHTML = field.split('.').reduce((value, key) => value?.[key], wire) || '';
@@ -48,6 +41,382 @@ window.evcProjectEditor = (wire, field = 'p.brief') => ({
     this.format('createLink', url.href);
   },
 });
+
+/* Éditeur des consignes de projet : fiche à rubriques, collage mis en forme, historique et fichiers joints. */
+window.evcBriefEditor = (wire, options) => {
+  const SECTIONS = {'PROBLÉMATIQUE': 'problematique', 'TEXTES FOURNIS': 'textes-fournis', 'ACCROCHE': 'accroche'};
+  const escape = text => text.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+  const visible = text => (text || '').replace(/[\s ​-‍﻿]+/g, ' ').trim();
+  const isInline = node => node.nodeType === 3 || (node.nodeType === 1 && !/^(p|div|h2|h3|ul|ol|blockquote|table|details)$/.test(node.localName));
+  const safeUrl = value => {
+    try { const url = new URL(value); return ['https:', 'http:', 'mailto:'].includes(url.protocol) ? url.href : ''; } catch (_) { return ''; }
+  };
+  // Historique propre à l'éditeur : l'annulation du navigateur ignore les rubriques déplacées ou supprimées.
+  let body, history = [], position = -1, timer, savedRange, currentRow = null, queue = Promise.resolve();
+  const abort = new AbortController();
+
+  /* Contenu collé (Word, Google Docs, page web) ramené aux seules balises admises par la fiche. */
+  const cleanPaste = html => {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('script,style,meta,link,title,iframe,object,svg,img').forEach(el => el.remove());
+    const lists = [];
+    doc.querySelectorAll('p[style*="mso-list"]').forEach(p => {
+      const marker = [...p.querySelectorAll('span')].find(s => /mso-list:\s*ignore/i.test(s.getAttribute('style') || ''));
+      const tag = /^\s*(\d|[a-z][.)])/i.test(marker?.textContent || '') ? 'ol' : 'ul';
+      marker?.remove();
+      let list = p.previousElementSibling;
+      if (!lists.includes(list) || list.localName !== tag) { list = doc.createElement(tag); lists.push(list); p.before(list); }
+      const item = doc.createElement('li'); item.append(...p.childNodes); list.append(item); p.remove();
+    });
+    const walk = node => [...node.childNodes].map(child => {
+      if (child.nodeType === 3) return escape(child.data.replace(/[\s ]+/g, ' '));
+      if (child.nodeType !== 1) return '';
+      const inner = walk(child);
+      const tag = child.localName;
+      if (tag === 'br') return '<br>';
+      if (!visible(child.textContent)) return inner.includes('<br>') ? '' : (visible(inner) ? inner : ' ');
+      if (/^h[12]$/.test(tag)) return `<h2>${inner}</h2>`;
+      if (/^h[3-6]$/.test(tag)) return `<h3>${inner}</h3>`;
+      if (['ul', 'ol', 'blockquote'].includes(tag)) return `<${tag}>${inner}</${tag}>`;
+      if (tag === 'li') return `<li>${inner.replace(/<\/p>\s*<p>/g, '<br>').replace(/<\/?p>/g, '')}</li>`;
+      if (['p', 'div', 'td', 'th', 'section', 'article', 'dt', 'dd', 'pre', 'caption'].includes(tag)) return /<(p|h2|h3|ul|ol|blockquote)>/.test(inner) ? inner : `<p>${inner.trim()}</p>`;
+      if (/<(p|h2|h3|ul|ol|li|blockquote)>/.test(inner)) return inner;
+      if (tag === 'a') { const url = safeUrl(child.getAttribute('href') || ''); return url ? `<a href="${escape(url)}">${inner}</a>` : inner; }
+      const weight = child.style.fontWeight;
+      let out = inner;
+      if (weight ? (weight === 'bold' || +weight >= 600) : ['b', 'strong'].includes(tag)) out = `<strong>${out}</strong>`;
+      if (child.style.fontStyle ? child.style.fontStyle === 'italic' : ['i', 'em'].includes(tag)) out = `<em>${out}</em>`;
+      if (tag === 'u' || /underline/.test(child.style.textDecoration)) out = `<u>${out}</u>`;
+      return out;
+    }).join('');
+    const result = walk(doc.body).trim();
+    const single = result.match(/^<p>((?:(?!<\/?p>)[\s\S])*)<\/p>$/);
+    return single ? single[1] : result;
+  };
+
+  return {
+    editing: true, dirty: false, saving: false, dropping: false, zone: false,
+    count: 0, rows: 0, filled: 0, canUndo: false, canRedo: false,
+    active: {block: '', bold: false, italic: false, underline: false, ul: false, ol: false, link: false},
+    menu: false, available: [], row: false, rowTop: 0,
+    linking: false, linkUrl: '', linkError: '',
+    upload: null, refused: [],
+
+    get sheetCode() { return (wire.p?.title || '').match(/^((?:[A-Z]{2,5}-[0-9]{2,})|(?:PM-[A-C]))/)?.[1] || 'PROJET'; },
+    get sheetTitle() {
+      return (wire.p?.title || '').replace(/^((?:[A-Z]{2,5}-[0-9]{2,})|(?:PM-[A-C]))\s*(?:[—–-]\s*)?/, '').trim() || 'Nouveau projet';
+    },
+
+    init() {
+      const on = (target, name, fn) => target.addEventListener(name, fn, {signal: abort.signal});
+      on(document, 'selectionchange', () => this.track());
+      on(window, 'resize', () => this.placeRow());
+      on(window, 'beforeunload', e => { if (this.dirty) { e.preventDefault(); e.returnValue = ''; } });
+      on(document, 'livewire:navigate', e => {
+        if (this.dirty && !window.confirm('Ce projet contient des modifications non enregistrées. Quitter la page ?')) e.preventDefault();
+      });
+      this.$nextTick(() => {
+        body = this.$refs.body;
+        document.execCommand('defaultParagraphSeparator', false, 'p');
+        document.execCommand('styleWithCSS', false, false);
+        body.innerHTML = wire.p?.brief || '';
+        this.refresh();
+        this.record();
+      });
+    },
+    destroy() { clearTimeout(timer); abort.abort(); },
+
+    /* ---- Contenu ---- */
+    refresh() {
+      const rows = [...body.querySelectorAll('tr')].filter(tr => tr.querySelector('td'));
+      let filled = 0;
+      rows.forEach(tr => {
+        const cell = tr.querySelector('td');
+        const empty = !visible(cell.textContent) && !cell.querySelector('li,h2,h3,blockquote');
+        const label = visible(tr.querySelector('th')?.textContent).toUpperCase();
+        tr.classList.toggle('is-empty', empty);
+        const hint = options.hints[label] || 'Rédigez cette rubrique…';
+        if (cell.dataset.hint !== hint) cell.dataset.hint = hint;
+        if (!empty) filled++;
+      });
+      const copy = body.cloneNode(true);
+      copy.querySelectorAll('th').forEach(th => th.remove());
+      copy.querySelectorAll('p,div,h2,h3,li,td,br,summary').forEach(el => el.after(' '));
+      this.count = visible(copy.textContent).length;
+      this.rows = rows.length; this.filled = filled;
+      this.placeRow();
+    },
+    sync() {
+      const copy = body.cloneNode(true);
+      copy.querySelectorAll('[class],[style],[data-hint]').forEach(el => ['class', 'style', 'data-hint'].forEach(a => el.removeAttribute(a)));
+      wire.$set('p.brief', copy.innerHTML, false);
+    },
+    changed() { this.dirty = true; this.refresh(); this.sync(); },
+    typed() {
+      this.changed();
+      clearTimeout(timer);
+      timer = setTimeout(() => this.record(), 350);
+    },
+
+    /* ---- Historique ---- */
+    record() {
+      clearTimeout(timer); timer = null;
+      const html = body.innerHTML;
+      if (history[position]?.html === html) return;
+      history = history.slice(Math.max(0, position - 98), position + 1);
+      history.push({html, caret: this.caret()});
+      position = history.length - 1;
+      this.historyState();
+    },
+    historyState() { this.canUndo = position > 0; this.canRedo = position < history.length - 1; },
+    caret() {
+      const selection = window.getSelection();
+      if (!selection.rangeCount || !body.contains(selection.focusNode)) return null;
+      const path = [];
+      for (let node = selection.focusNode; node !== body; node = node.parentNode) path.unshift([...node.parentNode.childNodes].indexOf(node));
+      return {path, offset: selection.focusOffset};
+    },
+    restore(step) {
+      if (timer) this.record();
+      if (!history[position + step]) return;
+      const caret = step < 0 ? (history[position + step].caret || history[position].caret) : history[position + step].caret;
+      position += step;
+      currentRow = null;
+      body.innerHTML = history[position].html;
+      let node = body;
+      (caret?.path || []).every(i => node.childNodes[i] ? (node = node.childNodes[i]) : false);
+      body.focus();
+      const length = node.nodeType === 3 ? node.length : node.childNodes.length;
+      window.getSelection().collapse(node, Math.min(caret?.offset || 0, length));
+      this.historyState();
+      this.changed();
+      this.track();
+    },
+    undo() { this.restore(-1); },
+    redo() { this.restore(1); },
+
+    /* ---- Sélection et mise en forme ---- */
+    cell(tag = 'td,th') {
+      const node = window.getSelection().anchorNode;
+      const el = node?.nodeType === 1 ? node : node?.parentElement;
+      return el && body?.contains(el) ? el.closest(tag) : null;
+    },
+    track() {
+      const node = window.getSelection().anchorNode;
+      if (!body || !node || !body.contains(node) || !this.editing) return;
+      currentRow = this.cell('tr');
+      const state = name => { try { return document.queryCommandState(name); } catch (_) { return false; } };
+      const el = node.nodeType === 1 ? node : node.parentElement;
+      const block = el.closest('h2,h3,blockquote,p');
+      this.active = {
+        block: block && body.contains(block) ? block.localName : '', bold: state('bold'), italic: state('italic'), underline: state('underline'),
+        ul: state('insertUnorderedList'), ol: state('insertOrderedList'), link: !!this.cell('a'),
+      };
+      this.placeRow();
+    },
+    placeRow() {
+      if (currentRow && !body.contains(currentRow)) currentRow = null;
+      this.row = !!currentRow;
+      if (currentRow) this.rowTop = currentRow.getBoundingClientRect().top - this.$refs.canvas.getBoundingClientRect().top;
+    },
+    format(command, value = null) {
+      const selection = window.getSelection();
+      if (!selection.anchorNode || !body.contains(selection.anchorNode)) { this.focusCell(body.querySelector('td') || body); }
+      if (this.cell('th')) return;
+      this.tidy();
+      const quote = command === 'formatBlock' && this.cell('blockquote');
+      if (quote) this.keepCaret(() => quote.replaceWith(...quote.childNodes));
+      this.tidy();
+      document.execCommand(command, false, value);
+      this.tidy();
+      this.changed(); this.record(); this.track();
+    },
+    keepCaret(change) {
+      const {anchorNode, anchorOffset, focusNode, focusOffset} = window.getSelection();
+      change();
+      if (body.contains(anchorNode) && body.contains(focusNode)) window.getSelection().setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
+    },
+    /* Les commandes du navigateur laissent des listes ou des tableaux dans un paragraphe, et du texte nu dans les cellules. */
+    tidy() {
+      const nested = [...body.querySelectorAll('p > ul, p > ol, p > table, p > p')].map(el => el.parentNode);
+      const loose = [...body.querySelectorAll('td')].filter(td => [...td.childNodes].some(n => isInline(n) && visible(n.textContent)));
+      if (!nested.length && !loose.length) return;
+      this.keepCaret(() => {
+        new Set(nested).forEach(p => p.replaceWith(...p.childNodes));
+        loose.forEach(td => {
+          let p = null;
+          [...td.childNodes].forEach(node => {
+            if (!isInline(node)) { p = null; return; }
+            if (!p) { if (node.nodeType === 3 && !visible(node.data)) return; p = document.createElement('p'); node.before(p); }
+            p.append(node);
+          });
+        });
+      });
+    },
+    clearFormat() {
+      this.format('removeFormat');
+      this.format('unlink');
+      if (!this.active.ul && !this.active.ol) this.format('formatBlock', 'p');
+    },
+    focusCell(el) {
+      body.focus();
+      const range = document.createRange();
+      let target = el;
+      while (target.lastElementChild && target.lastElementChild.localName !== 'br') target = target.lastElementChild;
+      range.selectNodeContents(target);
+      range.collapse(!visible(target.textContent));
+      const selection = window.getSelection();
+      selection.removeAllRanges(); selection.addRange(range);
+    },
+    keys(event) {
+      const key = event.key.toLowerCase();
+      if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+        if (key === 'z') { event.preventDefault(); event.shiftKey ? this.redo() : this.undo(); }
+        if (key === 'y') { event.preventDefault(); this.redo(); }
+        if (key === 'k') { event.preventDefault(); this.openLink(); }
+        return;
+      }
+      const cell = this.cell();
+      if (!this.editing || !cell) return;
+      const cells = [...body.querySelectorAll('td')];
+      const index = cells.indexOf(cell.closest('tr').querySelector('td'));
+      if (event.key === 'Tab') {
+        // Première et dernière rubriques : la tabulation sort normalement de l'éditeur.
+        const next = cell.localName === 'th' && !event.shiftKey ? cells[index] : cells[index + (event.shiftKey ? -1 : 1)];
+        if (next) { event.preventDefault(); this.focusCell(next); next.scrollIntoView({block: 'nearest'}); }
+      } else if (event.key === 'Enter' && cell.localName === 'th') {
+        event.preventDefault(); if (cells[index]) this.focusCell(cells[index]);
+      }
+    },
+    beforeInput(event) {
+      if (event.inputType === 'historyUndo') { event.preventDefault(); this.undo(); }
+      if (event.inputType === 'historyRedo') { event.preventDefault(); this.redo(); }
+    },
+    paste(event) {
+      event.preventDefault();
+      if (!this.editing) return;
+      const data = event.clipboardData;
+      const html = data.getData('text/html'), text = data.getData('text/plain');
+      if (!html && !text) { if (data.files.length) this.addFiles(data.files); return; }
+      const clean = html && !this.cell('th') ? cleanPaste(html) : '';
+      if (clean) document.execCommand('insertHTML', false, clean);
+      else document.execCommand('insertText', false, this.cell('th') ? visible(text) : text);
+      this.changed(); this.record();
+    },
+    preview() { this.menu = false; this.closeLink(); this.refresh(); this.editing = false; },
+
+    /* ---- Liens ---- */
+    openLink() {
+      const selection = window.getSelection();
+      if (!selection.rangeCount || !body.contains(selection.anchorNode)) this.focusCell(body.querySelector('td') || body);
+      savedRange = window.getSelection().getRangeAt(0).cloneRange();
+      this.menu = false; this.linkError = '';
+      this.linkUrl = (this.cell('a')?.getAttribute('href') || '').replace(/^mailto:/, '');
+      this.linking = true;
+      this.$nextTick(() => this.$refs.link.focus());
+    },
+    closeLink() { this.linking = false; this.linkError = ''; },
+    backToText() {
+      body.focus();
+      const selection = window.getSelection();
+      selection.removeAllRanges(); selection.addRange(savedRange);
+      const link = this.cell('a');
+      if (link && selection.isCollapsed) selection.selectAllChildren(link);
+    },
+    applyLink() {
+      const value = this.linkUrl.trim();
+      const url = /^[^\s@/:]+@[^\s@/]+\.[^\s@/]+$/.test(value) ? 'mailto:' + value : safeUrl(/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : 'https://' + value);
+      if (!value || !url || (!url.startsWith('mailto:') && !/\./.test(new URL(url).hostname))) { this.linkError = 'Saisissez une adresse complète, par exemple https://www.behance.net.'; return; }
+      this.backToText();
+      if (window.getSelection().isCollapsed) document.execCommand('insertHTML', false, `<a href="${escape(url)}">${escape(value)}</a>&nbsp;`);
+      else document.execCommand('createLink', false, url);
+      this.closeLink(); this.changed(); this.record();
+    },
+    removeLink() { this.backToText(); this.closeLink(); this.format('unlink'); },
+
+    /* ---- Rubriques ---- */
+    toggleMenu() {
+      const used = [...body.querySelectorAll('th')].map(th => visible(th.textContent).toUpperCase());
+      this.available = Object.keys(options.hints).filter(label => !used.includes(label));
+      this.closeLink();
+      this.menu = !this.menu;
+    },
+    addRow(label) {
+      const tr = document.createElement('tr');
+      tr.dataset.section = SECTIONS[label] || 'rubrique';
+      tr.innerHTML = `<th scope="row">${escape(label || 'Nouvelle rubrique')}</th><td><p><br></p></td>`;
+      if (currentRow && body.contains(currentRow)) currentRow.after(tr);
+      else {
+        let target = body.querySelector('tbody');
+        if (!target) { const table = document.createElement('table'); target = table.createTBody(); body.append(table); }
+        target.append(tr);
+      }
+      this.menu = false;
+      currentRow = tr;
+      if (label) this.focusCell(tr.querySelector('td'));
+      else { body.focus(); window.getSelection().selectAllChildren(tr.querySelector('th')); }
+      tr.scrollIntoView({block: 'nearest'});
+      this.changed(); this.record();
+    },
+    moveRow(step) {
+      const other = step < 0 ? currentRow?.previousElementSibling : currentRow?.nextElementSibling;
+      if (!other) return;
+      const row = currentRow, cell = this.cell('th') || row.querySelector('td');
+      step < 0 ? other.before(row) : other.after(row);
+      this.focusCell(cell);
+      this.changed(); this.record();
+    },
+    removeRow() {
+      if (!currentRow) return;
+      const next = currentRow.nextElementSibling || currentRow.previousElementSibling;
+      const table = currentRow.closest('table');
+      currentRow.remove(); currentRow = null;
+      if (next) this.focusCell(next.querySelector('td') || next);
+      else table.remove();
+      this.changed(); this.record();
+    },
+
+    /* ---- Fichiers joints ---- */
+    dragOver(event) {
+      if (![...event.dataTransfer.types].includes('Files')) return;
+      event.preventDefault(); this.dropping = true;
+    },
+    drop(event) {
+      this.dropping = false;
+      if (event.dataTransfer.files.length) this.addFiles(event.dataTransfer.files);
+    },
+    addFiles(list) {
+      this.refused = [];
+      [...list].forEach(file => {
+        const extension = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
+        if (!options.extensions.includes(extension)) this.refused.push(`« ${file.name} » : ce format n’est pas accepté. Placez-le dans un fichier ZIP.`);
+        else if (file.size > options.maxMb * 1048576) this.refused.push(`« ${file.name} » dépasse ${options.maxMb} Mo.`);
+        else { this.dirty = true; queue = queue.then(() => this.send(file)); }
+      });
+    },
+    send(file) {
+      // Un fichier par requête : un envoi refusé par l'hébergeur ne bloque pas les autres.
+      this.upload = {name: file.name, progress: 0};
+      return new Promise(resolve => {
+        const done = () => { this.upload = null; resolve(); };
+        wire.uploadMultiple('nouveaux', [file], done,
+          () => { this.refused.push(`« ${file.name} » n’a pas pu être envoyé. Vérifiez votre connexion et réessayez.`); done(); },
+          event => { if (this.upload) this.upload.progress = event.detail.progress; });
+      });
+    },
+
+    async save() {
+      if (this.saving || this.upload) return;
+      this.sync();
+      this.saving = true; this.dirty = false;
+      let saved = false;
+      try { saved = await wire.enregistrer(); } catch (_) {}
+      if (saved === true) return;
+      this.saving = false; this.dirty = true;
+      this.$nextTick(() => this.$root.querySelector('.is-invalid,[data-error]')?.scrollIntoView({block: 'center'}));
+    },
+  };
+};
 
 (() => {
   let messageAudio;

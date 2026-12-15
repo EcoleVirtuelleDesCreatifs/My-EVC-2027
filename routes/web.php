@@ -68,6 +68,7 @@ Route::prefix('myevc')->group(function () {
         Route::get('/projets/{assignment}/echanges', Shared\ProjetEchanges::class)->name('projet.echanges');
         Route::get('/profil', Shared\Profil::class)->name('myevc.profil');
         Route::get('/fichiers/depot/{file}', [FileController::class, 'submission'])->name('fichier.depot');
+        Route::get('/fichiers/projet/{file}', [FileController::class, 'projectFile'])->name('fichier.projet');
         Route::get('/fichiers/outil/{tool}', [FileController::class, 'starterTool'])->name('fichier.outil');
         Route::get('/fichiers/depense/{expense}', [FileController::class, 'expenseReceipt'])->name('fichier.depense');
         Route::get('/fichiers/rapport/{report}', [FileController::class, 'finalReport'])->name('fichier.rapport');

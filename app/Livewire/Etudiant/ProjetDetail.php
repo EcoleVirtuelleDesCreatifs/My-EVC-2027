@@ -100,7 +100,7 @@ class ProjetDetail extends Page
 
     public function render()
     {
-        $a = $this->assignment->load('project.formation', 'comments.user', 'submissions.files');
+        $a = $this->assignment->load('project.formation', 'project.files', 'comments.user', 'submissions.files');
 
         return $this->page('livewire.etudiant.projet', compact('a'), $a->project->title,
             'Espace étudiant <span class="sep">›</span> <a href="'.route('etudiant.projets').'" wire:navigate>Mes projets</a>');
