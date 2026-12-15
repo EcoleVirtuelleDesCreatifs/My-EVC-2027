@@ -99,6 +99,7 @@ class Menu
             ], true],
             ['Étudiants', [
                 ['admin.etudiants', 'Étudiants', 'fa-user-graduate', null, 'etudiants'],
+                ['admin.etudiants.archives', 'Comptes suspendus', 'fa-user-lock', null, 'etudiants'],
                 ['admin.portfolios', 'Portfolios', 'fa-swatchbook', null, 'etudiants'],
                 ['admin.dossiers', 'Dossiers et publications', 'fa-folder-open', null, 'etudiants'],
                 ['admin.offres', 'Offres d’emploi', 'fa-briefcase', null, 'etudiants'],

@@ -59,6 +59,7 @@ Route::prefix('myevc')->group(function () {
         Route::get('/reinitialiser/{token}', [AuthController::class, 'showReset'])->name('password.reset');
         Route::post('/reinitialiser', [AuthController::class, 'reset'])->name('password.update');
     });
+    Route::get('/compte-suspendu', [AuthController::class, 'suspended'])->name('compte.suspendu');
     Route::post('/deconnexion', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
     Route::middleware(['auth', 'active'])->group(function () {
@@ -68,6 +69,8 @@ Route::prefix('myevc')->group(function () {
         Route::get('/projets/{assignment}/echanges', Shared\ProjetEchanges::class)->name('projet.echanges');
         Route::get('/profil', Shared\Profil::class)->name('myevc.profil');
         Route::get('/fichiers/depot/{file}', [FileController::class, 'submission'])->name('fichier.depot');
+        Route::get('/fichiers/projet/{file}', [FileController::class, 'projectFile'])->name('fichier.projet');
+        Route::get('/fichiers/projet/{file}/image', [FileController::class, 'projectImage'])->name('fichier.projet.image');
         Route::get('/fichiers/outil/{tool}', [FileController::class, 'starterTool'])->name('fichier.outil');
         Route::get('/fichiers/depense/{expense}', [FileController::class, 'expenseReceipt'])->name('fichier.depense');
         Route::get('/fichiers/rapport/{report}', [FileController::class, 'finalReport'])->name('fichier.rapport');

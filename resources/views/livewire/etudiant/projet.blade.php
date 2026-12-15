@@ -9,6 +9,14 @@
       </div>
       <h3 class="small-caps">Consignes</h3>
       <div class="mb-3"><x-project-sheet :title="$a->project->title" :type="$a->project->type">{!! $a->project->briefHtml() !!}</x-project-sheet></div>
+      @if ($a->project->files->isNotEmpty())
+        <h3 class="small-caps">Fichiers du projet</h3>
+        <ul class="pf-list mb-3">
+          @foreach ($a->project->files as $file)
+            <x-project-file :name="$file->original_name" :size="$file->size"><a class="btn btn-ghost btn-sm" href="{{ route('fichier.projet', $file) }}" aria-label="Télécharger {{ $file->original_name }}"><i class="fa-solid fa-download"></i>Télécharger</a></x-project-file>
+          @endforeach
+        </ul>
+      @endif
       @if ($a->status === 'afaire')
         <button class="btn btn-primary btn-lg" wire:click="demarrer" wire:loading.attr="disabled"><i class="fa-solid fa-play"></i>Je démarre</button>
       @endif

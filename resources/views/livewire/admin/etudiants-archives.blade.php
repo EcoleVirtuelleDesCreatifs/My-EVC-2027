@@ -25,13 +25,13 @@
               <button class="btn btn-quiet btn-sm" wire:click="relancer({{ $s->id }})" wire:confirm="Renvoyer le lien d'activation à {{ $s->user->email }} ? Un nouveau lien valable 7 jours sera envoyé." title="Renvoyer le lien d'activation" aria-label="Renvoyer le lien d'activation"><i class="fa-solid fa-paper-plane text-info"></i></button>
             @endif
             @if ($s->status === 'suspendu')
-              <button class="btn btn-quiet btn-sm" wire:click="basculerSuspension({{ $s->id }})" wire:confirm="Réactiver le compte de {{ $s->user->name }} ? Il pourra à nouveau se connecter." title="Réactiver le compte" aria-label="Réactiver le compte"><i class="fa-solid fa-circle-play text-success"></i></button>
+              <button class="btn btn-quiet btn-sm" wire:click="basculerSuspension({{ $s->id }})" wire:confirm="Réactiver le compte de {{ $s->user->name }} ? Il pourra à nouveau se connecter." title="Réactiver le compte" aria-label="Réactiver le compte"><i class="fa-solid fa-circle-play text-success"></i>Réactiver</button>
             @endif
             <button class="btn btn-quiet btn-sm" wire:click="supprimer({{ $s->id }})" wire:confirm="SUPPRIMER DÉFINITIVEMENT {{ $s->user->name }} ({{ $s->matricule }}) ?\nÉchéancier, versements, présences, projets et certificats seront effacés. Cette action est irréversible." title="Supprimer définitivement" aria-label="Supprimer définitivement"><i class="fa-solid fa-trash text-danger"></i></button>
           </td>
         </tr>
       @empty
-        <tr><td colspan="6"><x-empty title="Aucun étudiant" text="{{ $vue === 'suspendus' ? 'Les comptes désactivés apparaîtront ici.' : 'Les étudiants certifiés ou en abandon apparaîtront ici.' }}" /></td></tr>
+        <tr><td colspan="6"><x-empty title="Aucun étudiant" text="{{ $vue === 'suspendus' ? 'Les comptes suspendus apparaîtront ici.' : 'Les étudiants certifiés ou en abandon apparaîtront ici.' }}" /></td></tr>
       @endforelse
     </tbody></table></div>
   </div>

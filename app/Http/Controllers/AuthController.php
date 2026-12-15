@@ -42,7 +42,7 @@ class AuthController extends Controller
         if ($user->status === 'suspendu') {
             Auth::logout();
 
-            return back()->withErrors(['login' => 'Votre compte est suspendu. Contactez la relation étudiants sur WhatsApp.'])->onlyInput('login');
+            return redirect()->route('compte.suspendu');
         }
         $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now()])->save();
@@ -51,6 +51,12 @@ class AuthController extends Controller
         }
 
         return redirect()->intended(route($user->homeRoute()));
+    }
+
+    /** Page affichée à toute personne dont le compte a été suspendu. */
+    public function suspended()
+    {
+        return view('auth.suspendu');
     }
 
     public function logout(Request $request)

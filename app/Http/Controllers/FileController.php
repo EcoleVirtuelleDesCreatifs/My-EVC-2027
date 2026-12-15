@@ -81,6 +81,35 @@ class FileController extends Controller
         return response()->file(Storage::disk('local')->path($file->path));
     }
 
+    /** Fichier joint aux consignes : équipe habilitée, formateurs de la formation et étudiants ayant reçu le projet. */
+    public function projectFile(Request $request, \App\Models\ProjectFile $file)
+    {
+        $this->authorizeProjectFile($request, $file);
+
+        return Storage::disk('local')->download($file->path, $file->original_name);
+    }
+
+    /** Image placée dans le texte des consignes, affichée dans la page. */
+    public function projectImage(Request $request, \App\Models\ProjectFile $file)
+    {
+        $this->authorizeProjectFile($request, $file);
+        $mime = Storage::disk('local')->mimeType($file->path);
+        abort_unless($file->inline && in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true), 404);
+
+        return response()->file(Storage::disk('local')->path($file->path), ['Content-Type' => $mime, 'Cache-Control' => 'private, max-age=86400', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    private function authorizeProjectFile(Request $request, \App\Models\ProjectFile $file): void
+    {
+        $u = $request->user();
+        $student = $u->student;
+        $allowed = $u->can('admin.projets')
+            || in_array($file->project->formation_id, $u->taughtFormationIds())
+            || ($student && ! $student->isReadOnly() && $student->assignments()->where('project_id', $file->project_id)->exists());
+        abort_unless($allowed, 403);
+        abort_unless(Storage::disk('local')->exists($file->path), 404, 'Ce fichier n’est plus disponible. Contactez l’administration.');
+    }
+
     public function submission(Request $request, SubmissionFile $file)
     {
         $this->authorizeSubmission($request, $file);

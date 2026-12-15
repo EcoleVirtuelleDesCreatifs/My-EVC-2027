@@ -147,8 +147,13 @@ class AuthTest extends TestCase
     {
         $s = $this->makeStudent();
         $s->user->update(['status' => 'suspendu']);
-        $this->post('/myevc/connexion', ['login' => $s->matricule, 'password' => 'password'])->assertSessionHasErrors('login');
+        $this->post('/myevc/connexion', ['login' => $s->matricule, 'password' => 'password'])->assertRedirect(route('compte.suspendu'));
         $this->assertGuest();
+        $this->get(route('compte.suspendu'))->assertOk()->assertSee('Votre compte est suspendu')->assertSee('wa.me', false);
+        // Session déjà ouverte au moment de la suspension
+        $this->actingAs($s->user->fresh())->get('/myevc/etudiant')->assertRedirect(route('compte.suspendu'));
+        $this->assertGuest();
+        $this->actingAs($this->makeStaff('Super Administrateur'))->get(route('admin.etudiants.archives'))->assertOk()->assertSee('Comptes suspendus');
     }
 
     public function test_chaque_espace_est_protege(): void
