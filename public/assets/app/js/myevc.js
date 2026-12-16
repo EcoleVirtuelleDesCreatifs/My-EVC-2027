@@ -480,6 +480,144 @@ window.evcBriefEditor = (wire, options) => {
   };
 };
 
+/* Image « Projets en retard » par formation, dessinée dans le navigateur pour être publiée sur WhatsApp. */
+window.evcLateImage = data => {
+  const W = 1080, M = 64, PER_PAGE = 8, HEAD = 372, FOOT = 190;
+  const TITLE = '"Space Grotesk", sans-serif', TEXT = 'Inter, sans-serif';
+  const cache = new Map();
+  let turn = 0;
+  const load = src => {
+    if (!src) return Promise.resolve(null);
+    if (!cache.has(src)) cache.set(src, new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => resolve(img); img.onerror = () => resolve(null);
+      // Même origine que la page : sinon le navigateur interdit d'enregistrer l'image.
+      const url = new URL(src, location.href);
+      img.src = url.pathname + url.search;
+    }));
+    return cache.get(src);
+  };
+  const fit = (c, text, width) => {
+    if (c.measureText(text).width <= width) return text;
+    let cut = text;
+    while (cut && c.measureText(cut + '…').width > width) cut = cut.slice(0, -1);
+    return cut.trimEnd() + '…';
+  };
+  const wrap = (c, text, width, max) => {
+    const lines = [''];
+    text.split(/\s+/).forEach(word => {
+      const next = (lines[lines.length - 1] + ' ' + word).trim();
+      if (c.measureText(next).width <= width || !lines[lines.length - 1]) lines[lines.length - 1] = next; else lines.push(word);
+    });
+    if (lines.length > max) lines.splice(max - 1, lines.length, fit(c, lines.slice(max - 1).join(' '), width));
+    return lines.map(line => fit(c, line, width));
+  };
+  const initials = name => name.trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+  const shortName = name => { const w = name.trim().split(/\s+/); return w.length > 1 ? `${w[0]} ${w[w.length - 1][0].toUpperCase()}.` : name; };
+
+  return {
+    formations: data.formations, id: null, photos: true, fullNames: true, busy: false, pages: [], info: '',
+    message: 'Rendez votre projet aujourd’hui sur MY EVC.',
+    canShare: false, canCopy: !!(navigator.clipboard && window.ClipboardItem),
+    get current() { return this.formations.find(f => f.id === this.id) || {id: null, nom: '', code: '', etudiants: []}; },
+
+    init() {
+      try { this.canShare = !!navigator.canShare?.({files: [new File([''], 'a.png', {type: 'image/png'})]}); } catch (_) {}
+      const first = this.formations.find(f => f.id === data.choix) || this.formations.find(f => f.etudiants.length) || this.formations[0];
+      if (first) this.choose(first.id);
+    },
+    destroy() { turn++; this.pages.forEach(p => URL.revokeObjectURL(p.url)); },
+    choose(id) { this.id = id; this.info = ''; this.draw(); },
+
+    async draw() {
+      const mine = ++turn;
+      this.busy = true;
+      const list = this.current.etudiants;
+      const total = Math.ceil(list.length / PER_PAGE), size = Math.ceil(list.length / (total || 1));
+      const [logo] = await Promise.all([load(data.logo), ...['700 80px ' + TITLE, '600 30px ' + TITLE, '500 26px ' + TEXT, '700 32px ' + TEXT].map(f => document.fonts.load(f))]);
+      const images = this.photos ? await Promise.all(list.map(s => load(s.photo))) : [];
+      const pages = [];
+      for (let p = 0; p < total; p++) {
+        const canvas = this.page(list.slice(p * size, (p + 1) * size), images.slice(p * size, (p + 1) * size), logo, p, total);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        pages.push({blob, url: URL.createObjectURL(blob), name: `retards-${this.current.code}-${data.jour}${total > 1 ? '-' + (p + 1) : ''}.png`});
+      }
+      if (mine !== turn) { pages.forEach(p => URL.revokeObjectURL(p.url)); return; }
+      this.pages.forEach(p => URL.revokeObjectURL(p.url));
+      this.pages = pages;
+      this.busy = false;
+    },
+
+    page(rows, images, logo, index, total) {
+      const ROW = rows.length < 5 ? 152 : 134, panel = rows.length * ROW + 24;
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = HEAD + panel + FOOT;
+      const c = canvas.getContext('2d');
+      c.textBaseline = 'alphabetic';
+      c.fillStyle = '#1E1B4B'; c.fillRect(0, 0, W, canvas.height);
+
+      if (logo) { const h = 84; c.drawImage(logo, M, 54, logo.naturalWidth * h / logo.naturalHeight, h); }
+      c.textAlign = 'right'; c.fillStyle = '#C9C7E8'; c.font = `500 28px ${TEXT}`;
+      c.fillText(data.date + (total > 1 ? `  ·  ${index + 1}/${total}` : ''), W - M, 106);
+      c.textAlign = 'left'; c.fillStyle = '#FFFFFF'; c.font = `700 84px ${TITLE}`; c.letterSpacing = '-2px';
+      c.fillText('Projets en retard', M, 256); c.letterSpacing = '0px';
+      const count = this.current.etudiants.length;
+      c.fillStyle = '#FF8A6B'; c.font = `600 36px ${TITLE}`;
+      c.fillText(`${this.current.nom}  ·  ${count} étudiant${count > 1 ? 's' : ''}`, M, 318);
+
+      c.fillStyle = '#FFFFFF'; c.beginPath(); c.roundRect(M - 24, HEAD, W - 2 * M + 48, panel, 28); c.fill();
+      rows.forEach((s, i) => {
+        const top = HEAD + 12 + i * ROW, mid = top + ROW / 2, R = 44, cx = M + 8 + R;
+        if (i) { c.fillStyle = '#E9E8F3'; c.fillRect(M + 8, top, W - 2 * M - 16, 2); }
+        let x = M + 8;
+        if (this.photos) {
+          c.save(); c.beginPath(); c.arc(cx, mid, R, 0, Math.PI * 2); c.clip();
+          c.fillStyle = '#E4E2F3'; c.fillRect(cx - R, mid - R, 2 * R, 2 * R);
+          const img = images[i];
+          if (img) {
+            const k = 2 * R / Math.min(img.naturalWidth, img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+            c.imageSmoothingQuality = 'high'; c.drawImage(img, cx - w / 2, mid - R - (h - 2 * R) * .2, w, h);
+          } else {
+            c.fillStyle = '#1E1B4B'; c.font = `700 30px ${TITLE}`; c.textAlign = 'center'; c.fillText(initials(s.nom), cx, mid + 11); c.textAlign = 'left';
+          }
+          c.restore(); x = cx + R + 26;
+        }
+        const days = s.jours === 1 ? '1 jour' : `${s.jours} jours`;
+        c.font = `700 30px ${TEXT}`;
+        const pill = c.measureText(days).width + 44, px = W - M - 8 - pill, width = px - x - 24;
+        c.fillStyle = '#FDE7E1'; c.beginPath(); c.roundRect(px, mid - 29, pill, 58, 29); c.fill();
+        c.fillStyle = '#B5331A'; c.fillText(days, px + 22, mid + 11);
+        c.fillStyle = '#1E1B4B'; c.font = `700 33px ${TEXT}`;
+        c.fillText(fit(c, this.fullNames ? s.nom : shortName(s.nom), width), x, mid - 8);
+        c.fillStyle = '#5B5A78'; c.font = `500 26px ${TEXT}`;
+        const more = s.autres ? ` + ${s.autres} autre${s.autres > 1 ? 's' : ''}` : '';
+        c.fillText(fit(c, s.projet, width - c.measureText(more).width) + more, x, mid + 32);
+      });
+
+      c.font = `600 32px ${TITLE}`; c.fillStyle = '#FFFFFF';
+      const lines = wrap(c, this.message.trim(), W - 2 * M, 2), y = HEAD + panel + (lines.length > 1 ? 60 : 80);
+      lines.forEach((line, i) => c.fillText(line, M, y + i * 42));
+      c.font = `500 26px ${TEXT}`; c.fillStyle = '#C9C7E8';
+      c.fillText('www.ecolevirtuelledescreatifs.com/myevc', M, y + (lines.length - 1) * 42 + 46);
+      return canvas;
+    },
+
+    async share() {
+      try { await navigator.share({files: this.pages.map(p => new File([p.blob], p.name, {type: 'image/png'}))}); }
+      catch (e) { if (e.name !== 'AbortError') { this.info = 'Le partage direct n’a pas fonctionné : l’image est téléchargée.'; this.download(); } }
+    },
+    download() {
+      this.pages.forEach((p, i) => setTimeout(() => {
+        const a = document.createElement('a'); a.href = p.url; a.download = p.name; document.body.append(a); a.click(); a.remove();
+      }, i * 350));
+    },
+    async copy() {
+      try { await navigator.clipboard.write([new ClipboardItem({'image/png': this.pages[0].blob})]); this.info = 'Image copiée : collez-la dans WhatsApp.'; }
+      catch (_) { this.info = 'La copie a été refusée par le navigateur : téléchargez l’image.'; }
+    },
+  };
+};
+
 (() => {
   let messageAudio;
   let messageSounds = true;
