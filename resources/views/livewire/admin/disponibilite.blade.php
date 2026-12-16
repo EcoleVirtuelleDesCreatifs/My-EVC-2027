@@ -29,9 +29,9 @@
     <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th style="width:36px"></th><th>Étudiant</th><th>État</th><th>Projet actuel</th><th>Parcours</th><th></th></tr></thead><tbody>
       @forelse ($rows as $r)
         @php($s = $r['s'])
-        <tr>
+        <tr wire:key="dispo-{{ $s->id }}">
           <td><input type="checkbox" class="form-check-input" value="{{ $s->id }}" wire:model.live="selection" aria-label="Sélectionner {{ $s->user->name }}"></td>
-          <td><a class="link-plain" href="{{ route('admin.etudiant', $s) }}" wire:navigate>{{ $s->user->name }}</a><div class="small muted">@foreach ($s->formations as $f)<x-fchip :code="$f->code" /> @endforeach</div></td>
+          <td><div class="d-flex align-items-center gap-2"><x-avatar :src="$s->photoUrl()" :name="$s->user->name" /><div><a class="link-plain" href="{{ route('admin.etudiant', $s) }}" wire:navigate>{{ $s->user->name }}</a><div class="small muted">@foreach ($s->formations as $f)<x-fchip :code="$f->code" /> @endforeach</div></div></div></td>
           <td><x-pill :tone="$E[$r['etat']][1]">{{ $E[$r['etat']][0] }}</x-pill>@if ($r['late'])<x-pill tone="bad" class="ms-1">{{ $r['late'] }} en retard</x-pill>@endif
             @if ($r['libreDepuis'] !== null)<div class="small muted">depuis {{ $r['libreDepuis'] }} j</div>@endif</td>
           <td class="small">@if ($r['current'])<span class="fw-sb">{{ $r['current']->project->title }}</span><div class="muted">à rendre le {{ $r['current']->due_on->translatedFormat('j M') }}</div>@else<span class="muted">—</span>@endif</td>
