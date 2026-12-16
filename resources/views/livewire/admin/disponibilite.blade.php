@@ -26,6 +26,7 @@
     @if ($selection)<button class="btn btn-primary" wire:click="ouvrirAttribution(@js($selection))"><i class="fa-solid fa-paper-plane"></i>Attribuer à {{ count($selection) }}</button>@endif
   </div>
 
+  @if ($sansProjet)<p class="small muted mb-3"><i class="fa-solid fa-circle-info me-1"></i>{{ $sansProjet }} {{ $sansProjet > 1 ? 'étudiants actifs ne figurent pas ici : ils n’ont' : 'étudiant actif ne figure pas ici : il n’a' }} encore publié aucun projet.</p>@endif
   <div class="panel tbl" wire:loading.class="wire-loading">
     <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th style="width:36px"></th><th>Étudiant</th><th>État</th><th>Projet actuel</th><th>Parcours</th><th></th></tr></thead><tbody>
       @forelse ($rows as $r)
