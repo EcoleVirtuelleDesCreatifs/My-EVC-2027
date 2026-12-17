@@ -229,10 +229,10 @@ class RecoEntreprisesTest extends TestCase
         $ouverte = Livewire::actingAs($s->user)->test(RecoEtudiant::class);
         Livewire::actingAs($this->admin)->test(RecoEntreprises::class)->call('demanderFin', $p->id)->call('mettreFin')->assertHasErrors('motif')->set('motif', 'Entreprise fermée')->call('mettreFin')->assertHasNoErrors();
         $this->assertSame('interrompu', $p->fresh()->status);
+        $this->assertRecoFerme($s);
         $this->actingAs($s->user);
         $ouverte->call('pointer')->assertStatus(422);   // page restée ouverte : plus aucune action possible
         $this->assertSame(0, $p->attendances()->count());
-        $this->assertRecoFerme($s);
         $this->attribuer($this->entreprise('Nouvelle'), $s)->assertHasNoErrors();
         $this->attribuer($co, $this->makeStudent(['CM']))->assertHasNoErrors();
         $this->assertSame(3, RecoProject::count());
