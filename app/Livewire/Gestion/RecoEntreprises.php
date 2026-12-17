@@ -23,7 +23,11 @@ class RecoEntreprises extends Page
     #[Url(except: '')]
     public string $etat = '';
 
-    /** Fiche ouverte : id, 0 = nouvelle, null = liste. */
+    /** Entreprise dont on consulte la fiche complète. */
+    #[Url(except: null)]
+    public ?int $fiche = null;
+
+    /** Formulaire ouvert : id, 0 = nouvelle, null = liste. */
     public ?int $edition = null;
 
     public array $c = [];
@@ -46,6 +50,11 @@ class RecoEntreprises extends Page
 
     private const VIDE = ['name' => '', 'sector' => '', 'city' => '', 'manager_name' => '', 'manager_role' => '', 'manager_phone' => '', 'manager_email' => '', 'need' => '', 'objectives' => '', 'notes' => '', 'active' => true];
 
+    public function voir(int $id): void
+    {
+        $this->fiche = RecoCompany::findOrFail($id)->id;
+    }
+
     public function nouvelle(): void
     {
         $this->resetErrorBag();
@@ -57,6 +66,7 @@ class RecoEntreprises extends Page
     public function editer(int $id): void
     {
         $co = RecoCompany::with('pages')->findOrFail($id);
+        $this->fiche = null;
         $this->resetErrorBag();
         $this->c = array_map(fn ($v) => $v ?? '', $co->only(array_keys(self::VIDE)));
         $this->pages = $co->pages->map(fn ($p) => ['id' => $p->id, 'platform' => $p->platform, 'name' => $p->name, 'url' => (string) $p->url, 'followers_start' => $p->followers_start])->all();
@@ -185,7 +195,7 @@ class RecoEntreprises extends Page
 
     public function closeModal(): void
     {
-        $this->edition = $this->cible = $this->fin = null;
+        $this->edition = $this->cible = $this->fin = $this->fiche = null;
     }
 
     public function render(RecoAttribution $service)
@@ -197,7 +207,9 @@ class RecoEntreprises extends Page
             ->when($this->etat === 'attribuee', fn ($c) => $c->filter->current)
             ->when($this->etat === 'inactive', fn ($c) => $c->where('active', false));
 
-        return $this->page('livewire.gestion.reco-entreprises', ['toutes' => $toutes, 'items' => $items, 'attente' => $service->enAttente()], 'RECO 60 · Entreprises',
+        $detail = $this->fiche ? RecoCompany::with('pages', 'documents', 'user', 'projects.student.user', 'projects.formation', 'projects.reviews')->find($this->fiche) : null;
+
+        return $this->page('livewire.gestion.reco-entreprises', ['detail' => $detail, 'toutes' => $toutes, 'items' => $items, 'attente' => $service->enAttente()], 'RECO 60 · Entreprises',
             'Administration <span class="sep">›</span> Programmes <span class="sep">›</span> <a href="'.route('admin.reco').'" wire:navigate>RECO 60</a>',
             '<button class="btn btn-primary t-cta" wire:click="nouvelle"><i class="fa-solid fa-plus"></i>Ajouter une entreprise</button>');
     }

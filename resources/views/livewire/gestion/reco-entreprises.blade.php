@@ -17,17 +17,18 @@
       @php($p = $co->current)
       <section class="panel reco-co m-0" wire:key="co{{ $co->id }}"><div class="panel-b">
         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-          <div class="min-w-0 flex-grow-1 d-flex gap-2">@if ($co->logoUrl())<img src="{{ $co->logoUrl() }}" alt="" class="reco-logo" loading="lazy">@endif<div class="min-w-0"><h3>{{ $co->name }}</h3><div class="small muted">{{ collect([$co->sector, $co->city])->filter()->implode(' · ') ?: 'Secteur non renseigné' }}</div></div></div>
+          <div class="min-w-0 flex-grow-1 d-flex gap-2">@if ($co->logoUrl())<img src="{{ $co->logoUrl() }}" alt="" class="reco-logo" loading="lazy">@endif<div class="min-w-0"><h3><button type="button" class="rc-nom" wire:click="voir({{ $co->id }})">{{ $co->name }}</button></h3><div class="small muted">{{ collect([$co->sector, $co->city])->filter()->implode(' · ') ?: 'Secteur non renseigné' }}</div></div></div>
           <x-pill :tone="$p ? 'ok' : ($co->active ? 'info' : 'mute')">{{ $p ? 'Attribuée' : ($co->active ? 'Disponible' : 'Désactivée') }}</x-pill>
         </div>
         <div class="small mb-2"><b>{{ $co->manager_name }}</b>@if ($co->manager_role), {{ $co->manager_role }}@endif<br><a href="{{ $co->whatsapp() }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> {{ $co->manager_phone }}</a></div>
         <div class="d-flex flex-wrap gap-2 mb-3">@forelse ($co->pages as $pg)@if ($pg->url)<a class="file-chip" href="{{ $pg->url }}" target="_blank" rel="noopener">{{ $pg->label() }}</a>@else<span class="file-chip">{{ $pg->label() }}</span>@endif @empty<span class="small muted">Aucune page enregistrée</span>@endforelse</div>
 
+        <button type="button" class="btn btn-ghost btn-sm w-100 mb-3" wire:click="voir({{ $co->id }})"><i class="fa-solid fa-address-card"></i>Voir la fiche complète · {{ $co->completude() }} %</button>
         @php([$etat, $ton] = $co->etatResponsable())
         <div class="rounded-3 p-3 mb-2" style="background:var(--soft)">
           <div class="d-flex justify-content-between align-items-center gap-2 mb-1"><b class="small">Responsable</b><x-pill :tone="$ton">{{ $etat }}</x-pill></div>
           @if ($co->user_id)
-            <div class="small muted">Fiche remplie à {{ $co->completude() }} % · {{ $co->last_access_at ? 'vu '.$co->last_access_at->diffForHumans() : 'pas encore connecté' }}</div>
+            <div class="small muted">{{ $co->last_access_at ? 'vu '.$co->last_access_at->diffForHumans() : 'pas encore connecté' }}</div>
             <button class="btn btn-quiet btn-sm mt-2" wire:click="basculerAcces({{ $co->id }})" wire:confirm="{{ $co->user->status === 'suspendu' ? 'Rétablir' : 'Couper' }} l'accès de {{ $co->manager_name }} ?">{{ $co->user->status === 'suspendu' ? 'Rétablir l\'accès' : 'Couper l\'accès' }}</button>
           @elseif ($co->lien() && ! $co->declined_at && ! $co->invitationExpiree())
             <div class="small muted mb-2">Créée {{ $co->invited_at->diffForHumans() }}{{ $co->last_access_at ? ', ouverte '.$co->last_access_at->diffForHumans() : ', pas encore ouverte' }}</div>
@@ -64,6 +65,13 @@
     @endforeach
   </div>
   @if ($items->isEmpty())<x-panel><x-empty :title="$toutes->isEmpty() ? 'Aucune entreprise' : 'Aucun résultat'" :text="$toutes->isEmpty() ? 'Ajoutez la première entreprise partenaire, puis attribuez-la à un étudiant.' : 'Modifiez votre recherche ou votre filtre.'" /></x-panel>@endif
+
+  @if ($detail)
+    <x-modal title="Fiche de l'entreprise" icon="fa-address-card" size="modal-xl">
+      @include('livewire.gestion._reco-entreprise-fiche', ['co' => $detail])
+      <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Fermer</button><button class="btn btn-primary" wire:click="editer({{ $detail->id }})"><i class="fa-solid fa-pen"></i>Modifier</button></x-slot:footer>
+    </x-modal>
+  @endif
 
   @if ($edition !== null)
     <x-modal :title="$edition ? 'Modifier l\'entreprise' : 'Nouvelle entreprise'" icon="fa-building" size="modal-lg">

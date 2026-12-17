@@ -377,4 +377,26 @@ class RecoEntreprisesTest extends TestCase
             $this->attribuer($this->entreprise(), $s)->assertHasErrors('attribution.cible');
         }
     }
+
+    public function test_l_admin_voit_toute_la_fiche_remplie_par_le_responsable(): void
+    {
+        $co = $this->entreprise();
+        $this->attribuer($co, $s = $this->makeStudent(['CM']));
+        $champs = ['sector' => 'Traiteur', 'city' => 'Cocody', 'address' => 'Rue des Jardins', 'website' => 'https://saveurs.test', 'hours' => '8 h à 18 h', 'team_size' => '2 à 5', 'description' => 'Depuis 2015',
+            'products' => 'Garba royal', 'audience' => 'Jeunes actifs', 'tone' => 'Tutoiement', 'brand_colors' => 'Orange vif', 'to_avoid' => '<b>Politique</b>', 'need' => 'Plus de commandes', 'objectives' => 'Vingt par jour', 'manager_role' => 'Gérante'];
+        $lw = $this->responsable($co, Fiche::class);
+        foreach ($champs as $k => $v) {
+            $lw->set('c.'.$k, $v);
+        }
+        $lw->call('enregistrer')->assertHasNoErrors()->set('docTitre', 'Menu 2027')->set('doc', UploadedFile::fake()->create('menu.pdf', 30, 'application/pdf'))->call('ajouterDocument')->assertHasNoErrors();
+
+        $vue = Livewire::actingAs($this->admin)->test(RecoEntreprises::class)->assertDontSee('Garba royal')->call('voir', $co->id);
+        foreach ([...array_values($champs), 'Menu 2027', '@page', $co->fresh()->user->email, $s->user->name] as $texte) {
+            $vue->assertSee($texte);   // échappé : aucune balise saisie par l'entreprise n'est interprétée
+        }
+        $vue->assertDontSee('<b>Politique</b>', false)->assertSee('manque : logo')->call('editer', $co->id)->assertSet('fiche', null);
+        $this->actingAs($this->admin)->get(route('fichier.reco.document', $co->documents()->first()))->assertOk();
+        // Fiche vide : les rubriques manquantes restent visibles
+        Livewire::actingAs($this->admin)->test(RecoEntreprises::class)->call('voir', $this->entreprise('Vide')->id)->assertSee('Non renseigné')->assertSee('Aucun document ajouté')->assertSee('Jamais');
+    }
 }
