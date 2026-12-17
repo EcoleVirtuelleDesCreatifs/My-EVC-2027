@@ -17,27 +17,34 @@
       @php($p = $co->current)
       <section class="panel reco-co m-0" wire:key="co{{ $co->id }}"><div class="panel-b">
         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-          <div class="min-w-0"><h3>{{ $co->name }}</h3><div class="small muted">{{ collect([$co->sector, $co->city])->filter()->implode(' · ') ?: 'Secteur non renseigné' }}</div></div>
+          <div class="min-w-0 flex-grow-1 d-flex gap-2">@if ($co->logoUrl())<img src="{{ $co->logoUrl() }}" alt="" class="reco-logo" loading="lazy">@endif<div class="min-w-0"><h3>{{ $co->name }}</h3><div class="small muted">{{ collect([$co->sector, $co->city])->filter()->implode(' · ') ?: 'Secteur non renseigné' }}</div></div></div>
           <x-pill :tone="$p ? 'ok' : ($co->active ? 'info' : 'mute')">{{ $p ? 'Attribuée' : ($co->active ? 'Disponible' : 'Désactivée') }}</x-pill>
         </div>
         <div class="small mb-2"><b>{{ $co->manager_name }}</b>@if ($co->manager_role), {{ $co->manager_role }}@endif<br><a href="{{ $co->whatsapp() }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> {{ $co->manager_phone }}</a></div>
         <div class="d-flex flex-wrap gap-2 mb-3">@forelse ($co->pages as $pg)@if ($pg->url)<a class="file-chip" href="{{ $pg->url }}" target="_blank" rel="noopener">{{ $pg->label() }}</a>@else<span class="file-chip">{{ $pg->label() }}</span>@endif @empty<span class="small muted">Aucune page enregistrée</span>@endforelse</div>
 
+        @php([$etat, $ton] = $co->etatResponsable())
+        <div class="rounded-3 p-3 mb-2" style="background:var(--soft)">
+          <div class="d-flex justify-content-between align-items-center gap-2 mb-1"><b class="small">Responsable</b><x-pill :tone="$ton">{{ $etat }}</x-pill></div>
+          @if ($co->user_id)
+            <div class="small muted">Fiche remplie à {{ $co->completude() }} % · {{ $co->last_access_at ? 'vu '.$co->last_access_at->diffForHumans() : 'pas encore connecté' }}</div>
+            <button class="btn btn-quiet btn-sm mt-2" wire:click="basculerAcces({{ $co->id }})" wire:confirm="{{ $co->user->status === 'suspendu' ? 'Rétablir' : 'Couper' }} l'accès de {{ $co->manager_name }} ?">{{ $co->user->status === 'suspendu' ? 'Rétablir l\'accès' : 'Couper l\'accès' }}</button>
+          @elseif ($co->lien() && ! $co->declined_at && ! $co->invitationExpiree())
+            <div class="small muted mb-2">Créée {{ $co->invited_at->diffForHumans() }}{{ $co->last_access_at ? ', ouverte '.$co->last_access_at->diffForHumans() : ', pas encore ouverte' }}</div>
+            <div class="d-flex flex-wrap gap-2">
+              <a class="btn btn-primary btn-sm" href="{{ $co->whatsapp($co->messageInvitation()) }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i>Envoyer l'invitation</a>
+              <button type="button" class="btn btn-ghost btn-sm" x-data="{ ok: false }" x-on:click="navigator.clipboard.writeText(@js($co->lien())).then(() => { ok = true; setTimeout(() => ok = false, 2000) })"><span x-text="ok ? 'Copié' : 'Copier le lien'">Copier le lien</span></button>
+              <button class="btn btn-quiet btn-sm" wire:click="annulerInvitation({{ $co->id }})" wire:confirm="Annuler cette invitation ? Le lien ne fonctionnera plus.">Annuler</button>
+            </div>
+          @else
+            @if ($co->declined_reason)<div class="small muted mb-2">Motif : {{ $co->declined_reason }}</div>@endif
+            @if ($co->active)<button class="btn btn-primary btn-sm" wire:click="inviter({{ $co->id }})" @if ($co->manager_email) wire:confirm="Envoyer l'invitation par e-mail à {{ $co->manager_email }} ?" @endif><i class="fa-solid fa-paper-plane"></i>{{ $co->invited_at ? 'Inviter à nouveau' : 'Inviter le responsable' }}</button>@endif
+          @endif
+        </div>
         @if ($p)
           <div class="rounded-3 p-3" style="background:var(--soft)">
             <div class="d-flex justify-content-between gap-2"><b>{{ $p->student->user->name }}</b><span class="small muted text-nowrap">Jour {{ $p->day() }} / 60</span></div>
-            <div class="small muted mb-2">{{ $p->formation->short_name }} · début le {{ $p->started_on->translatedFormat('j F Y') }}</div>
-            @if ($co->lien())
-              @php($msg = 'Bonjour '.$co->manager_name.', '.$p->student->user->name.' commence son RECO 60 chez '.$co->name.'. Voici votre espace pour lui confier des tâches et confirmer son travail : '.$co->lien().' — Ce lien est personnel, merci de ne pas le partager. École Virtuelle des Créatifs')
-              <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-primary btn-sm" href="{{ $co->whatsapp($msg) }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i>Envoyer le lien</a>
-                <button type="button" class="btn btn-ghost btn-sm" x-data="{ ok: false }" x-on:click="navigator.clipboard.writeText(@js($co->lien())).then(() => { ok = true; setTimeout(() => ok = false, 2000) })"><i class="fa-solid fa-copy"></i><span x-text="ok ? 'Copié' : 'Copier le lien'">Copier le lien</span></button>
-              </div>
-              <div class="small muted mt-2">{{ $co->last_access_at ? 'Ouvert par le responsable '.$co->last_access_at->diffForHumans() : 'Le responsable n\'a pas encore ouvert son lien.' }}</div>
-              <div class="d-flex flex-wrap gap-2 mt-2"><button class="btn btn-quiet btn-sm" wire:click="nouveauLien({{ $co->id }})" wire:confirm="Créer un nouveau lien ? L'ancien ne fonctionnera plus et il faudra renvoyer le nouveau au responsable.">Changer le lien</button><button class="btn btn-quiet btn-sm text-danger" wire:click="couperLien({{ $co->id }})" wire:confirm="Couper l'accès du responsable ?">Couper l'accès</button></div>
-            @else
-              <button class="btn btn-primary btn-sm" wire:click="nouveauLien({{ $co->id }})"><i class="fa-solid fa-link"></i>Créer le lien du responsable</button>
-            @endif
+            <div class="small muted">{{ $p->formation->short_name }} · début le {{ $p->started_on->translatedFormat('j F Y') }}</div>
           </div>
         @endif
         @php($passes = $co->projects->reject(fn ($x) => $p && $x->id === $p->id))
@@ -104,6 +111,7 @@
           <label class="form-label mt-3" for="at-d">Début des 60 jours</label>
           <input id="at-d" type="date" class="form-control @error('attribution.debut') is-invalid @enderror" wire:model="attribution.debut">@error('attribution.debut')<div class="invalid-feedback">{{ $message }}</div>@enderror
         @endif
+        @unless ($toutes->firstWhere('id', $cible)?->user_id)<div class="alert-strip as-warn mt-3"><i class="fa-solid fa-triangle-exclamation"></i><span>Le responsable n'a pas encore accepté l'invitation : l'étudiant ne recevra aucune tâche avant.</span></div>@endunless
         <p class="small muted mt-3 mb-0">L'étudiant est prévenu par notification et par e-mail.</p>
       @endif
       <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button>@if ($attente->isNotEmpty())<button class="btn btn-primary" wire:click="attribuer" wire:loading.attr="disabled" wire:target="attribuer">Attribuer</button>@endif</x-slot:footer>

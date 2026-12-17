@@ -67,6 +67,16 @@ class RecoProject extends Model
         return $this->hasMany(RecoAttendance::class)->orderByDesc('day');
     }
 
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(RecoReview::class);
+    }
+
+    public function bilan(string $moment): ?RecoReview
+    {
+        return $this->reviews->firstWhere('moment', $moment);
+    }
+
     /** Projet à afficher à l'étudiant : le plus récent qui n'a pas été interrompu. */
     public static function pour(int $studentId, int $formationId): ?self
     {

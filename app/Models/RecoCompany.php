@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
-/** Entreprise partenaire du RECO 60. Son responsable agit par un lien privé, sans compte MY EVC. */
+/** Entreprise partenaire du RECO 60. Son responsable reçoit une invitation, puis crée son compte « Entreprise ». */
 class RecoCompany extends Model
 {
     protected $guarded = ['id'];
@@ -18,7 +19,7 @@ class RecoCompany extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean', 'access_token' => 'encrypted', 'last_access_at' => 'datetime'];
+        return ['active' => 'boolean', 'access_token' => 'encrypted', 'last_access_at' => 'datetime', 'invited_at' => 'datetime', 'accepted_at' => 'datetime', 'declined_at' => 'datetime'];
     }
 
     public function pages(): HasMany
@@ -37,18 +38,102 @@ class RecoCompany extends Model
         return $this->hasOne(RecoProject::class)->whereIn('status', RecoProject::OPEN)->latest('id');
     }
 
-    /* ---------- Lien privé du responsable ---------- */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(RecoDocument::class)->orderBy('title');
+    }
+
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path ? '/storage/'.ltrim($this->logo_path, '/') : null;
+    }
+
+    /* ---------- Saisie des pages, commune à l'administration et au responsable ---------- */
+
+    public const TELEPHONE = '/^(\D*\d){8,15}\D*$/';
+
+    public const REGLES_PAGES = ['pages' => 'array|max:20', 'pages.*.platform' => 'required|in:Facebook,Instagram,TikTok,LinkedIn,YouTube,WhatsApp Business,Site web,Autre', 'pages.*.name' => 'required|string|max:150',
+        'pages.*.url' => 'nullable|url:http,https|max:500', 'pages.*.followers_start' => 'nullable|integer|min:0|max:2000000000'];
+
+    public const MESSAGES = ['c.manager_phone.regex' => 'Saisissez un numéro WhatsApp valide.', 'pages.*.url.url' => 'Le lien doit commencer par https://'];
+
+    public const LIBELLES = ['c.name' => 'nom de l\'entreprise', 'c.manager_name' => 'nom du responsable', 'c.manager_phone' => 'numéro WhatsApp', 'c.manager_email' => 'e-mail', 'pages.*.name' => 'nom de la page', 'pages.*.followers_start' => 'abonnés au départ'];
+
+    /** Retire les lignes laissées vides et normalise les nombres d'abonnés. */
+    public static function nettoyerPages(array $pages): array
+    {
+        $pages = array_values(array_filter($pages, fn ($p) => ($p['id'] ?? null) || trim(($p['name'] ?? '').($p['url'] ?? '')) !== ''));
+
+        return array_map(fn ($p) => ['followers_start' => ($p['followers_start'] ?? '') === '' ? null : $p['followers_start']] + $p, $pages);
+    }
+
+    public function enregistrerPages(array $pages): void
+    {
+        $garde = [];
+        foreach ($pages as $p) {
+            $page = ($p['id'] ?? null) ? $this->pages()->findOrFail($p['id']) : $this->pages()->make();
+            $page->fill(['platform' => $p['platform'], 'name' => trim($p['name']), 'url' => trim((string) $p['url']) ?: null, 'followers_start' => $p['followers_start']])->save();
+            $garde[] = $page->id;
+        }
+        $this->pages()->whereNotIn('id', $garde)->delete();
+    }
+
+    /** Rubriques que le responsable remplit : [champ => libellé]. */
+    public const FICHE = ['logo_path' => 'logo', 'description' => 'présentation', 'sector' => 'secteur', 'city' => 'ville', 'products' => 'produits et services', 'audience' => 'clients visés', 'tone' => 'ton', 'need' => 'besoin', 'objectives' => 'objectifs', 'hours' => 'horaires'];
+
+    /** Rubriques encore vides. */
+    public function manquants(): array
+    {
+        return array_values(array_filter(self::FICHE, fn ($l, $k) => blank($this->$k), ARRAY_FILTER_USE_BOTH));
+    }
+
+    public function completude(): int
+    {
+        return (int) round((1 - count($this->manquants()) / count(self::FICHE)) * 100);
+    }
+
+    /* ---------- Invitation ---------- */
+
+    public const INVITATION_JOURS = 30;
+
+    /** État du responsable : [libellé, ton]. */
+    public function etatResponsable(): array
+    {
+        return match (true) {
+            $this->user?->status === 'suspendu' => ['Accès coupé', 'bad'],
+            (bool) $this->user_id => ['Compte actif', 'ok'],
+            (bool) $this->declined_at => ['Invitation refusée', 'bad'],
+            (bool) $this->access_hash && $this->invitationExpiree() => ['Invitation expirée', 'warn'],
+            (bool) $this->access_hash => ['En attente de réponse', 'info'],
+            default => ['Pas encore invité', 'mute'],
+        };
+    }
+
+    public function invitationExpiree(): bool
+    {
+        return ! $this->invited_at || $this->invited_at->copy()->addDays(self::INVITATION_JOURS)->isPast();
+    }
+
+    public function messageInvitation(): string
+    {
+        return 'Bonjour '.$this->manager_name.', bonne nouvelle : « '.$this->name.' » a été sélectionnée pour le programme RECO 60 de l\'École Virtuelle des Créatifs. Un étudiant travaillera gratuitement avec vous pendant 60 jours. Pour accepter et créer votre espace : '.$this->lien().' (lien personnel, valable '.self::INVITATION_JOURS.' jours).';
+    }
 
     public static function parJeton(string $token): ?self
     {
         return strlen($token) === 48 ? static::where('access_hash', hash('sha256', $token))->first() : null;
     }
 
-    /** Crée un nouveau lien ; l'ancien cesse aussitôt de fonctionner. */
+    /** Crée une nouvelle invitation ; l'ancien cesse aussitôt de fonctionner. */
     public function renouvelerLien(): void
     {
         $token = Str::random(48);
-        $this->update(['access_token' => $token, 'access_hash' => hash('sha256', $token), 'last_access_at' => null]);
+        $this->update(['access_token' => $token, 'access_hash' => hash('sha256', $token), 'last_access_at' => null, 'invited_at' => now(), 'declined_at' => null, 'declined_reason' => null]);
     }
 
     public function couperLien(): void
@@ -58,7 +143,7 @@ class RecoCompany extends Model
 
     public function lien(): ?string
     {
-        return $this->access_hash ? route('reco.responsable', $this->access_token) : null;
+        return $this->access_hash ? route('reco.invitation', $this->access_token) : null;
     }
 
     /** Numéro au format wa.me ; un numéro ivoirien à 10 chiffres reçoit l'indicatif 225. */

@@ -68,9 +68,8 @@ class RecoAttribution
             ]);
         });
 
-        if (! $company->refresh()->access_hash) {
-            $company->renouvelerLien();
-        }
+        $company->refresh()->user?->notify(new Avis('Votre étudiant RECO 60', $student->user->name.' travaille avec vous pour 60 jours, à partir du '.$project->started_on->translatedFormat('j F Y').'. Donnez-lui sa première tâche.',
+            route('entreprise.accueil'), 'fa-user-graduate', 'ok', true));
         $student->user->notify(new Avis('Votre entreprise RECO 60', 'Vous êtes attribué(e) à « '.$company->name.' ». Début le '.$project->started_on->translatedFormat('j F Y').', pour 60 jours. Votre responsable : '.$company->manager_name.'.',
             route('etudiant.reco'), 'fa-building', 'ok', true));
         AuditLog::record('RECO 60 : entreprise attribuée', $company->name.' — '.$student->user->name);

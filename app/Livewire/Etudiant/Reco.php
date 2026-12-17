@@ -104,6 +104,7 @@ class Reco extends Page
         $t->update($data);
         $this->reset('preuve');
         $this->closeModal();
+        $t->project->company?->user?->notify(new Avis('Travail à confirmer', $this->student()->name.' a rendu « '.$t->title.' ».', route('entreprise.accueil'), 'fa-user-check', 'warn', true));
         $this->toast('Travail envoyé. Votre responsable doit le confirmer.');
     }
 
@@ -171,7 +172,8 @@ class Reco extends Page
             'steps' => collect($p->steps)->map(fn ($s) => array_merge($s, ['done' => true]))->all()]);
         $this->reset('rapport');
         $this->notifierFormateurs($p->formation_id, 'Rapport RECO 60 rendu', $this->student()->name.' a rendu le rapport final de « '.$p->name.' ».');
-        $this->toast('Rapport final rendu. Votre formateur va l\'évaluer.');
+        $p->company?->user?->notify(new Avis('Rapport final à évaluer', $this->student()->name.' a rendu son rapport final. Votre évaluation compte pour son certificat.', route('entreprise.evaluation'), 'fa-star', 'warn', true));
+        $this->toast('Rapport final rendu. Votre responsable va vous évaluer.');
     }
 
     public function closeModal(): void
@@ -199,7 +201,7 @@ class Reco extends Page
         $s = $this->student();
         $fs = $this->formationsReco();
         $f = $this->formation();
-        $p = $this->projet()?->load('entries.feedbackAuthor', 'evaluator', 'company.pages', 'tasks.page', 'attendances');
+        $p = $this->projet()?->load('entries.feedbackAuthor', 'evaluator', 'company.pages', 'company.documents', 'company.user', 'tasks.page', 'attendances', 'reviews');
 
         return $this->page('livewire.etudiant.reco', compact('s', 'fs', 'f', 'p'), 'RECO 60', 'Espace étudiant <span class="sep">›</span> RECO 60');
     }

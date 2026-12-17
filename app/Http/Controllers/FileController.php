@@ -228,24 +228,23 @@ class FileController extends Controller
         return Storage::disk('local')->download($task->file_path, $task->file_name);
     }
 
-    /** Fichiers ouverts depuis le lien privé du responsable : uniquement ceux de l'attribution en cours. */
-    public function recoResponsable(string $token, string $type, int $id)
+    /** Document de l'entreprise : son responsable, l'étudiant attribué et l'équipe. */
+    public function recoDocument(Request $request, \App\Models\RecoDocument $document)
     {
-        $p = \App\Models\RecoCompany::parJeton($token)?->current;
-        abort_unless($p, 404);
-        [$path, $name] = match ($type) {
-            'tache' => array_values($p->tasks()->findOrFail($id)->only('file_path', 'file_name')),
-            'journal' => array_values($p->entries()->findOrFail($id)->only('file_path', 'file_name')),
-            'rapport' => $id === $p->id ? [$p->report_path, $p->report_name] : [null, null],
-        };
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        $u = $request->user();
+        $co = $document->company;
+        $allowed = $co->user_id === $u->id || $u->can('admin.reco')
+            || ($u->student && $co->projects()->where('student_id', $u->student->id)->whereIn('status', RecoProject::OPEN)->exists())
+            || $co->projects()->whereIn('formation_id', $u->taughtFormationIds())->exists();
+        abort_unless($allowed, 403);
+        abort_unless(Storage::disk('local')->exists($document->file_path), 404);
 
-        return Storage::disk('local')->download($path, $name);
+        return Storage::disk('local')->download($document->file_path, $document->file_name);
     }
 
     private function authorizeReco(Request $request, RecoProject $p): void
     {
         $u = $request->user();
-        abort_unless($u->id === $p->student->user_id || in_array($p->formation_id, $u->taughtFormationIds()) || $u->can('admin.reco'), 403);
+        abort_unless($u->id === $p->student->user_id || ($p->company && $p->company->user_id === $u->id) || in_array($p->formation_id, $u->taughtFormationIds()) || $u->can('admin.reco'), 403);
     }
 }

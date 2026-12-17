@@ -39,12 +39,18 @@ class User extends Authenticatable
         return $this->hasOne(Student::class);
     }
 
+    /** Entreprise gérée par ce responsable (RECO 60). */
+    public function recoCompany(): HasOne
+    {
+        return $this->hasOne(RecoCompany::class);
+    }
+
     public function trainerProfiles(): HasMany
     {
         return $this->hasMany(Trainer::class);
     }
 
-    /** Espace de l'utilisateur : etudiant, formateur ou admin. */
+    /** Espace de l'utilisateur : etudiant, formateur, entreprise ou admin. */
     public function space(): string
     {
         if ($this->hasRole('etudiant')) {
@@ -52,6 +58,9 @@ class User extends Authenticatable
         }
         if ($this->hasRole('formateur')) {
             return 'formateur';
+        }
+        if ($this->hasRole('entreprise')) {
+            return 'entreprise';
         }
 
         return 'admin';
@@ -62,6 +71,7 @@ class User extends Authenticatable
         return match ($this->space()) {
             'etudiant' => 'etudiant.accueil',
             'formateur' => 'formateur.accueil',
+            'entreprise' => 'entreprise.accueil',
             default => 'admin.dashboard',
         };
     }
@@ -88,6 +98,7 @@ class User extends Authenticatable
         return match ($this->space()) {
             'etudiant' => 'Étudiant · '.($this->student?->formations->pluck('code')->implode(' + ') ?? ''),
             'formateur' => 'Formateur · '.Formation::whereIn('id', $this->taughtFormationIds())->pluck('code')->implode(' + '),
+            'entreprise' => 'Entreprise · '.($this->recoCompany?->name ?? ''),
             default => $this->getRoleNames()->first() ?? 'Administration',
         };
     }

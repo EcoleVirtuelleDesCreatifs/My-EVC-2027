@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Entreprise\Responsable;
+use App\Livewire\Entreprise\Accueil;
+use App\Livewire\Entreprise\Evaluation;
+use App\Livewire\Entreprise\Fiche;
+use App\Livewire\Entreprise\Invitation;
 use App\Livewire\Etudiant\Reco as RecoEtudiant;
 use App\Livewire\Gestion\Reco as RecoSuivi;
 use App\Livewire\Gestion\RecoEntreprises;
@@ -12,6 +15,7 @@ use App\Models\RecoCompany;
 use App\Models\RecoProject;
 use App\Models\Student;
 use App\Models\User;
+use App\Notifications\InvitationEntreprise;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -47,12 +51,31 @@ class RecoEntreprisesTest extends TestCase
             ->set('attribution', ['cible' => $s->id.'-'.Formation::where('code', $code)->value('id'), 'debut' => $debut ?? now()->toDateString()])->call('attribuer');
     }
 
-    /** Espace du responsable, ouvert sans compte. */
-    private function responsable(RecoCompany $co)
+    /** Compte du responsable, créé par l'invitation au premier appel. */
+    private function compte(RecoCompany $co): User
     {
-        auth()->logout();
+        if (! $co->fresh()->user_id) {
+            $co->fresh()->renouvelerLien();
+            auth()->logout();
+            Livewire::test(Invitation::class, ['token' => $co->fresh()->access_token])->set('email', 'resp'.$co->id.'@example.test')
+                ->set('password', 'motdepasse1')->set('password_confirmation', 'motdepasse1')->set('accord', true)->call('accepter')->assertHasNoErrors()->assertRedirect(route('entreprise.fiche'));
+        }
 
-        return Livewire::test(Responsable::class, ['token' => $co->fresh()->access_token]);
+        return $co->fresh()->user;
+    }
+
+    private function responsable(RecoCompany $co, string $page = Accueil::class)
+    {
+        return Livewire::actingAs($this->compte($co))->test($page);
+    }
+
+    private function noter($lw, int $note, string $avis)
+    {
+        foreach (array_keys(\App\Models\RecoReview::CRITERES) as $k) {
+            $lw->set('notes.'.$k, $note);
+        }
+
+        return $lw->set('commentaire', $avis)->call('enregistrer');
     }
 
     /** Ni dans le menu, ni par l'adresse directe. */
@@ -107,7 +130,7 @@ class RecoEntreprisesTest extends TestCase
 
         $this->attribuer($co, $a)->assertHasNoErrors();
         $this->assertSame(1, $a->user->notifications()->count());
-        Livewire::actingAs($a->user)->test(RecoEtudiant::class)->assertSee('Saveurs d\'Abidjan')->assertSee('Mme Koffi')->assertSee('Pointer ma journée')->assertDontSee($co->fresh()->access_token);
+        Livewire::actingAs($a->user)->test(RecoEtudiant::class)->assertSee('Saveurs d\'Abidjan')->assertSee('Mme Koffi')->assertSee('Pointer ma journée');
 
         $this->attribuer($co, $b)->assertHasErrors('attribution.cible');                              // entreprise occupée
         $this->attribuer($this->entreprise('Deuxième'), $a)->assertHasErrors('attribution.cible');     // étudiant déjà placé
@@ -136,7 +159,7 @@ class RecoEntreprisesTest extends TestCase
         $this->attribuer($co, $s)->assertHasNoErrors();
         $p = RecoProject::firstOrFail();
 
-        // Le responsable donne une tâche, sans compte
+        // Le responsable donne une tâche
         $this->responsable($co)->assertSee('Aucune tâche pour le moment')->call('nouvelleTache')->set('t.title', 'Audit Instagram')->set('t.reco_page_id', (string) $co->pages[0]->id)
             ->set('t.due_on', now()->addDays(2)->toDateString())->call('enregistrerTache')->assertHasNoErrors();
         $t = $p->tasks()->firstOrFail();
@@ -155,25 +178,30 @@ class RecoEntreprisesTest extends TestCase
         Livewire::actingAs($s->user)->test(RecoEtudiant::class)->assertSee('Ajoutez le lien.')->call('ouvrirTache', $t->id)->set('t.note', 'Lien ajouté')->call('rendreTache')->assertHasNoErrors();
         $this->assertNotNull($t->fresh()->file_path);       // la première preuve est conservée
         $a = $p->attendances()->first();
-        $this->responsable($co)->call('confirmerTache', $t->id)->call('confirmerJour', $a->id, 'retard');
+        $this->noter($this->responsable($co, Evaluation::class), 3, 'Bon début, à confirmer.')->assertHasNoErrors();
+        $this->responsable($co)->call('ouvrirConfirmation', $t->id)->set('note', 9)->call('confirmerTache')->assertHasErrors('note')->set('note', 4)->call('confirmerTache')->assertHasNoErrors()->call('confirmerJour', $a->id, 'retard');
+        $this->assertSame(4, $t->fresh()->rating);
+        $this->assertNull($p->fresh()->manager_confirmed_at);   // un bilan de mi-parcours ne vaut pas avis final
+        Livewire::actingAs($s->user)->test(RecoEtudiant::class)->assertSee('Bilan de mi-parcours')->assertSee('12 / 20');
         $p = $p->fresh();
         $this->assertSame([1, 1, 'retard'], [$p->tasksDone(), $p->daysPresent(), $a->fresh()->status]);
 
         // Une tâche terminée ne valide pas le RECO : il faut le rapport, l'avis, puis l'évaluation
         $cm = Formation::where('code', 'CM')->first();
         $this->assertFalse($s->fresh()->certificationChecks($cm)['RECO 60 évalué']);
-        $this->responsable($co)->call('donnerAvis')->assertStatus(422);
         Livewire::actingAs($s->user)->test(RecoEtudiant::class)->set('rapport', UploadedFile::fake()->create('rapport.pdf', 40, 'application/pdf'))->call('rendreRapport')->assertHasNoErrors();
 
         Livewire::actingAs($this->admin)->test(RecoFiche::class, ['project' => $p->fresh()])->set('evaluation', 'Très bon travail suivi.')->call('evaluer')->assertHasErrors('evaluation');
         $this->assertSame('rendu', $p->fresh()->status);
-        $this->responsable($co)->set('appreciation', 'Excellent')->set('avis', 'Étudiant sérieux et ponctuel.')->call('donnerAvis')->assertHasNoErrors();
-        $this->responsable($co)->set('appreciation', 'Acquis')->set('avis', 'Je change mon avis final.')->call('donnerAvis')->assertStatus(422);
+        $this->responsable($co, Evaluation::class)->set('commentaire', 'Sans les notes, refusé.')->call('enregistrer')->assertHasErrors('notes.qualite');
+        $this->noter($this->responsable($co, Evaluation::class), 5, 'Étudiant sérieux et ponctuel.')->assertHasNoErrors();
+        $this->noter($this->responsable($co, Evaluation::class), 1, 'Je change mon avis final.')->assertStatus(422);
+        $this->assertSame('Excellent', $p->fresh()->manager_appreciation);
         Livewire::actingAs($this->admin)->test(RecoFiche::class, ['project' => $p->fresh()])->assertSet('appreciation', 'Excellent')->assertSee('Étudiant sérieux')
             ->set('evaluation', 'Très bon travail suivi.')->call('evaluer')->assertHasNoErrors();
         $this->assertTrue($s->fresh()->certificationChecks($cm)['RECO 60 évalué']);
         $this->assertNull($co->fresh()->current);           // l'entreprise redevient disponible
-        $this->responsable($co)->assertSee('Aucun étudiant ne travaille');
+        $this->responsable($co)->assertSee('Votre étudiant arrive bientôt');
     }
 
     public function test_evaluation_possible_si_le_responsable_ne_repond_pas(): void
@@ -195,29 +223,109 @@ class RecoEntreprisesTest extends TestCase
         $this->actingAs($b->user)->get(route('fichier.reco.tache', $tb))->assertOk();
         $this->actingAs($a->user)->get(route('fichier.reco.tache', $tb))->assertForbidden();
         // Le responsable de A ne peut pas ouvrir les fichiers de B
-        auth()->logout();
-        $this->get(route('reco.responsable.fichier', [RecoCompany::where('name', 'A')->first()->access_token, 'tache', $tb->id]))->assertNotFound();
-        $this->get(route('reco.responsable.fichier', [RecoCompany::where('name', 'B')->first()->access_token, 'tache', $tb->id]))->assertOk();
+        $doc = RecoCompany::where('name', 'B')->first()->documents()->create(['title' => 'Charte', 'file_path' => 'reco/b.pdf', 'file_name' => 'b.pdf']);
+        [$ra, $rb] = [$this->compte(RecoCompany::where('name', 'A')->first()), $this->compte(RecoCompany::where('name', 'B')->first())];
+        foreach ([route('fichier.reco.tache', $tb), route('fichier.reco.document', $doc)] as $url) {
+            $this->actingAs($ra)->get($url)->assertForbidden();
+            $this->actingAs($a->user)->get($url)->assertForbidden();
+            $this->actingAs($rb)->get($url)->assertOk();
+            $this->actingAs($b->user)->get($url)->assertOk();
+        }
         $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
         Livewire::actingAs($a->user)->test(RecoEtudiant::class)->call('commencer', $tb->id);
     }
 
-    public function test_lien_du_responsable_secret_et_revocable(): void
+    public function test_invitation_envoyee_acceptee_une_seule_fois(): void
+    {
+        Notification::fake();
+        $co = $this->entreprise();
+        $lw = Livewire::actingAs($this->admin)->test(RecoEntreprises::class)->assertSee('Pas encore invité')->call('inviter', $co->id)->assertSee('Envoyer l\'invitation', false);
+        Notification::assertNothingSent();   // pas d'e-mail connu : WhatsApp seulement
+        $co->update(['manager_email' => 'mme@example.test']);
+        $lw->call('inviter', $co->id);
+        Notification::assertSentOnDemand(InvitationEntreprise::class, fn ($n) => str_contains((string) $n->toMail($n)->render(), $co->fresh()->lien()));
+
+        $co->refresh();
+        $token = $co->access_token;
+        $this->assertNotSame($token, $co->getRawOriginal('access_token'));   // chiffré en base
+        auth()->logout();
+        $this->get($co->lien())->assertOk()->assertSee('est sélectionnée pour le RECO 60')->assertSee('noindex', false)->assertSee('no-referrer', false);
+        $this->assertDatabaseCount('site_visits', 0);
+
+        $remplir = fn ($email) => Livewire::test(Invitation::class, ['token' => $token])->set('email', $email)->set('password', 'motdepasse1')->set('password_confirmation', 'motdepasse1');
+        $remplir('mme@example.test')->call('accepter')->assertHasErrors('accord');
+        $remplir($this->admin->email)->set('accord', true)->call('accepter')->assertHasErrors('email');
+        $remplir('mme@example.test')->set('accord', true)->call('accepter')->assertHasNoErrors();
+        $this->assertSame('entreprise', $co->fresh()->user->space());
+        $this->post(route('logout'));
+        $this->post(route('login.attempt'), ['login' => 'mme@example.test', 'password' => 'motdepasse1'])->assertRedirect(route('entreprise.accueil'));
+        $this->get(route('reco.invitation', $token))->assertNotFound();   // ne sert qu'une fois
+        $this->get(route('reco.invitation', str_repeat('a', 48)))->assertNotFound();
+    }
+
+    public function test_invitation_refusee_ou_expiree(): void
     {
         $co = $this->entreprise();
-        $this->attribuer($co, $this->makeStudent(['CM']));
-        $url = $co->fresh()->lien();
-        $token = $co->fresh()->access_token;
-        $this->assertNotSame($token, $co->fresh()->getRawOriginal('access_token'));   // chiffré en base
-        auth()->logout();
-        $this->get($url)->assertOk()->assertSee('noindex', false)->assertSee('no-referrer', false);
-        $this->assertDatabaseCount('site_visits', 0);
-        $this->get(route('reco.responsable', str_repeat('a', 48)))->assertNotFound();
+        $co->renouvelerLien();
+        Livewire::test(Invitation::class, ['token' => $co->access_token])->set('motif', 'Pas le temps')->call('refuser')->assertSee('Merci pour votre réponse')->call('accepter')->assertStatus(422);
+        $this->assertSame('Pas le temps', $co->fresh()->declined_reason);
+        $co->refresh()->renouvelerLien();
+        $this->travel(31)->days();
+        $this->get($co->fresh()->lien())->assertOk()->assertSee('Cette invitation a expiré');
+    }
 
-        $ouvert = Livewire::test(Responsable::class, ['token' => $token]);
-        $co->fresh()->couperLien();
-        $ouvert->call('nouvelleTache')->assertStatus(404);   // page déjà ouverte : l'accès cesse aussitôt
-        $this->get($url)->assertNotFound();
+    public function test_le_compte_entreprise_est_cloisonne(): void
+    {
+        $co = $this->entreprise();
+        $s = $this->makeStudent(['CM']);
+        $this->attribuer($co, $s);
+        $u = $this->compte($co);
+        $noms = collect(app('router')->getRoutes()->getRoutesByName())->filter(fn ($r) => in_array('GET', $r->methods()) && in_array('active', $r->gatherMiddleware()) && ! $r->parameterNames())->keys();
+        $ouvertes = ['myevc', 'myevc.notifications', 'myevc.profil', 'entreprise.accueil', 'entreprise.evaluation', 'entreprise.fiche'];
+        $this->assertGreaterThan(40, $noms->count());
+        foreach ($noms as $nom) {
+            $r = $this->actingAs($u)->get(route($nom));
+            in_array($nom, $ouvertes, true) ? $this->assertLessThan(400, $r->status(), $nom) : $this->assertSame(403, $r->status(), $nom);
+        }
+        $this->actingAs($u)->get(route('admin.etudiant', $s))->assertForbidden();
+        $this->actingAs($u)->get(route('pdf.attestation', $s))->assertForbidden();
+        // Absent de l'équipe, dans la messagerie comme dans les utilisateurs
+        $msg = app(\App\Services\MessagingService::class);
+        $this->assertFalse($msg->recipients($s->user)->contains('id', $u->id));
+        $this->assertFalse($msg->recipients($this->admin)->contains('id', $u->id));
+        Livewire::actingAs($this->admin)->test(\App\Livewire\Admin\Utilisateurs::class)->assertDontSee($u->email);
+        // Et les autres espaces ne peuvent pas entrer chez lui
+        foreach ([$s->user, $this->admin] as $autre) {
+            $this->actingAs($autre)->get(route('entreprise.accueil'))->assertForbidden();
+        }
+        // Accès coupé : même une page déjà ouverte ne répond plus
+        $ouvert = Livewire::actingAs($u)->test(Accueil::class);
+        Livewire::actingAs($this->admin)->test(RecoEntreprises::class)->call('basculerAcces', $co->id)->assertSee('Accès coupé');
+        $this->actingAs($u->fresh());
+        $ouvert->call('nouvelleTache')->assertForbidden();
+    }
+
+    public function test_le_responsable_remplit_sa_fiche_et_l_etudiant_la_voit(): void
+    {
+        Storage::fake('public');
+        $co = $this->entreprise();
+        $autre = $this->entreprise('Autre');
+        $s = $this->makeStudent(['CM']);
+        $this->attribuer($co, $s);
+        $avant = $co->completude();
+        $this->responsable($co, Fiche::class)->set('c.description', 'Traiteur depuis 2015')->set('c.tone', 'Chaleureux')->set('c.website', 'javascript:1')->call('enregistrer')->assertHasErrors('c.website')
+            ->set('c.website', 'https://example.test')->set('logo', UploadedFile::fake()->image('logo.png', 200, 200))->set('c.notes', 'piratage')->set('c.user_id', '1')->call('enregistrer')->assertHasNoErrors()
+            ->set('docTitre', 'Charte')->set('doc', UploadedFile::fake()->create('charte.pdf', 30, 'application/pdf'))->call('ajouterDocument')->assertHasNoErrors();
+        $co->refresh();
+        $this->assertGreaterThan($avant, $co->completude());
+        $this->assertNull($co->notes);                         // champ interne non modifiable
+        $this->assertSame($this->compte($co)->id, $co->user_id);
+        Storage::disk('public')->assertExists($co->logo_path);
+        Livewire::actingAs($s->user)->test(RecoEtudiant::class)->assertSee('Traiteur depuis 2015')->assertSee('Charte')->assertSee('Chaleureux');
+        $this->responsable($co, Fiche::class)->call('retirerDocument', $co->documents()->first()->id);
+        $this->assertSame(0, $co->documents()->count());
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $this->responsable($co, Fiche::class)->set('pages.0.id', $autre->pages()->value('id'))->call('enregistrer');
     }
 
     public function test_fin_d_attribution_garde_l_historique_et_permet_une_nouvelle_entreprise(): void

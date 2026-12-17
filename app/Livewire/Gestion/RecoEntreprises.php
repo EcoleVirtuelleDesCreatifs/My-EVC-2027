@@ -8,8 +8,10 @@ use App\Models\Formation;
 use App\Models\RecoCompany;
 use App\Models\RecoProject;
 use App\Models\Student;
+use App\Notifications\InvitationEntreprise;
 use App\Services\RecoAttribution;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Attributes\Url;
 
 /** RECO 60 : entreprises partenaires, pages, lien du responsable et attribution aux étudiants (administration). */
@@ -80,32 +82,21 @@ class RecoEntreprises extends Page
     public function enregistrer(): void
     {
         abort_if($this->edition === null, 422);
-        // Une ligne de page laissée entièrement vide est ignorée.
-        $this->pages = array_values(array_filter($this->pages, fn ($p) => ($p['id'] ?? null) || trim(($p['name'] ?? '').($p['url'] ?? '')) !== ''));
-        $this->pages = array_map(fn ($p) => ['followers_start' => ($p['followers_start'] ?? '') === '' ? null : $p['followers_start']] + $p, $this->pages);
+        $this->pages = RecoCompany::nettoyerPages($this->pages);
         $data = $this->validate([
             'c.name' => 'required|string|max:150', 'c.sector' => 'nullable|string|max:120', 'c.city' => 'nullable|string|max:120',
             'c.manager_name' => 'required|string|max:120', 'c.manager_role' => 'nullable|string|max:120',
-            'c.manager_phone' => ['required', 'string', 'max:40', 'regex:/^(\D*\d){8,15}\D*$/'], 'c.manager_email' => 'nullable|email|max:190',
+            'c.manager_phone' => ['required', 'string', 'max:40', 'regex:'.RecoCompany::TELEPHONE], 'c.manager_email' => 'nullable|email|max:190',
             'c.need' => 'nullable|string|max:3000', 'c.objectives' => 'nullable|string|max:3000', 'c.notes' => 'nullable|string|max:3000', 'c.active' => 'boolean',
-            'pages' => 'array|max:20', 'pages.*.platform' => 'required|in:'.implode(',', RecoCompany::PLATFORMS), 'pages.*.name' => 'required|string|max:150',
-            'pages.*.url' => 'nullable|url:http,https|max:500', 'pages.*.followers_start' => 'nullable|integer|min:0|max:2000000000',
-        ], ['c.manager_phone.regex' => 'Saisissez un numéro WhatsApp valide.', 'pages.*.url.url' => 'Le lien doit commencer par https://'],
-            ['c.name' => 'nom de l\'entreprise', 'c.manager_name' => 'nom du responsable', 'c.manager_phone' => 'numéro WhatsApp', 'c.manager_email' => 'e-mail', 'pages.*.name' => 'nom de la page', 'pages.*.followers_start' => 'abonnés au départ']);
+        ] + RecoCompany::REGLES_PAGES, RecoCompany::MESSAGES, RecoCompany::LIBELLES);
 
         DB::transaction(function () use ($data) {
             $co = $this->edition ? RecoCompany::findOrFail($this->edition) : new RecoCompany(['created_by' => auth()->id()]);
             $co->fill(array_map(fn ($v) => is_string($v) ? (trim($v) === '' ? null : trim($v)) : $v, $data['c']))->save();
-            $garde = [];
-            foreach ($this->pages as $p) {
-                $page = $p['id'] ? $co->pages()->findOrFail($p['id']) : $co->pages()->make();
-                $page->fill(['platform' => $p['platform'], 'name' => trim($p['name']), 'url' => trim((string) $p['url']) ?: null, 'followers_start' => $p['followers_start']])->save();
-                $garde[] = $page->id;
-            }
-            $co->pages()->whereNotIn('id', $garde)->delete();
+            $co->enregistrerPages($this->pages);
             AuditLog::record($this->edition ? 'RECO 60 : entreprise modifiée' : 'RECO 60 : entreprise ajoutée', $co->name);
         });
-        $this->toast($this->edition ? 'Entreprise mise à jour.' : 'Entreprise enregistrée. Vous pouvez l\'attribuer à un étudiant.');
+        $this->toast($this->edition ? 'Entreprise mise à jour.' : 'Entreprise enregistrée. Envoyez maintenant l\'invitation à son responsable.');
         $this->closeModal();
     }
 
@@ -117,7 +108,10 @@ class RecoEntreprises extends Page
 
             return;
         }
+        $user = $co->user;
         $co->delete();
+        $user?->notifications()->delete();
+        $user?->delete();   // compte du responsable, sans autre usage
         AuditLog::record('RECO 60 : entreprise supprimée', $co->name);
         $this->toast('Entreprise supprimée.');
     }
@@ -137,7 +131,7 @@ class RecoEntreprises extends Page
             [], ['attribution.cible' => 'étudiant', 'attribution.debut' => 'date de début']);
         [$sid, $fid] = explode('-', $this->attribution['cible']);
         $p = $service->attribuer(RecoCompany::findOrFail($this->cible), Student::findOrFail($sid), Formation::findOrFail($fid), $this->attribution['debut']);
-        $this->toast('Entreprise attribuée à '.$p->student->user->name.', qui vient d\'être prévenu(e). Envoyez maintenant le lien au responsable.');
+        $this->toast('Entreprise attribuée à '.$p->student->user->name.', qui vient d\'être prévenu(e).');
         $this->closeModal();
     }
 
@@ -156,22 +150,37 @@ class RecoEntreprises extends Page
         $this->closeModal();
     }
 
-    /* ---------- Lien du responsable ---------- */
+    /* ---------- Invitation et accès du responsable ---------- */
 
-    public function nouveauLien(int $id): void
+    /** Crée l'invitation (ou la renouvelle : l'ancien lien cesse de fonctionner) et l'envoie par e-mail si l'adresse est connue. */
+    public function inviter(int $id): void
     {
         $co = RecoCompany::findOrFail($id);
+        abort_if($co->user_id || ! $co->active, 422, 'Invitation impossible pour cette entreprise.');
         $co->renouvelerLien();
-        AuditLog::record('RECO 60 : lien du responsable créé', $co->name);
-        $this->toast('Nouveau lien créé. L\'ancien ne fonctionne plus.');
+        if ($co->manager_email) {
+            Notification::route('mail', $co->manager_email)->notify(new InvitationEntreprise($co));
+        }
+        AuditLog::record('RECO 60 : entreprise invitée', $co->name);
+        $this->toast($co->manager_email ? 'Invitation envoyée à '.$co->manager_email.'. Envoyez-la aussi par WhatsApp.' : 'Invitation prête : envoyez-la par WhatsApp.');
     }
 
-    public function couperLien(int $id): void
+    public function annulerInvitation(int $id): void
     {
-        $co = RecoCompany::findOrFail($id);
+        $co = RecoCompany::whereNull('user_id')->findOrFail($id);
         $co->couperLien();
-        AuditLog::record('RECO 60 : lien du responsable coupé', $co->name);
-        $this->toast('Le lien ne fonctionne plus.');
+        AuditLog::record('RECO 60 : invitation annulée', $co->name);
+        $this->toast('L\'invitation ne fonctionne plus.');
+    }
+
+    /** Coupe ou rétablit l'accès du responsable à son espace. */
+    public function basculerAcces(int $id): void
+    {
+        $co = RecoCompany::with('user')->findOrFail($id);
+        abort_unless($co->user?->space() === 'entreprise', 422);
+        $co->user->update(['status' => $co->user->status === 'suspendu' ? 'actif' : 'suspendu']);
+        AuditLog::record('RECO 60 : accès du responsable '.($co->user->status === 'suspendu' ? 'coupé' : 'rétabli'), $co->name);
+        $this->toast($co->user->status === 'suspendu' ? 'L\'accès du responsable est coupé.' : 'L\'accès du responsable est rétabli.');
     }
 
     public function closeModal(): void
@@ -181,7 +190,7 @@ class RecoEntreprises extends Page
 
     public function render(RecoAttribution $service)
     {
-        $toutes = RecoCompany::with('pages', 'current.student.user', 'current.formation', 'projects.student.user')->orderBy('name')->get();
+        $toutes = RecoCompany::with('pages', 'user', 'current.student.user', 'current.formation', 'projects.student.user')->orderBy('name')->get();
         $terme = mb_strtolower(trim($this->q));
         $items = $toutes->when($terme !== '', fn ($c) => $c->filter(fn ($co) => str_contains(mb_strtolower(implode(' ', [$co->name, $co->sector, $co->city, $co->manager_name, $co->current?->student->user->name])), $terme)))
             ->when($this->etat === 'libre', fn ($c) => $c->filter(fn ($co) => $co->active && ! $co->current))

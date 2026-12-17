@@ -80,6 +80,7 @@ class Utilisateurs extends Page
         $user = User::with('roles')->findOrFail($id);
         $error = match (true) {
             $user->id === auth()->id() => 'Vous ne pouvez pas supprimer votre propre compte.',
+            $user->hasRole('entreprise') => 'Un responsable d\'entreprise se gère depuis RECO 60 › Entreprises.',
             $user->hasRole('etudiant') => 'Un étudiant se gère depuis sa fiche étudiant.',
             $user->hasRole('Super Administrateur') && $user->status !== 'suspendu' && User::role('Super Administrateur')->where('status', '!=', 'suspendu')->count() <= 1 => 'Impossible de supprimer le dernier Super Administrateur actif.',
             default => null,
@@ -122,7 +123,7 @@ class Utilisateurs extends Page
 
     public function render()
     {
-        $team = User::with('roles', 'trainerProfiles.formation')->whereDoesntHave('roles', fn ($q) => $q->where('name', 'etudiant'))->orderBy('name')->get();
+        $team = User::with('roles', 'trainerProfiles.formation')->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['etudiant', 'entreprise']))->orderBy('name')->get();
 
         return $this->page('livewire.admin.utilisateurs', ['team' => $team, 'formations' => Formation::active()->get(), 'modules' => RolesSeeder::MODULES],
             'Utilisateurs et rôles', 'Administration <span class="sep">›</span> Système',

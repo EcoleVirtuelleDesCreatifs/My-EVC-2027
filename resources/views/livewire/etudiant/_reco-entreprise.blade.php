@@ -16,7 +16,8 @@
           <div class="rt-h"><div class="rt-t">{{ $t->title }}</div><x-pill :tone="$t->statusTone()">{{ $t->statusLabel() }}</x-pill></div>
           <div class="small muted">{{ collect([$t->page?->label(), $t->due_on ? 'Pour le '.$t->due_on->translatedFormat('j F') : null])->filter()->implode(' · ') }}@if ($t->isLate())<span class="reco-alert">En retard</span>@endif</div>
           @if ($t->details)<div class="small mt-1" style="white-space:pre-line">{{ $t->details }}</div>@endif
-          @if ($t->manager_comment)<div class="rt-note"><b>À reprendre :</b> {{ $t->manager_comment }}</div>@endif
+          @if ($t->rating)<x-etoiles :note="$t->rating" />@endif
+          @if ($t->manager_comment)<div class="rt-note"><b>{{ $t->status === 'termine' ? $co->manager_name : 'À reprendre' }} :</b> {{ $t->manager_comment }}</div>@endif
           @if ($actif && in_array($t->status, ['a_faire', 'en_cours'], true))
             <div class="d-flex flex-wrap gap-2 mt-2">@if ($t->status === 'a_faire')<button class="btn btn-ghost btn-sm" wire:click="commencer({{ $t->id }})">Commencer</button>@endif<button class="btn btn-primary btn-sm" wire:click="ouvrirTache({{ $t->id }})"><i class="fa-solid fa-paper-plane"></i>Rendre mon travail</button></div>
           @elseif ($actif && $t->status === 'a_confirmer')
@@ -29,13 +30,8 @@
     </x-panel>
   </div>
   <div class="stack">
-    <x-panel title="Mon entreprise">
-      <b>{{ $co->name }}</b><div class="small muted mb-3">{{ collect([$co->sector, $co->city])->filter()->implode(' · ') }}</div>
-      <div class="small">Responsable</div><b>{{ $co->manager_name }}</b>@if ($co->manager_role)<div class="small muted">{{ $co->manager_role }}</div>@endif
-      <a class="btn btn-ghost btn-sm mt-2" href="{{ $co->whatsapp() }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i>{{ $co->manager_phone }}</a>
-      @if ($co->need)<p class="small mt-3 mb-0" style="white-space:pre-line"><b>Besoin :</b> {{ $co->need }}</p>@endif
-      @if ($co->objectives)<p class="small mt-2 mb-0" style="white-space:pre-line"><b>Objectifs :</b> {{ $co->objectives }}</p>@endif
-    </x-panel>
+    @include('livewire.partials.reco-bilans')
+    <x-panel title="Mon entreprise">@include('livewire.partials.reco-fiche-entreprise')</x-panel>
     @if ($co->pages->isNotEmpty())
       <x-panel title="Pages à gérer">
         @foreach ($co->pages as $pg)

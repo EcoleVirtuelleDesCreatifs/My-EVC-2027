@@ -13,7 +13,8 @@
           <div class="reco-task"><div class="rt-h"><div class="rt-t">{{ $t->title }}</div><x-pill :tone="$t->statusTone()">{{ $t->statusLabel() }}</x-pill></div>
             <div class="small muted">{{ collect([$t->page?->label(), $t->due_on ? 'Pour le '.$t->due_on->translatedFormat('j F') : null, $t->confirmed_at ? 'Confirmée le '.$t->confirmed_at->translatedFormat('j F') : null])->filter()->implode(' · ') }}@if ($t->isLate())<span class="reco-alert">En retard</span>@endif</div>
             @if ($t->student_note)<div class="rt-note">{{ $t->student_note }}</div>@endif
-            @if ($t->manager_comment)<div class="rt-note"><b>À reprendre :</b> {{ $t->manager_comment }}</div>@endif
+            @if ($t->rating)<x-etoiles :note="$t->rating" />@endif
+            @if ($t->manager_comment)<div class="rt-note"><b>{{ $t->status === 'termine' ? 'Responsable' : 'À reprendre' }} :</b> {{ $t->manager_comment }}</div>@endif
             @if ($t->link || $t->file_path)<div class="d-flex flex-wrap gap-2 mt-2">@if ($t->link)<a class="file-chip" href="{{ $t->link }}" target="_blank" rel="noopener"><i class="fa-solid fa-link"></i>Voir le travail</a>@endif @if ($t->file_path)<a class="file-chip" href="{{ route('fichier.reco.tache', $t) }}"><i class="fa-solid fa-paperclip"></i>{{ $t->file_name }}</a>@endif</div>@endif</div>
         @empty
           <p class="small muted mb-0">Le responsable n'a pas encore donné de tâche.</p>
@@ -41,10 +42,8 @@
   </div>
   <div class="stack">
     @if ($p->company)
-      <x-panel title="Entreprise">
-        <b>{{ $p->company->name }}</b>
-        <div class="small muted mb-2">{{ collect([$p->company->sector, $p->company->city])->filter()->implode(' · ') }}</div>
-        <div class="small mb-2">{{ $p->company->manager_name }}@if ($p->company->manager_role), {{ $p->company->manager_role }}@endif<br><a href="{{ $p->company->whatsapp() }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> {{ $p->company->manager_phone }}</a></div>
+      @include('livewire.partials.reco-bilans')
+      <x-panel title="Entreprise">@include('livewire.partials.reco-fiche-entreprise', ['co' => $p->company])
         @foreach ($p->company->pages as $pg)<div class="reco-page small"><span>@if ($pg->url)<a href="{{ $pg->url }}" target="_blank" rel="noopener">{{ $pg->label() }}</a>@else{{ $pg->label() }}@endif</span>@if ($pg->gain() !== null)<b>{{ $pg->gain() >= 0 ? '+' : '−' }}{{ number_format(abs($pg->gain()), 0, ',', ' ') }} abonnés</b>@endif</div>@endforeach
       </x-panel>
       <x-panel title="Présences" :sub="$p->daysPresent().' jour(s) confirmé(s)'">

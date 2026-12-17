@@ -2,26 +2,14 @@
 
 namespace App\Livewire\Entreprise;
 
-use App\Models\AuditLog;
-use App\Models\RecoCompany;
-use App\Models\RecoProject;
-use App\Models\Trainer;
-use App\Models\User;
-use App\Notifications\Avis;
-use Livewire\Attributes\Layout;
+use App\Livewire\Concerns\EntrepriseCourante;
+use App\Livewire\Page;
 use Livewire\Attributes\Locked;
-use Livewire\Component;
 
-/**
- * Espace du responsable d'entreprise (RECO 60), ouvert par un lien privé.
- * Il donne les tâches, confirme le travail et les présences, puis donne son avis final.
- * Le lien est revérifié à chaque action : coupé par l'administration, il cesse aussitôt de fonctionner.
- */
-#[Layout('layouts.entreprise')]
-class Responsable extends Component
+/** Espace entreprise : le responsable donne les tâches, confirme et note le travail, confirme les présences. */
+class Accueil extends Page
 {
-    #[Locked]
-    public string $token;
+    use EntrepriseCourante;
 
     /** Tâche ouverte dans le formulaire : id, 0 = nouvelle, null = fermé. */
     #[Locked]
@@ -37,38 +25,16 @@ class Responsable extends Component
 
     public array $jour = ['day' => '', 'status' => 'absent'];
 
-    public string $appreciation = '';
+    /** Tâche à confirmer et sa note (1 à 5, facultative). */
+    #[Locked]
+    public ?int $confirmation = null;
 
-    public string $avis = '';
+    public int $note = 0;
 
-    public function mount(string $token): void
+    public function mount(): void
     {
-        $this->token = $token;
-        $this->company()->forceFill(['last_access_at' => now()])->save();
+        $this->company()->forceFill(['last_access_at' => now()])->saveQuietly();
         $this->jour['day'] = now()->toDateString();
-    }
-
-    private function company(): RecoCompany
-    {
-        return RecoCompany::parJeton($this->token) ?? abort(404);
-    }
-
-    private function projet(bool $modifiable = true): RecoProject
-    {
-        $p = $this->company()->current;
-        abort_unless($p && (! $modifiable || $p->status === 'en_cours'), 422, 'Ce RECO 60 n\'est plus modifiable.');
-
-        return $p;
-    }
-
-    private function prevenir(RecoProject $p, string $titre, string $texte, string $ton = 'info', bool $mail = false): void
-    {
-        $p->student->user->notify(new Avis($titre, $texte, route('etudiant.reco'), 'fa-building', $ton, $mail));
-    }
-
-    private function toast(string $message, string $kind = 'ok'): void
-    {
-        $this->dispatch('toast', message: $message, kind: $kind);
     }
 
     /* ---------- Tâches ---------- */
@@ -115,13 +81,23 @@ class Responsable extends Component
         $this->toast('Tâche supprimée.');
     }
 
-    public function confirmerTache(int $id): void
+    public function ouvrirConfirmation(int $id): void
+    {
+        $this->confirmation = $this->projet(false)->tasks()->where('status', 'a_confirmer')->findOrFail($id)->id;
+        $this->note = 0;
+        $this->remarque = '';
+        $this->resetErrorBag();
+    }
+
+    public function confirmerTache(): void
     {
         $p = $this->projet(false);
-        $task = $p->tasks()->where('status', 'a_confirmer')->findOrFail($id);
-        $task->update(['status' => 'termine', 'confirmed_at' => now(), 'manager_comment' => null]);
-        $this->prevenir($p, 'Tâche confirmée', $p->company->manager_name.' a confirmé « '.$task->title.' ».', 'ok');
+        $task = $p->tasks()->where('status', 'a_confirmer')->findOrFail($this->confirmation);
+        $this->validate(['note' => 'integer|min:0|max:5', 'remarque' => 'nullable|string|max:2000']);
+        $task->update(['status' => 'termine', 'confirmed_at' => now(), 'rating' => $this->note ?: null, 'manager_comment' => trim($this->remarque) ?: null]);
+        $this->prevenir($p, 'Tâche confirmée', $p->company->manager_name.' a confirmé « '.$task->title.' »'.($this->note ? ' : '.$this->note.' sur 5' : '').'.', 'ok');
         $this->toast('Travail confirmé.');
+        $this->closeModal();
     }
 
     public function demanderReprise(int $id): void
@@ -173,32 +149,16 @@ class Responsable extends Component
         $this->toast('Activité confirmée.');
     }
 
-    /* ---------- Avis final ---------- */
-
-    public function donnerAvis(): void
-    {
-        $p = $this->projet(false);
-        abort_unless($p->status === 'rendu' && ! $p->manager_confirmed_at, 422);
-        $this->validate(['appreciation' => 'required|in:'.implode(',', RecoProject::APPRECIATIONS), 'avis' => 'required|string|min:10|max:3000'], [], ['appreciation' => 'appréciation', 'avis' => 'commentaire']);
-        $p->update(['manager_appreciation' => $this->appreciation, 'manager_comment' => trim($this->avis), 'manager_confirmed_at' => now()]);
-        $this->prevenir($p, 'Avis de votre responsable', $p->company->manager_name.' a donné son avis final : '.$this->appreciation.'.', 'ok');
-        $equipe = User::permission('admin.reco')->get()->merge(User::whereIn('id', Trainer::where('formation_id', $p->formation_id)->pluck('user_id'))->get())->unique('id');
-        $equipe->each(fn (User $u) => $u->notify(new Avis('RECO 60 à valider', $p->company->name.' a donné son avis sur '.$p->student->user->name.' : '.$this->appreciation.'.',
-            route($u->space() === 'formateur' ? 'formateur.reco.fiche' : 'admin.reco.fiche', $p), 'fa-award', 'info')));
-        AuditLog::record('RECO 60 : avis du responsable', $p->company->name.' — '.$p->student->user->name.' — '.$this->appreciation);
-        $this->toast('Merci ! Votre avis est transmis à l\'École Virtuelle des Créatifs.');
-    }
-
     public function closeModal(): void
     {
-        $this->edition = $this->reprise = null;
+        $this->edition = $this->reprise = $this->confirmation = null;
     }
 
     public function render()
     {
         $co = $this->company()->load('pages');
-        $p = $co->current?->load('student.user', 'formation', 'tasks.page', 'attendances', 'entries');
+        $p = $co->current?->load('student.user', 'formation', 'tasks.page', 'attendances', 'entries', 'reviews');
 
-        return view('livewire.entreprise.responsable', compact('co', 'p'))->layoutData(['title' => $co->name]);
+        return $this->page('livewire.entreprise.accueil', compact('co', 'p'), 'Mon étudiant', 'Espace entreprise <span class="sep">›</span> '.e($co->name));
     }
 }

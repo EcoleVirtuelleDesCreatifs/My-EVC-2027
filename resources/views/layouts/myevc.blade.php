@@ -10,7 +10,7 @@
   $isOn = fn ($r) => $current === $r || ($parents[$current] ?? null) === $r;
   $unread = $u->unreadNotifications()->count();
   $unreadMessages = \App\Models\Conversation::unreadCount($u);
-  $spaceName = ['etudiant' => 'Espace étudiant', 'formateur' => 'Espace formateur', 'admin' => 'Administration'][$u->space()];
+  $spaceName = ['etudiant' => 'Espace étudiant', 'formateur' => 'Espace formateur', 'entreprise' => 'Espace entreprise', 'admin' => 'Administration'][$u->space()];
 @endphp
 <!doctype html>
 <html lang="fr">

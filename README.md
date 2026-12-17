@@ -183,10 +183,10 @@ Règles métier principales :
   « vue » à 90 %, et l'étudiant reprend là où il s'était arrêté.
 - **RECO 60** : 60 jours dans une entreprise réelle (CM et GIA, activable par formation). L'administration enregistre
   les entreprises et leurs pages, puis en attribue une à chaque étudiant (une entreprise = un étudiant à la fois). Le
-  responsable de l'entreprise agit par un **lien privé, sans compte** : il donne les tâches, confirme le travail et les
-  présences, puis donne son avis final. L'étudiant pointe, rend ses tâches avec preuve, tient son journal et dépose son
-  rapport. L'EVC valide après l'avis du responsable ; « RECO 60 évalué » reste une condition du certificat. Le lien se
-  change ou se coupe depuis RECO 60 › Entreprises.
+  responsable reçoit une **invitation** (WhatsApp, e-mail), crée son compte « Entreprise », remplit sa fiche, donne les tâches,
+  confirme et note le travail, puis évalue l'étudiant sur cinq critères (mi-parcours et final). L'étudiant pointe, rend ses tâches avec preuve, tient son journal et dépose son
+  rapport. L'EVC valide après l'avis du responsable ; « RECO 60 évalué » reste une condition du certificat. L'accès du
+  responsable se coupe depuis RECO 60 › Entreprises. Le rôle « entreprise » n'ouvre que son espace (`EnsureAccountIsActive`).
 - **Quiz (QCM)** : chronométrés, corrigés automatiquement, nombre de tentatives et seuil de réussite
   réglables, ouverture et clôture facultatives. Les réponses sont enregistrées à chaque clic ; à la fin
   du temps (30 s de tolérance), la tentative est corrigée avec les réponses déjà données. La bonne réponse

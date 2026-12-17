@@ -19,6 +19,7 @@ class Menu
         $groups = match ($u->space()) {
             'etudiant' => self::etudiant($u),
             'formateur' => self::formateur($u),
+            'entreprise' => self::entreprise(),
             default => self::admin($u),
         };
         $groups[0][1][] = ['myevc.notifications', 'Notifications', 'fa-bell', $u->unreadNotifications()->count()];
@@ -33,6 +34,7 @@ class Menu
                 ? [['etudiant.accueil', 'Accueil', 'fa-house-chimney'], ['etudiant.portfolio', 'Portfolio', 'fa-swatchbook'], ['myevc.messagerie', 'Messages', 'fa-message'], ['etudiant.certificat', 'Certificat', 'fa-award']]
                 : [['etudiant.accueil', 'Accueil', 'fa-house-chimney'], ['etudiant.cours', 'Cours', 'fa-calendar-days'], ['etudiant.projets', 'Projets', 'fa-pen-nib'], ['myevc.messagerie', 'Messages', 'fa-message'], ['etudiant.bibliotheque', 'Biblio', 'fa-book-bookmark']],
             'formateur' => [['formateur.accueil', 'Accueil', 'fa-house-chimney'], ['formateur.seances', 'Séances', 'fa-calendar-days'], ['formateur.corrections', 'Corrections', 'fa-pen-to-square'], ['myevc.messagerie', 'Messages', 'fa-message']],
+            'entreprise' => [['entreprise.accueil', 'Étudiant', 'fa-user-graduate'], ['entreprise.evaluation', 'Noter', 'fa-star'], ['entreprise.fiche', 'Entreprise', 'fa-building']],
             default => collect([['admin.dashboard', 'Accueil', 'fa-chart-pie', 'admin.dashboard'], ['admin.candidatures', 'Candidats', 'fa-user-plus', 'admin.candidatures'], ['admin.etudiants', 'Étudiants', 'fa-user-graduate', 'admin.etudiants'], ['admin.finances', 'Finances', 'fa-wallet', 'admin.finances']])
                 ->filter(fn ($i) => $u->can($i[3]))->values()->all(),
         };
@@ -82,6 +84,13 @@ class Menu
             ['Pédagogie', array_values(array_filter([$hasReco ? ['formateur.reco', 'RECO 60', 'fa-hourglass-half', $reco] : null, ['formateur.quiz', 'Quiz', 'fa-list-check'], ['formateur.webtv', 'Web TV', 'fa-tv'],
                 ['formateur.bibliotheque', 'Bibliothèque', 'fa-book-bookmark']])), true],
             ['Plus', [['myevc.profil', 'Mon profil', 'fa-user']], true],
+        ];
+    }
+
+    private static function entreprise(): array
+    {
+        return [
+            ['', [['entreprise.accueil', 'Mon étudiant', 'fa-user-graduate'], ['entreprise.evaluation', 'Noter l’étudiant', 'fa-star'], ['entreprise.fiche', 'Mon entreprise', 'fa-building'], ['myevc.profil', 'Mon compte', 'fa-user']], false],
         ];
     }
 

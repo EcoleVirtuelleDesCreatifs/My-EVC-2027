@@ -69,7 +69,7 @@ class RecoFiche extends Page
 
     public function render()
     {
-        $p = $this->project->load('student.user', 'formation', 'entries.feedbackAuthor', 'evaluator', 'company.pages', 'tasks.page', 'attendances');
+        $p = $this->project->load('student.user', 'formation', 'entries.feedbackAuthor', 'evaluator', 'company.pages', 'company.documents', 'tasks.page', 'attendances', 'reviews');
 
         return $this->page('livewire.gestion.reco-fiche', compact('p'), $p->name,
             $this->filAriane('<a href="'.gestion_route('reco').'" wire:navigate>RECO 60</a>').' <span class="sep">›</span> '.e($p->student->user->name));

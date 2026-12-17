@@ -85,12 +85,8 @@ Route::prefix('myevc')->group(function () {
     Route::get('/compte-suspendu', [AuthController::class, 'suspended'])->name('compte.suspendu');
     Route::post('/deconnexion', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-    /* RECO 60 : espace du responsable d'entreprise, ouvert par un lien privé (sans compte) */
-    Route::middleware('throttle:120,1')->group(function () {
-        Route::get('/entreprise/{token}', \App\Livewire\Entreprise\Responsable::class)->where('token', '[A-Za-z0-9]{48}')->name('reco.responsable');
-        Route::get('/entreprise/{token}/fichier/{type}/{id}', [FileController::class, 'recoResponsable'])
-            ->where(['token' => '[A-Za-z0-9]{48}', 'type' => 'tache|journal|rapport', 'id' => '[0-9]+'])->name('reco.responsable.fichier');
-    });
+    /* RECO 60 : invitation du responsable d'entreprise (lien privé), qui crée ensuite son compte */
+    Route::get('/entreprise/invitation/{token}', \App\Livewire\Entreprise\Invitation::class)->middleware('throttle:60,1')->where('token', '[A-Za-z0-9]{48}')->name('reco.invitation');
 
     Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/', fn () => redirect()->route(auth()->user()->homeRoute()))->name('myevc');
@@ -115,6 +111,14 @@ Route::prefix('myevc')->group(function () {
         Route::get('/reco/fichier/{entry}', [FileController::class, 'recoEntry'])->name('fichier.reco');
         Route::get('/reco/rapport/{project}', [FileController::class, 'recoReport'])->name('fichier.reco.rapport');
         Route::get('/reco/tache/{task}', [FileController::class, 'recoTask'])->name('fichier.reco.tache');
+        Route::get('/reco/document/{document}', [FileController::class, 'recoDocument'])->name('fichier.reco.document');
+
+        /* ---------- Espace entreprise (responsable RECO 60) ---------- */
+        Route::prefix('espace-entreprise')->name('entreprise.')->middleware('role:entreprise')->group(function () {
+            Route::get('/', \App\Livewire\Entreprise\Accueil::class)->name('accueil');
+            Route::get('/evaluation', \App\Livewire\Entreprise\Evaluation::class)->name('evaluation');
+            Route::get('/fiche', \App\Livewire\Entreprise\Fiche::class)->name('fiche');
+        });
 
         /* ---------- Espace étudiant ---------- */
         Route::prefix('etudiant')->name('etudiant.')->middleware('role:etudiant')->group(function () {

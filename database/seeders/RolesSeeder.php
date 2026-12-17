@@ -38,6 +38,7 @@ class RolesSeeder extends Seeder
         }
         Role::findOrCreate('etudiant');
         Role::findOrCreate('formateur');
+        Role::findOrCreate('entreprise');
         foreach (self::ROLES as $role => $modules) {
             $perms = $modules === '*' ? array_keys(self::MODULES) : $modules;
             Role::findOrCreate($role)->syncPermissions(array_map(fn ($m) => 'admin.'.$m, $perms));

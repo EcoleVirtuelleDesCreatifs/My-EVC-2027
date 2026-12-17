@@ -1,0 +1,2 @@
+@props(['champ', 'valeur' => 0, 'libelle' => 'Note'])
+<span class="etoiles-choix" role="group" aria-label="{{ $libelle }}">@for ($i = 1; $i <= 5; $i++)<button type="button" wire:click="$set('{{ $champ }}', {{ $i }})" aria-label="{{ $i }} sur 5" aria-pressed="{{ (int) $valeur === $i ? 'true' : 'false' }}" class="{{ $i <= (int) $valeur ? 'on' : '' }}"><i class="fa-{{ $i <= (int) $valeur ? 'solid' : 'regular' }} fa-star" aria-hidden="true"></i></button>@endfor</span>

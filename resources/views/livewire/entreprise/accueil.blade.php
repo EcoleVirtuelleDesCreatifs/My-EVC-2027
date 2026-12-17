@@ -1,12 +1,11 @@
 <div>
   @if (! $p)
-    <x-panel><x-empty :title="'Bonjour '.$co->manager_name" text="Aucun étudiant ne travaille actuellement avec votre entreprise. L'École Virtuelle des Créatifs vous préviendra dès qu'un étudiant vous sera attribué." /></x-panel>
+    <x-panel><x-empty title="Votre étudiant arrive bientôt" text="L'École Virtuelle des Créatifs vous préviendra dès qu'un étudiant vous sera attribué. En attendant, présentez votre entreprise : il commencera plus vite."><a class="btn btn-primary mt-3" href="{{ route('entreprise.fiche') }}" wire:navigate>{{ $co->completude() < 100 ? 'Compléter ma fiche ('.$co->completude().' %)' : 'Voir ma fiche' }}</a></x-empty></x-panel>
   @else
-    @php($fichier = fn ($type, $id) => route('reco.responsable.fichier', [$token, $type, $id]))
     @php($actif = $p->status === 'en_cours')
     <section class="panel mb-4"><div class="panel-b">
-      <h1 class="h4 mb-1">{{ $co->name }}</h1>
-      <p class="muted mb-3">{{ $p->student->user->name }} travaille avec vous pendant 60 jours. Donnez-lui des tâches, puis confirmez ce qui a été fait.</p>
+      <h2 class="h4 mb-1">{{ $p->student->user->name }}</h2>
+      <p class="muted mb-3">Il ou elle travaille avec vous pendant 60 jours. Donnez des tâches, puis confirmez ce qui a été fait.</p>
       <div class="d-flex flex-wrap align-items-center gap-4">
         <div class="reco-day"><b>Jour {{ $p->day() }}</b><span>/ 60</span></div>
         <div class="flex-grow-1" style="min-width:200px"><div class="small muted mb-1">Du {{ $p->started_on->translatedFormat('j F') }} au {{ $p->endsOn()->translatedFormat('j F Y') }}</div><x-bar :pct="$p->day() / 60 * 100" tone="cor" /></div>
@@ -14,20 +13,9 @@
       </div>
     </div></section>
 
+    @if ($co->completude() < 100)<div class="alert-strip as-info mb-4"><i class="fa-solid fa-building"></i><span>Votre fiche est remplie à {{ $co->completude() }} %. Il manque : {{ implode(', ', $co->manquants()) }}. <a href="{{ route('entreprise.fiche') }}" wire:navigate>Compléter ma fiche</a></span></div>@endif
     @if ($p->status === 'rendu')
-      <x-panel title="Votre avis final" class="mb-4">
-        @if ($p->report_path)<a class="file-chip mb-3" href="{{ $fichier('rapport', $p->id) }}"><i class="fa-solid fa-file-arrow-down"></i>Lire le rapport : {{ $p->report_name }}</a>@endif
-        @if ($p->manager_confirmed_at)
-          <div class="alert-strip as-ok"><i class="fa-solid fa-circle-check"></i><span>Avis transmis le {{ $p->manager_confirmed_at->translatedFormat('j F Y') }} : <b>{{ $p->manager_appreciation }}</b><br>{{ $p->manager_comment }}</span></div>
-        @else
-          <p>{{ $p->student->user->name }} a rendu son rapport. Votre avis compte pour son certificat.</p>
-          <div class="row g-3">
-            <div class="col-md-4"><label class="form-label" for="av-a">Appréciation</label><select id="av-a" class="form-select @error('appreciation') is-invalid @enderror" wire:model="appreciation"><option value="">Choisir…</option>@foreach (\App\Models\RecoProject::APPRECIATIONS as $a)<option>{{ $a }}</option>@endforeach</select>@error('appreciation')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-            <div class="col-md-8"><label class="form-label" for="av-c">Commentaire</label><textarea id="av-c" rows="3" class="form-control @error('avis') is-invalid @enderror" wire:model="avis" placeholder="Sérieux, qualité du travail, résultats obtenus…"></textarea>@error('avis')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-          </div>
-          <button class="btn btn-primary mt-3" wire:click="donnerAvis" wire:confirm="Transmettre cet avis ? Il ne sera plus modifiable.">Transmettre mon avis</button>
-        @endif
-      </x-panel>
+      <div class="alert-strip {{ $p->manager_confirmed_at ? 'as-ok' : 'as-warn' }} mb-4"><i class="fa-solid fa-star"></i><span>@if ($p->manager_confirmed_at)Votre évaluation finale est transmise : <b>{{ $p->bilan('final')?->note() ?? $p->manager_appreciation }}</b>. @else{{ $p->student->user->name }} a rendu son rapport final. Votre évaluation compte pour son certificat. <a href="{{ route('entreprise.evaluation') }}" wire:navigate>Noter maintenant</a>@endif</span></div>
     @endif
 
     @php($attente = $p->tasks->where('status', 'a_confirmer'))
@@ -37,8 +25,8 @@
           <div class="reco-task" wire:key="c{{ $t->id }}">
             <div class="rt-h"><div class="rt-t">{{ $t->title }}</div><span class="small muted">Rendu {{ $t->submitted_at->diffForHumans() }}</span></div>
             <div class="rt-note">{{ $t->student_note }}</div>
-            <div class="d-flex flex-wrap gap-2 mt-2">@if ($t->link)<a class="file-chip" href="{{ $t->link }}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-link"></i>Voir le travail</a>@endif @if ($t->file_path)<a class="file-chip" href="{{ $fichier('tache', $t->id) }}"><i class="fa-solid fa-paperclip"></i>{{ $t->file_name }}</a>@endif</div>
-            <div class="d-flex flex-wrap gap-2 mt-3"><button class="btn btn-primary" wire:click="confirmerTache({{ $t->id }})"><i class="fa-solid fa-check"></i>Je confirme</button>@if ($actif)<button class="btn btn-ghost" wire:click="demanderReprise({{ $t->id }})">À reprendre</button>@endif</div>
+            <div class="d-flex flex-wrap gap-2 mt-2">@if ($t->link)<a class="file-chip" href="{{ $t->link }}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-link"></i>Voir le travail</a>@endif @if ($t->file_path)<a class="file-chip" href="{{ route('fichier.reco.tache', $t) }}"><i class="fa-solid fa-paperclip"></i>{{ $t->file_name }}</a>@endif</div>
+            <div class="d-flex flex-wrap gap-2 mt-3"><button class="btn btn-primary" wire:click="ouvrirConfirmation({{ $t->id }})"><i class="fa-solid fa-check"></i>Confirmer et noter</button>@if ($actif)<button class="btn btn-ghost" wire:click="demanderReprise({{ $t->id }})">À reprendre</button>@endif</div>
           </div>
         @endforeach
       </x-panel>
@@ -53,7 +41,8 @@
               <div class="rt-h"><div class="rt-t">{{ $t->title }}</div><x-pill :tone="$t->statusTone()">{{ $t->statusLabel() }}</x-pill></div>
               <div class="small muted">{{ collect([$t->page?->label(), $t->due_on ? 'Pour le '.$t->due_on->translatedFormat('j F') : null])->filter()->implode(' · ') }}@if ($t->isLate())<span class="reco-alert">En retard</span>@endif</div>
               @if ($t->details)<div class="small mt-1" style="white-space:pre-line">{{ $t->details }}</div>@endif
-              @if ($t->manager_comment)<div class="rt-note"><b>À reprendre :</b> {{ $t->manager_comment }}</div>@endif
+              @if ($t->rating)<x-etoiles :note="$t->rating" />@endif
+              @if ($t->manager_comment)<div class="rt-note"><b>{{ $t->status === 'termine' ? 'Votre commentaire' : 'À reprendre' }} :</b> {{ $t->manager_comment }}</div>@endif
               @if ($actif && $t->status !== 'termine')<div class="d-flex flex-wrap gap-2 mt-2"><button class="btn btn-quiet btn-sm" wire:click="modifierTache({{ $t->id }})">Modifier</button>@if ($t->status === 'a_faire')<button class="btn btn-quiet btn-sm text-danger" wire:click="supprimerTache({{ $t->id }})" wire:confirm="Supprimer cette tâche ?">Supprimer</button>@endif</div>@endif
             </div>
           @empty
@@ -65,7 +54,7 @@
             @foreach ($p->entries as $en)
               <div class="reco-task" wire:key="e{{ $en->id }}"><div class="rt-h"><div class="rt-t">{{ $en->action }}</div>@if ($en->confirmed_at)<x-pill tone="ok">Confirmé</x-pill>@else<button class="btn btn-ghost btn-sm" wire:click="confirmerActivite({{ $en->id }})">Confirmer</button>@endif</div>
                 <div class="small muted">{{ $en->entry_date->translatedFormat('l j F') }}</div>@if ($en->result)<div class="small">{{ $en->result }}</div>@endif
-                @if ($en->link || $en->file_path)<div class="d-flex flex-wrap gap-2 mt-1">@if ($en->link)<a class="file-chip" href="{{ $en->link }}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-link"></i>Lien</a>@endif @if ($en->file_path)<a class="file-chip" href="{{ $fichier('journal', $en->id) }}"><i class="fa-solid fa-paperclip"></i>{{ $en->file_name }}</a>@endif</div>@endif</div>
+                @if ($en->link || $en->file_path)<div class="d-flex flex-wrap gap-2 mt-1">@if ($en->link)<a class="file-chip" href="{{ $en->link }}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-link"></i>Lien</a>@endif @if ($en->file_path)<a class="file-chip" href="{{ route('fichier.reco', $en) }}"><i class="fa-solid fa-paperclip"></i>{{ $en->file_name }}</a>@endif</div>@endif</div>
             @endforeach
           </x-panel>
         @endif
@@ -105,6 +94,14 @@
           <div class="col-sm-5"><label class="form-label" for="ta-e">À faire pour le</label><input id="ta-e" type="date" class="form-control @error('t.due_on') is-invalid @enderror" wire:model="t.due_on">@error('t.due_on')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
         </div>
         <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="enregistrerTache" wire:loading.attr="disabled" wire:target="enregistrerTache">{{ $edition ? 'Enregistrer' : 'Envoyer à l\'étudiant' }}</button></x-slot:footer>
+      </x-modal>
+    @endif
+    @if ($confirmation)
+      <x-modal title="Confirmer le travail" icon="fa-check">
+        <p class="fw-bold mb-3">{{ $p->tasks->firstWhere('id', $confirmation)?->title }}</p>
+        <div class="mb-3"><span class="form-label d-block">Votre note <span class="small muted">(facultative)</span></span><x-etoiles-choix champ="note" :valeur="$note" libelle="Note de la tâche" /></div>
+        <label class="form-label" for="cf-r">Commentaire <span class="small muted">(facultatif)</span></label><textarea id="cf-r" rows="3" class="form-control" wire:model="remarque"></textarea>
+        <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="confirmerTache" wire:loading.attr="disabled" wire:target="confirmerTache">Confirmer</button></x-slot:footer>
       </x-modal>
     @endif
     @if ($reprise)

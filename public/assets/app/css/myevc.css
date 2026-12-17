@@ -523,3 +523,16 @@
 .reco-tbl th, .reco-tbl td { padding-left: 12px !important; padding-right: 12px !important; }
 .reco-cal.table th, .reco-cal.table td { padding-left: 4px !important; padding-right: 4px !important; }
 .reco-cal.table th:first-child, .reco-cal.table td:first-child { padding-left: 20px !important; }
+.etoiles { color: #F0A202; white-space: nowrap; font-size: 13px; letter-spacing: 1px; }
+.etoiles-choix { display: inline-flex; gap: 2px; }
+.etoiles-choix button { all: unset; cursor: pointer; padding: 6px; font-size: 22px; line-height: 1; color: var(--line-2); border-radius: 8px; }
+.etoiles-choix button.on { color: #F0A202; }
+.etoiles-choix button:focus-visible { outline: 2px solid var(--accent); }
+.reco-crit { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.reco-logo { width: 42px; height: 42px; flex: none; border-radius: 10px; object-fit: contain; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); }
+.reco-logo.lg { width: 56px; height: 56px; } .reco-logo.xl { width: 84px; height: 84px; font-size: 24px; background: var(--soft); }
+img.reco-logo.xl { background: #fff; }
+.reco-save { position: sticky; bottom: 0; z-index: 5; padding: 12px 0; display: flex; align-items: center; gap: 12px; background: var(--bg); }
+.invit-hero { background: #1E1B4B; color: #fff; border-radius: 18px; padding: 32px 28px; margin-bottom: 24px; }
+.invit-hero h1 { font-size: clamp(24px, 4vw, 34px); color: #fff; margin: 6px 0 10px; max-width: 22ch; } .invit-hero p { margin: 0; max-width: 60ch; color: #D9D7F0; } .invit-hero span { color: #FF8A6B; font-weight: 600; }
+@media (max-width: 991px) { .reco-save { bottom: 64px; } }
