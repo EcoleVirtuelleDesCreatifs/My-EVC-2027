@@ -241,4 +241,18 @@ class RecoEntreprisesTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.reco.fiche', $p))->assertOk()->assertSee('Tâche tardive')->assertSee('Mme Koffi');
         Livewire::actingAs($this->makeStaff('formateur', 'DG'))->test(RecoSuivi::class)->assertDontSee($s->user->name)->call('relancer', $p->id)->assertForbidden();
     }
+
+    public function test_seuls_les_etudiants_en_formation_avec_un_compte_active_sont_proposes(): void
+    {
+        $ok = $this->makeStudent(['CM']);
+        $inactif = $this->makeStudent(['CM']);
+        $inactif->user->forceFill(['email_verified_at' => null])->save();
+        $cloture = $this->makeStudent(['CM']);
+        $cloture->enrollments()->update(['status' => 'termine']);
+        $fini = $this->makeStudent(['CM'], ['access_until' => now()->subDay()]);
+        $this->assertSame([$ok->id], app(\App\Services\RecoAttribution::class)->enAttente()->pluck('student.id')->all());
+        foreach ([$cloture, $fini] as $s) {
+            $this->attribuer($this->entreprise(), $s)->assertHasErrors('attribution.cible');
+        }
+    }
 }

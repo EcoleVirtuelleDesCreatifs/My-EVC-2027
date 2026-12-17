@@ -47,6 +47,29 @@ Route::get('/actualite-{slug}.html', fn (string $slug) => redirect()->route('sit
 Route::get('/{page}.html', fn (string $page) => redirect($page === 'index' ? '/' : '/'.$page, 301))->where('page', '[a-z0-9-]+');
 Route::get('/fr/{path?}', fn (?string $path = null) => redirect('/'.ltrim((string) $path, '/'), 301))->where('path', '.*');
 
+/* Anciennes URL du site v5 encore indexées (audit SEO déc. 2026) */
+foreach ([
+    'laureats' => '/realisations',
+    'presentation' => '/ecole',
+    'travaux-etudiants' => '/realisations',
+    'jury' => '/jury-certification',
+    'evenements' => '/actualites',
+    'webtv' => '/actualites',
+    'evc-store' => '/',
+    'faire-un-don' => '/contact',
+    'admissions/calendrier-2027' => '/admissions',
+    'parcours-formateur' => '/entreprises',
+    'plaquettes-formations' => '/formations',
+    'politique-confidentialite' => '/confidentialite',
+    'rapports-activite' => '/actualites',
+    'rejoignez-nous' => '/entreprises',
+] as $oldPath => $newPath) {
+    Route::get('/'.$oldPath, fn () => redirect($newPath, 301));
+}
+Route::get('/evenement/{slug}', fn () => redirect('/actualites', 301));
+Route::get('/rejoignez-nous/{slug}', fn () => redirect('/entreprises', 301));
+Route::get('/auth/{path}', fn () => redirect('/myevc/connexion', 301))->where('path', '.*');
+
 /* ==========================================================================
    MY EVC — connexion
    ========================================================================== */
@@ -141,6 +164,7 @@ Route::prefix('myevc')->group(function () {
             Route::get('/candidatures/{candidature}', Admin\CandidatureFiche::class)->middleware('can:admin.candidatures')->name('candidature');
             Route::get('/candidatures/fichier/{file}', [FileController::class, 'candidature'])->middleware('can:admin.candidatures')->name('candidature.fichier');
             Route::get('/etudiants', Admin\Etudiants::class)->middleware('can:admin.etudiants')->name('etudiants');
+            Route::get('/etudiants/terminees', fn () => redirect()->route('admin.etudiants', ['vue' => 'terminees']))->middleware('can:admin.etudiants')->name('etudiants.terminees');
             Route::get('/etudiants/nouveau', Admin\EtudiantNouveau::class)->middleware('can:admin.etudiants')->name('etudiant.nouveau');
             Route::get('/etudiants/archives', Admin\EtudiantsArchives::class)->middleware('can:admin.etudiants')->name('etudiants.archives');
             Route::get('/etudiants/{student}', Admin\EtudiantFiche::class)->middleware('can:admin.etudiants')->name('etudiant');

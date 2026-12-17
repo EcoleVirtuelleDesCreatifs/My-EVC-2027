@@ -95,7 +95,7 @@
       @else
         <label class="form-label" for="at-e">Étudiant</label>
         <select id="at-e" class="form-select @error('attribution.cible') is-invalid @enderror" wire:model.live="attribution.cible"><option value="">Choisir…</option>
-          @foreach ($attente as $x)@php($ro = $x['student']->isReadOnly())<option value="{{ $x['student']->id }}-{{ $x['formation']->id }}" @disabled($ro)>{{ $x['student']->user->name }} — {{ $x['formation']->short_name }}{{ $ro ? ' (accès terminé : à prolonger)' : ($x['project'] ? ' (RECO lancé : '.$x['project']->name.')' : '') }}</option>@endforeach
+          @foreach ($attente as $x)<option value="{{ $x['student']->id }}-{{ $x['formation']->id }}">{{ $x['student']->user->name }} — {{ $x['formation']->short_name }}{{ $x['project'] ? ' (RECO lancé : '.$x['project']->name.')' : '' }}</option>@endforeach
         </select>@error('attribution.cible')<div class="invalid-feedback">{{ $message }}</div>@enderror
         @php($choisi = $attente->first(fn ($x) => $x['student']->id.'-'.$x['formation']->id === $attribution['cible']))
         @if ($choisi && $choisi['project'])

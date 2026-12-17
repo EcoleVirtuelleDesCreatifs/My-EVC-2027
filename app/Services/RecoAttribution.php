@@ -15,14 +15,16 @@ use Illuminate\Validation\ValidationException;
 /** Attribution d'une entreprise à un étudiant : une entreprise = un étudiant à la fois. */
 class RecoAttribution
 {
-    /** Étudiants en attente d'une entreprise : [['student', 'formation', 'project' (existant sans entreprise) ]]. */
+    /** Étudiants en formation, compte activé, en attente d'une entreprise : [['student', 'formation', 'project' (existant sans entreprise) ]]. */
     public function enAttente(): Collection
     {
         $fids = Formation::where('has_reco', true)->pluck('id');
         $projects = RecoProject::where('status', '!=', 'interrompu')->get()->groupBy(fn ($p) => $p->student_id.'-'.$p->formation_id);
 
-        return Student::with('user', 'formations')->where('status', 'actif')->whereHas('enrollments', fn ($q) => $q->whereIn('formation_id', $fids))->get()
-            ->flatMap(fn ($s) => $s->formations->whereIn('id', $fids)->map(fn ($f) => ['student' => $s, 'formation' => $f, 'project' => $projects->get($s->id.'-'.$f->id)?->sortByDesc('id')->first()]))
+        return Student::with('user', 'formations')->where('status', 'actif')->whereHas('user', fn ($q) => $q->whereNotNull('email_verified_at'))
+            ->whereHas('enrollments', fn ($q) => $q->whereIn('formation_id', $fids)->where('enrollments.status', 'en_cours'))->get()
+            ->reject(fn ($s) => $s->isReadOnly())   // formation terminée : l'étudiant ne peut plus agir
+            ->flatMap(fn ($s) => $s->formations->whereIn('id', $fids)->where('pivot.status', 'en_cours')->map(fn ($f) => ['student' => $s, 'formation' => $f, 'project' => $projects->get($s->id.'-'.$f->id)?->sortByDesc('id')->first()]))
             ->filter(fn ($x) => ! $x['project'] || (! $x['project']->reco_company_id && $x['project']->status === 'en_cours'))
             ->sortBy(fn ($x) => $x['student']->user->name)->values();
     }
@@ -40,7 +42,7 @@ class RecoAttribution
             if ($company->current()->exists()) {
                 $refuse('Cette entreprise a déjà un étudiant. Mettez d\'abord fin à l\'attribution en cours.');
             }
-            if ($student->status !== 'actif' || ! $formation->has_reco || ! $student->enrollments()->where('formation_id', $formation->id)->exists()) {
+            if ($student->status !== 'actif' || ! $formation->has_reco || ! $student->enrollments()->where('formation_id', $formation->id)->where('status', 'en_cours')->exists()) {
                 $refuse('Cet étudiant n\'est pas concerné par le RECO 60.');
             }
             if ($student->isReadOnly()) {
