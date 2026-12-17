@@ -62,6 +62,13 @@ Route::prefix('myevc')->group(function () {
     Route::get('/compte-suspendu', [AuthController::class, 'suspended'])->name('compte.suspendu');
     Route::post('/deconnexion', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+    /* RECO 60 : espace du responsable d'entreprise, ouvert par un lien privé (sans compte) */
+    Route::middleware('throttle:120,1')->group(function () {
+        Route::get('/entreprise/{token}', \App\Livewire\Entreprise\Responsable::class)->where('token', '[A-Za-z0-9]{48}')->name('reco.responsable');
+        Route::get('/entreprise/{token}/fichier/{type}/{id}', [FileController::class, 'recoResponsable'])
+            ->where(['token' => '[A-Za-z0-9]{48}', 'type' => 'tache|journal|rapport', 'id' => '[0-9]+'])->name('reco.responsable.fichier');
+    });
+
     Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/', fn () => redirect()->route(auth()->user()->homeRoute()))->name('myevc');
         Route::get('/notifications', Shared\Notifications::class)->name('myevc.notifications');
@@ -84,6 +91,7 @@ Route::prefix('myevc')->group(function () {
         Route::get('/videos/{video}/fichier', [FileController::class, 'video'])->name('fichier.video');
         Route::get('/reco/fichier/{entry}', [FileController::class, 'recoEntry'])->name('fichier.reco');
         Route::get('/reco/rapport/{project}', [FileController::class, 'recoReport'])->name('fichier.reco.rapport');
+        Route::get('/reco/tache/{task}', [FileController::class, 'recoTask'])->name('fichier.reco.tache');
 
         /* ---------- Espace étudiant ---------- */
         Route::prefix('etudiant')->name('etudiant.')->middleware('role:etudiant')->group(function () {
@@ -161,6 +169,7 @@ Route::prefix('myevc')->group(function () {
             Route::get('/parametres', Admin\Parametres::class)->middleware('can:admin.parametres')->name('parametres');
             Route::get('/webtv', Gestion\WebTv::class)->middleware('can:admin.webtv')->name('webtv');
             Route::get('/reco-60', Gestion\Reco::class)->middleware('can:admin.reco')->name('reco');
+            Route::get('/reco-60/entreprises', Gestion\RecoEntreprises::class)->middleware('can:admin.reco')->name('reco.entreprises');
             Route::get('/reco-60/{project}', Gestion\RecoFiche::class)->middleware('can:admin.reco')->name('reco.fiche');
             Route::get('/quiz', Gestion\Quiz::class)->middleware('can:admin.qcm')->name('quiz');
             Route::get('/quiz/{quiz}', Gestion\QuizEditeur::class)->middleware('can:admin.qcm')->name('quiz.editeur');

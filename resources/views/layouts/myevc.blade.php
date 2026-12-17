@@ -3,7 +3,7 @@
   $groups = \App\Support\Menu::groups($u);
   $current = request()->route()?->getName();
   $parents = ['etudiant.projet' => 'etudiant.projets', 'admin.candidature' => 'admin.candidatures', 'admin.etudiant' => 'admin.etudiants', 'admin.portfolio' => 'admin.portfolios', 'formateur.appel' => 'formateur.seances',
-    'etudiant.video' => 'etudiant.webtv', 'etudiant.quiz.passer' => 'etudiant.quiz', 'formateur.reco.fiche' => 'formateur.reco', 'admin.reco.fiche' => 'admin.reco',
+    'etudiant.video' => 'etudiant.webtv', 'etudiant.quiz.passer' => 'etudiant.quiz', 'formateur.reco.fiche' => 'formateur.reco', 'admin.reco.fiche' => 'admin.reco', 'admin.reco.entreprises' => 'admin.reco',
     'formateur.quiz.editeur' => 'formateur.quiz', 'admin.quiz.editeur' => 'admin.quiz', 'admin.projet.nouveau' => 'admin.projets', 'admin.projet.modifier' => 'admin.projets',
     'admin.ressource.nouvelle' => 'admin.bibliotheque', 'admin.ressource.modifier' => 'admin.bibliotheque',
     'formateur.ressource.nouvelle' => 'formateur.bibliotheque', 'formateur.ressource.modifier' => 'formateur.bibliotheque'];

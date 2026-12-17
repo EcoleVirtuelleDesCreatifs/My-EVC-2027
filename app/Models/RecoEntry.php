@@ -11,7 +11,7 @@ class RecoEntry extends Model
 
     protected function casts(): array
     {
-        return ['entry_date' => 'date', 'feedback_at' => 'datetime', 'hours' => 'float'];
+        return ['entry_date' => 'date', 'feedback_at' => 'datetime', 'confirmed_at' => 'datetime', 'hours' => 'float'];
     }
 
     public function project(): BelongsTo

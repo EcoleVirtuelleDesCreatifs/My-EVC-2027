@@ -181,9 +181,12 @@ Règles métier principales :
 - **Web TV** : tutoriels, replays liés aux séances et masterclass, en fichier MP4 (lecture protégée, réservée
   aux inscrits de la formation) ou en lien YouTube / Vimeo. La progression est enregistrée ; une vidéo est
   « vue » à 90 %, et l'étudiant reprend là où il s'était arrêté.
-- **RECO 60** : projet professionnel réel de 60 jours (CM et GIA, activable par formation). L'étudiant suit
-  ses étapes, ses indicateurs et un journal d'activités avec preuves ; le formateur commente, puis évalue
-  le rapport final (ou demande des compléments).
+- **RECO 60** : 60 jours dans une entreprise réelle (CM et GIA, activable par formation). L'administration enregistre
+  les entreprises et leurs pages, puis en attribue une à chaque étudiant (une entreprise = un étudiant à la fois). Le
+  responsable de l'entreprise agit par un **lien privé, sans compte** : il donne les tâches, confirme le travail et les
+  présences, puis donne son avis final. L'étudiant pointe, rend ses tâches avec preuve, tient son journal et dépose son
+  rapport. L'EVC valide après l'avis du responsable ; « RECO 60 évalué » reste une condition du certificat. Le lien se
+  change ou se coupe depuis RECO 60 › Entreprises.
 - **Quiz (QCM)** : chronométrés, corrigés automatiquement, nombre de tentatives et seuil de réussite
   réglables, ouverture et clôture facultatives. Les réponses sont enregistrées à chaque clic ; à la fin
   du temps (30 s de tolérance), la tentative est corrigée avec les réponses déjà données. La bonne réponse

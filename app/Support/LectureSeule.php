@@ -17,7 +17,7 @@ class LectureSeule
         \App\Livewire\Etudiant\ProjetDetail::class => ['demarrer', 'deposer', 'modifierRendu', 'enregistrerModification', 'commenter'],
         \App\Livewire\Etudiant\QuizPassage::class => ['commencer', 'repondre', 'aller', 'soumettre'],
         \App\Livewire\Etudiant\Rapport::class => ['deposer'],
-        \App\Livewire\Etudiant\Reco::class => ['creer', 'basculerEtape', 'ajouterEntree', 'ajouterKpi', 'enregistrerKpi', 'rendreRapport'],
+        \App\Livewire\Etudiant\Reco::class => ['pointer', 'commencer', 'rendreTache', 'enregistrerAbonnes', 'basculerEtape', 'ajouterEntree', 'ajouterKpi', 'enregistrerKpi', 'rendreRapport'],
         \App\Livewire\Etudiant\Bibliotheque::class => ['voir'],
         \App\Livewire\Etudiant\Publications::class => ['publier', 'basculer', 'supprimer'],
         \App\Livewire\Etudiant\DossierPro::class => ['deposerCv', 'deposerLm', 'retirer', 'enregistrerBio'],

@@ -7,10 +7,11 @@ use App\Models\RecoProject;
 use App\Models\Trainer;
 use App\Models\User;
 use App\Notifications\Avis;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
 
-/** RECO 60 : 60 jours pour mener un projet professionnel réel (CM, GIA). */
+/** RECO 60 : 60 jours dans l'entreprise attribuée par l'administration (CM, GIA). */
 class Reco extends Page
 {
     use WithFileUploads;
@@ -18,7 +19,14 @@ class Reco extends Page
     #[Url(as: 'formation', except: '')]
     public string $code = '';
 
-    public array $creation = ['name' => '', 'sector' => '', 'description' => '', 'objectives' => '', 'channels' => ''];
+    /** Tâche à rendre, ouverte dans la fenêtre. */
+    #[Locked]
+    public ?int $tache = null;
+
+    public array $t = [];
+
+    /** Nombre d'abonnés saisi par page : [page_id => valeur]. */
+    public array $abonnes = [];
 
     public bool $journal = false;
 
@@ -48,20 +56,55 @@ class Reco extends Page
     {
         $f = $this->formation();
 
-        return $f ? RecoProject::where('student_id', $this->student()->id)->where('formation_id', $f->id)->first() : null;
+        return $f ? RecoProject::pour($this->student()->id, $f->id) : null;
     }
 
-    public function creer(): void
+    /* ---------- Pointage et tâches données par le responsable ---------- */
+
+    public function pointer(): void
     {
-        $f = $this->formation();
-        abort_unless($f && ! $this->projet(), 422);
-        $this->validate(['creation.name' => 'required|string|max:120', 'creation.sector' => 'nullable|string|max:80', 'creation.description' => 'required|string|max:2000',
-            'creation.objectives' => 'nullable|string|max:2000', 'creation.channels' => 'nullable|string|max:255'],
-            [], ['creation.name' => 'nom du projet', 'creation.description' => 'description']);
-        $steps = collect(RecoProject::TEMPLATES[$f->code] ?? RecoProject::TEMPLATES['default'])->map(fn ($s, $i) => $s + ['done' => $i === 0])->all();
-        RecoProject::create($this->creation + ['student_id' => $this->student()->id, 'formation_id' => $f->id, 'steps' => $steps, 'kpis' => [], 'started_on' => now()->toDateString()]);
-        $this->notifierFormateurs($f->id, 'Nouveau RECO 60', $this->student()->name.' a lancé « '.$this->creation['name'].' ».');
-        $this->toast('Votre RECO 60 est lancé : jour 1 sur 60 !');
+        $p = $this->projetModifiable();
+        abort_unless($p->reco_company_id && $p->started_on->lte(now()), 422, 'Votre RECO 60 n\'a pas encore commencé.');
+        $a = $p->attendances()->firstOrCreate(['day' => now()->toDateString()], ['status' => 'present', 'checked_at' => now()]);
+        $this->toast($a->wasRecentlyCreated ? 'Journée pointée. Votre responsable va la confirmer.' : 'Cette journée est déjà pointée.', $a->wasRecentlyCreated ? 'ok' : 'info');
+    }
+
+    public function commencer(int $id): void
+    {
+        $this->projetModifiable()->tasks()->where('status', 'a_faire')->findOrFail($id)->update(['status' => 'en_cours']);
+    }
+
+    public function ouvrirTache(int $id): void
+    {
+        $t = $this->projetModifiable()->tasks()->whereIn('status', ['a_faire', 'en_cours'])->findOrFail($id);
+        $this->resetErrorBag();
+        $this->reset('preuve');
+        $this->t = ['note' => (string) $t->student_note, 'link' => (string) $t->link];
+        $this->tache = $t->id;
+    }
+
+    public function rendreTache(): void
+    {
+        $t = $this->projetModifiable()->tasks()->whereIn('status', ['a_faire', 'en_cours'])->findOrFail($this->tache);
+        $this->validate(['t.note' => 'required|string|max:3000', 't.link' => 'nullable|url:http,https|max:500', 'preuve' => 'nullable|file|max:20480'],
+            [], ['t.note' => 'travail réalisé', 't.link' => 'lien', 'preuve' => 'preuve']);
+        $data = ['status' => 'a_confirmer', 'student_note' => trim($this->t['note']), 'link' => $this->t['link'] ?: null, 'submitted_at' => now()];
+        if ($this->preuve) {
+            $data += ['file_path' => $this->preuve->store('reco/'.$t->reco_project_id, 'local'), 'file_name' => $this->preuve->getClientOriginalName()];
+        }
+        $t->update($data);
+        $this->reset('preuve');
+        $this->closeModal();
+        $this->toast('Travail envoyé. Votre responsable doit le confirmer.');
+    }
+
+    public function enregistrerAbonnes(int $pageId): void
+    {
+        $this->validate(['abonnes.'.$pageId => 'required|integer|min:0|max:2000000000'], [], ['abonnes.'.$pageId => 'nombre d\'abonnés']);
+        $page = $this->projetModifiable()->company?->pages()->findOrFail($pageId) ?? abort(422);
+        $page->update(['followers_now' => (int) $this->abonnes[$pageId], 'followers_at' => now()]);
+        unset($this->abonnes[$pageId]);
+        $this->toast('Abonnés mis à jour.');
     }
 
     public function basculerEtape(int $i): void
@@ -125,6 +168,7 @@ class Reco extends Page
     public function closeModal(): void
     {
         $this->journal = $this->editKpi = false;
+        $this->tache = null;
     }
 
     private function projetModifiable(): RecoProject
@@ -146,7 +190,7 @@ class Reco extends Page
         $s = $this->student();
         $fs = $this->formationsReco();
         $f = $this->formation();
-        $p = $this->projet()?->load('entries.feedbackAuthor', 'evaluator');
+        $p = $this->projet()?->load('entries.feedbackAuthor', 'evaluator', 'company.pages', 'tasks.page', 'attendances');
 
         return $this->page('livewire.etudiant.reco', compact('s', 'fs', 'f', 'p'), 'RECO 60', 'Espace étudiant <span class="sep">›</span> RECO 60');
     }

@@ -7,21 +7,7 @@
     @endif
 
     @if (! $p)
-      <div class="u-grid u-2-1 align-items-start">
-        <x-panel title="Lancer mon RECO 60" sub="60 jours pour mener un vrai projet professionnel, suivi par votre formateur">
-          <form wire:submit="creer" class="row g-3">
-            <div class="col-md-8"><label class="form-label">Nom du projet</label><input class="form-control @error('creation.name') is-invalid @enderror" wire:model="creation.name" placeholder="{{ $f->code === 'CM' ? 'Ex. : Bissap Délice — lancement digital' : 'Ex. : Gestion numérique d\'une boutique de quartier' }}">@error('creation.name')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-            <div class="col-md-4"><label class="form-label">Secteur</label><input class="form-control" wire:model="creation.sector" placeholder="Restauration, commerce…"></div>
-            <div class="col-12"><label class="form-label">Description</label><textarea class="form-control @error('creation.description') is-invalid @enderror" rows="3" wire:model="creation.description" placeholder="Le client ou la structure, le besoin, ce que vous allez réaliser."></textarea>@error('creation.description')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-            <div class="col-12"><label class="form-label">Objectifs</label><textarea class="form-control" rows="2" wire:model="creation.objectives" placeholder="Ex. : atteindre 1 000 abonnés, 50 commandes WhatsApp…"></textarea></div>
-            <div class="col-12"><label class="form-label">{{ $f->code === 'CM' ? 'Canaux utilisés' : 'Outils utilisés' }}</label><input class="form-control" wire:model="creation.channels" placeholder="{{ $f->code === 'CM' ? 'Facebook, Instagram, TikTok, WhatsApp Business' : 'Excel, Word, Google Sheets' }}"></div>
-            <div class="col-12"><button class="btn btn-primary btn-lg" type="submit"><i class="fa-solid fa-rocket"></i>Lancer le jour 1</button></div>
-          </form>
-        </x-panel>
-        <x-panel title="Comment ça marche ?">
-          <ol class="reco-steps">@foreach (\App\Models\RecoProject::TEMPLATES[$f->code] ?? \App\Models\RecoProject::TEMPLATES['default'] as $i => $st)<li><span class="rs-n">{{ $i + 1 }}</span><div><b class="small">{{ $st['t'] }}</b><div class="small muted">{{ $st['d'] }}</div></div></li>@endforeach</ol>
-        </x-panel>
-      </div>
+      <x-panel><x-empty title="Votre entreprise arrive bientôt" text="L'administration vous attribue une entreprise pour 60 jours. Vous recevrez une notification et un e-mail avec ses coordonnées, ses pages et votre responsable." /></x-panel>
     @else
       <section class="panel mb-4"><div class="panel-b d-flex flex-wrap align-items-center gap-4">
         <div class="reco-day"><b>Jour {{ $p->day() }}</b><span>/ 60</span></div>
@@ -29,10 +15,16 @@
         <x-pill :tone="$p->statusTone()">{{ $p->statusLabel() }}</x-pill>
       </div></section>
 
+      @if ($p->company)
+        @include('livewire.etudiant._reco-entreprise')
+      @elseif ($p->status === 'en_cours')
+        <div class="alert-strip as-info mb-4"><i class="fa-solid fa-building"></i><span>Votre RECO 60 continue. L'administration y rattachera bientôt votre entreprise : vous pourrez alors pointer et recevoir des tâches.</span></div>
+      @endif
+
       @if ($p->status === 'evalue')
         <div class="alert-strip as-ok mb-4"><i class="fa-solid fa-award"></i><span>RECO 60 évalué par {{ $p->evaluator?->name }} le {{ $p->evaluated_at?->translatedFormat('j F Y') }} — appréciation : <b>{{ $p->appreciation }}</b>@if ($p->evaluation)<br>{{ $p->evaluation }}@endif</span></div>
       @elseif ($p->status === 'rendu')
-        <div class="alert-strip as-info mb-4"><i class="fa-solid fa-hourglass-half"></i><span>Rapport final rendu le {{ $p->submitted_at->translatedFormat('j F') }} : en attente de l'évaluation de votre formateur.</span></div>
+        <div class="alert-strip as-info mb-4"><i class="fa-solid fa-hourglass-half"></i><span>Rapport final rendu le {{ $p->submitted_at->translatedFormat('j F') }} : en attente de {{ $p->company && ! $p->manager_confirmed_at ? 'l\'avis de votre responsable' : 'la validation de l\'EVC' }}.</span></div>
       @endif
 
       <div class="u-grid u-2-1 align-items-start">
@@ -50,7 +42,7 @@
             @forelse ($p->entries as $en)
               <div class="entry">
                 <div class="small muted">{{ ucfirst($en->entry_date->translatedFormat('l j F')) }} · jour {{ min(60, $p->started_on->diffInDays($en->entry_date) + 1) }} · {{ rtrim(rtrim(number_format($en->hours, 1, ',', ''), '0'), ',') }} h</div>
-                <b>{{ $en->action }}</b>
+                <b>{{ $en->action }}</b> @if ($en->confirmed_at)<x-pill tone="ok">Confirmé</x-pill>@endif
                 @if ($en->result)<div class="small" style="white-space:pre-line">{{ $en->result }}</div>@endif
                 <div class="d-flex flex-wrap gap-2 mt-1">
                   @if ($en->file_path)<a class="file-chip" href="{{ route('fichier.reco', $en) }}"><i class="fa-solid fa-paperclip"></i>{{ $en->file_name }}</a>@endif
@@ -110,6 +102,15 @@
             <div class="col-12"><label class="form-label">Preuve <span class="small muted">(capture, fichier — facultatif)</span></label><input type="file" class="form-control @error('preuve') is-invalid @enderror" wire:model="preuve">@error('preuve')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
           </div>
           <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="ajouterEntree" wire:loading.attr="disabled" wire:target="ajouterEntree,preuve">Ajouter</button></x-slot:footer>
+        </x-modal>
+      @endif
+      @if ($tache)
+        <x-modal title="Rendre mon travail" icon="fa-paper-plane">
+          <p class="fw-bold">{{ $p->tasks->firstWhere('id', $tache)?->title }}</p>
+          <label class="form-label" for="rt-n">Ce que j'ai fait</label><textarea id="rt-n" rows="3" class="form-control @error('t.note') is-invalid @enderror" wire:model="t.note"></textarea>@error('t.note')<div class="invalid-feedback">{{ $message }}</div>@enderror
+          <label class="form-label mt-3" for="rt-l">Lien <span class="small muted">(facultatif)</span></label><input id="rt-l" class="form-control @error('t.link') is-invalid @enderror" wire:model="t.link" placeholder="https://">@error('t.link')<div class="invalid-feedback">{{ $message }}</div>@enderror
+          <label class="form-label mt-3" for="rt-p">Preuve <span class="small muted">(capture ou fichier, 20 Mo maximum)</span></label><input id="rt-p" type="file" class="form-control @error('preuve') is-invalid @enderror" wire:model="preuve">@error('preuve')<div class="invalid-feedback">{{ $message }}</div>@enderror
+          <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="rendreTache" wire:loading.attr="disabled" wire:target="rendreTache,preuve">Envoyer</button></x-slot:footer>
         </x-modal>
       @endif
       @if ($editKpi)

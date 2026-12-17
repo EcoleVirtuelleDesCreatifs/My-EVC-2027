@@ -21,9 +21,13 @@ class RecoFiche extends Page
 
     public string $evaluation = '';
 
+    /** Le responsable ne répond pas : l'équipe évalue sans son avis. */
+    public bool $sansAvis = false;
+
     public function mount(): void
     {
         $this->verifierFormation($this->project->formation_id);
+        $this->appreciation = $this->project->manager_appreciation ?? $this->appreciation;
     }
 
     public function commenter(int $entryId): void
@@ -41,7 +45,13 @@ class RecoFiche extends Page
 
     public function evaluer(): void
     {
+        $this->project->refresh();
         abort_unless($this->project->status === 'rendu', 422);
+        if ($this->project->reco_company_id && ! $this->project->manager_confirmed_at && ! $this->sansAvis) {
+            $this->addError('evaluation', 'Le responsable de l\'entreprise n\'a pas encore donné son avis.');
+
+            return;
+        }
         $this->validate(['appreciation' => 'required|in:'.implode(',', RecoProject::APPRECIATIONS), 'evaluation' => 'required|string|min:10|max:3000'], [], ['evaluation' => 'commentaire d\'évaluation']);
         $this->project->update(['status' => 'evalue', 'appreciation' => $this->appreciation, 'evaluation' => trim($this->evaluation), 'evaluated_by' => auth()->id(), 'evaluated_at' => now()]);
         $this->project->student->user->notify(new Avis('RECO 60 évalué', '« '.$this->project->name.' » : '.$this->appreciation.'.', route('etudiant.reco'), 'fa-award', 'ok', true));
@@ -51,14 +61,15 @@ class RecoFiche extends Page
 
     public function rouvrir(): void
     {
-        $this->project->update(['status' => 'en_cours', 'submitted_at' => null]);
+        abort_unless($this->project->status === 'rendu', 422);
+        $this->project->update(['status' => 'en_cours', 'submitted_at' => null, 'manager_appreciation' => null, 'manager_comment' => null, 'manager_confirmed_at' => null]);
         $this->project->student->user->notify(new Avis('RECO 60 à compléter', 'Votre formateur vous demande de compléter « '.$this->project->name.' » avant l\'évaluation.', route('etudiant.reco'), 'fa-rotate', 'warn', true));
         $this->toast('Le RECO 60 est rouvert : l\'étudiant peut le compléter.', 'info');
     }
 
     public function render()
     {
-        $p = $this->project->load('student.user', 'formation', 'entries.feedbackAuthor', 'evaluator');
+        $p = $this->project->load('student.user', 'formation', 'entries.feedbackAuthor', 'evaluator', 'company.pages', 'tasks.page', 'attendances');
 
         return $this->page('livewire.gestion.reco-fiche', compact('p'), $p->name,
             $this->filAriane('<a href="'.gestion_route('reco').'" wire:navigate>RECO 60</a>').' <span class="sep">›</span> '.e($p->student->user->name));

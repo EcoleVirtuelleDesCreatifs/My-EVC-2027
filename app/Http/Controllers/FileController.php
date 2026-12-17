@@ -220,6 +220,29 @@ class FileController extends Controller
         return Storage::disk('local')->download($project->report_path, $project->report_name);
     }
 
+    public function recoTask(Request $request, \App\Models\RecoTask $task)
+    {
+        $this->authorizeReco($request, $task->project);
+        abort_unless($task->file_path && Storage::disk('local')->exists($task->file_path), 404);
+
+        return Storage::disk('local')->download($task->file_path, $task->file_name);
+    }
+
+    /** Fichiers ouverts depuis le lien privé du responsable : uniquement ceux de l'attribution en cours. */
+    public function recoResponsable(string $token, string $type, int $id)
+    {
+        $p = \App\Models\RecoCompany::parJeton($token)?->current;
+        abort_unless($p, 404);
+        [$path, $name] = match ($type) {
+            'tache' => array_values($p->tasks()->findOrFail($id)->only('file_path', 'file_name')),
+            'journal' => array_values($p->entries()->findOrFail($id)->only('file_path', 'file_name')),
+            'rapport' => $id === $p->id ? [$p->report_path, $p->report_name] : [null, null],
+        };
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return Storage::disk('local')->download($path, $name);
+    }
+
     private function authorizeReco(Request $request, RecoProject $p): void
     {
         $u = $request->user();
