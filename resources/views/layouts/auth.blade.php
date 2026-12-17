@@ -29,5 +29,31 @@
     @yield('content')
   </div></div>
 </div>
+<script>
+/* Jeton de sécurité renouvelé avant l'envoi si la page est ouverte depuis plus de 10 minutes ; un seul envoi à la fois. */
+(() => {
+  const form = document.querySelector('.l2-form form[method="POST"]');
+  if (!form) return;
+  const ouverte = Date.now(), bouton = form.querySelector('[type="submit"]');
+  let envoi = false;
+  const liberer = () => { envoi = false; if (bouton) bouton.disabled = false; };
+  addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  form.addEventListener('submit', async e => {
+    if (envoi) { e.preventDefault(); return; }
+    envoi = true;
+    if (bouton) setTimeout(() => { bouton.disabled = true; });
+    setTimeout(liberer, 15000);
+    if (Date.now() - ouverte < 600000) return;
+    e.preventDefault();
+    try {
+      const r = await fetch(location.href, { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      const jeton = new DOMParser().parseFromString(await r.text(), 'text/html').querySelector('.l2-form input[name="_token"]');
+      if (r.ok && r.redirected && !jeton) { location.href = r.url; return; }   // déjà connecté dans un autre onglet
+      if (jeton) form.querySelector('input[name="_token"]').value = jeton.value;
+    } catch (err) {}
+    form.submit();
+  });
+})();
+</script>
 </body>
 </html>

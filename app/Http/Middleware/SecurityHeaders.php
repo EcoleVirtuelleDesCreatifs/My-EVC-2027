@@ -16,6 +16,10 @@ class SecurityHeaders
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        // Pages de connexion : jamais gardées par le navigateur, car leur jeton de sécurité expire
+        if ($request->routeIs('login', 'password.request', 'password.reset')) {
+            $response->headers->set('Cache-Control', 'no-store, private');
+        }
         if ($request->isSecure() && app()->isProduction()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }

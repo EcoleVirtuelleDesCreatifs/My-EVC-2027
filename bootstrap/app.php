@@ -23,5 +23,5 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn () => route(auth()->user()->homeRoute()));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->render(fn (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, \Illuminate\Http\Request $request) => $e->getStatusCode() === 419 ? \App\Support\SessionExpiree::reponse($request) : null);
     })->create();
