@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ProjectBrief;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -48,6 +49,36 @@ class RecoCompany extends Model
         return $this->hasMany(RecoDocument::class)->orderBy('title');
     }
 
+    /* ---------- Présentation rédigée avec l'éditeur ---------- */
+
+    public const PRESENTATION_MAX = 10000;
+
+    /** Texte mis en forme, débarrassé de tout code ; seules les images envoyées depuis l'éditeur sont admises. */
+    public static function nettoyerPresentation(?string $html, bool $provisoires = false): string
+    {
+        $html = trim((string) $html);
+        if ($html !== '' && ! preg_match('/<\/?[a-z][^>]*>/i', $html)) {   // anciennes fiches, en texte simple
+            $html = collect(preg_split('/\R\s*\R/u', $html))->map(fn ($p) => '<p>'.nl2br(e(trim($p)), false).'</p>')->implode('');
+        }
+        $html = ProjectBrief::sanitize($html, fn (string $src) => preg_match('#^/storage/reco-presentations/[\w-]+\.(?:jpe?g|png|webp|gif)$#i', $src)
+            || ($provisoires && str_starts_with($src, ProjectBrief::TEMP_IMAGE)) ? $src : null);
+
+        return ProjectBrief::text($html) === '' && ! str_contains($html, '<img') ? '' : $html;
+    }
+
+    public function presentation(): string
+    {
+        return self::nettoyerPresentation($this->description);
+    }
+
+    /** Fichiers images cités par la présentation. */
+    public function imagesPresentation(): array
+    {
+        preg_match_all('#/storage/(reco-presentations/[\w-]+\.\w+)#', (string) $this->description, $m);
+
+        return array_values(array_unique($m[1]));
+    }
+
     public function logoUrl(): ?string
     {
         return $this->logo_path ? '/storage/'.ltrim($this->logo_path, '/') : null;
@@ -62,7 +93,7 @@ class RecoCompany extends Model
 
     public const MESSAGES = ['c.manager_phone.regex' => 'Saisissez un numéro WhatsApp valide.', 'pages.*.url.url' => 'Le lien doit commencer par https://', 'c.website.url' => 'L\'adresse doit commencer par https://'];
 
-    public const LIBELLES = ['c.website' => 'site web', 'logo' => 'logo', 'c.name' => 'nom de l\'entreprise', 'c.manager_name' => 'nom du responsable', 'c.manager_phone' => 'numéro WhatsApp', 'c.manager_email' => 'e-mail', 'pages.*.name' => 'nom de la page', 'pages.*.followers_start' => 'abonnés au départ'];
+    public const LIBELLES = ['c.website' => 'site web', 'c.description' => 'présentation', 'logo' => 'logo', 'c.name' => 'nom de l\'entreprise', 'c.manager_name' => 'nom du responsable', 'c.manager_phone' => 'numéro WhatsApp', 'c.manager_email' => 'e-mail', 'pages.*.name' => 'nom de la page', 'pages.*.followers_start' => 'abonnés au départ'];
 
     public const EFFECTIFS = ['1 personne', '2 à 5', '6 à 20', '21 à 50', 'Plus de 50'];
 
@@ -74,7 +105,13 @@ class RecoCompany extends Model
         return [
             'c.name' => 'required|string|max:150', 'c.sector' => 'nullable|string|max:120', 'c.city' => 'nullable|string|max:120', 'c.address' => 'nullable|string|max:200',
             'c.website' => 'nullable|url:http,https|max:250', 'c.hours' => 'nullable|string|max:200', 'c.team_size' => 'nullable|in:'.implode(',', self::EFFECTIFS),
-            'c.description' => $long, 'c.products' => $long, 'c.audience' => $long, 'c.tone' => $long, 'c.to_avoid' => $long, 'c.need' => $long, 'c.objectives' => $long,
+            'c.description' => ['nullable', 'string', function ($champ, $valeur, $refuser) {
+                $html = self::nettoyerPresentation($valeur, true);
+                if (mb_strlen(ProjectBrief::text($html)) > self::PRESENTATION_MAX || strlen($html) > 60000) {
+                    $refuser('La présentation est trop longue : 10 000 caractères au maximum.');
+                }
+            }],
+            'c.products' => $long, 'c.audience' => $long, 'c.tone' => $long, 'c.to_avoid' => $long, 'c.need' => $long, 'c.objectives' => $long,
             'c.brand_colors' => 'nullable|string|max:200', 'c.manager_name' => 'required|string|max:120', 'c.manager_role' => 'nullable|string|max:120',
             'c.manager_phone' => ['required', 'string', 'max:40', 'regex:'.self::TELEPHONE], 'logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
         ] + self::REGLES_PAGES;

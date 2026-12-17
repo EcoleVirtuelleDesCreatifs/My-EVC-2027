@@ -428,4 +428,29 @@ class RecoEntreprisesTest extends TestCase
         $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
         $lw->call('retirerDocument', $autre->id);
     }
+
+    public function test_l_entreprise_se_presente_avec_l_editeur_et_seule_la_reco_l_affiche(): void
+    {
+        Storage::fake('public');
+        $co = $this->entreprise();
+        $co->update(['description' => "Ancien texte <3\n\nSuite"]);
+        $this->attribuer($co, $s = $this->makeStudent(['CM']));
+        $lw = $this->responsable($co, Fiche::class)->assertSee('Présentez votre entreprise')->assertSet('c.description', '<p>Ancien texte &lt;3</p><p>Suite</p>')
+            ->set('nouvellesImages', [UploadedFile::fake()->image('atelier.jpg')]);
+        $html = '<h2>Notre histoire</h2><p><strong>Depuis 2015</strong></p><p><img src="/image-temporaire/'.rawurlencode($lw->get('images')[0]->getFilename()).'" alt="Atelier"></p><script>alert(1)</script><img src="https://ailleurs.test/a.jpg"><a href="javascript:alert(1)">x</a>';
+        // Deux enregistrements de suite : l'image n'est rangée qu'une fois.
+        $lw->set('c.description', $html)->call('enregistrer')->assertHasNoErrors()->set('c.description', $html)->call('enregistrer')->assertHasNoErrors()->assertDispatched('texte-enregistre');
+        $co->refresh();
+        $this->assertCount(1, Storage::disk('public')->files('reco-presentations'));
+        $this->assertSame(Storage::disk('public')->files('reco-presentations'), $co->imagesPresentation());
+        foreach (['<script', 'ailleurs', 'javascript:', 'image-temporaire'] as $bad) {
+            $this->assertStringNotContainsString($bad, $co->description);
+        }
+        $this->actingAs($s->user)->get(route('etudiant.reco'))->assertOk()->assertSee('<h2>Notre histoire</h2>', false)->assertSee('/storage/reco-presentations/', false);
+        $admin = Livewire::actingAs($this->admin)->test(RecoEntreprises::class)->call('voir', $co->id)->assertSee('<h2>Notre histoire</h2>', false)
+            ->call('editer', $co->id)->assertSet('c.description', $co->presentation())->set('c.description', '<p><br></p>')->call('enregistrer')->assertHasNoErrors();
+        $this->assertNull($co->fresh()->description);
+        $admin->call('editer', $co->id)->set('c.description', '<p>'.str_repeat('a', 10001).'</p>')->call('enregistrer')->assertHasErrors('c.description');
+        $this->assertSame(0, \App\Models\News::where('title', 'like', '%Saveurs%')->count());
+    }
 }

@@ -28,10 +28,11 @@
         <p class="small muted mb-0">Votre responsable ne vous a pas encore donné de tâche. Contactez-le pour vous présenter.</p>
       @endforelse
     </x-panel>
+    @if ($html = $co->presentation())<x-panel :title="'Découvrir '.$co->name"><div class="project-brief reco-presentation">{!! $html !!}</div></x-panel>@endif
   </div>
   <div class="stack">
     @include('livewire.partials.reco-bilans')
-    <x-panel title="Mon entreprise">@include('livewire.partials.reco-fiche-entreprise')</x-panel>
+    <x-panel title="Mon entreprise">@include('livewire.partials.reco-fiche-entreprise', ['sansPresentation' => true])</x-panel>
     @if ($co->pages->isNotEmpty())
       <x-panel title="Pages à gérer">
         @foreach ($co->pages as $pg)

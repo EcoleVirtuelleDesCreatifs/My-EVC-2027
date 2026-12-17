@@ -85,15 +85,16 @@
       @foreach ([
         'Identité' => [['name', 'Entreprise *', 'col-md-6', ''], ['sector', 'Secteur', 'col-md-6', 'Restauration…'], ['city', 'Ville, quartier', 'col-md-6', ''], ['address', 'Adresse', 'col-md-6', ''], ['website', 'Site web', 'col-md-6', 'https://'], ['hours', 'Horaires', 'col-md-6', 'Lundi au samedi, 8 h à 18 h']],
         'Responsable' => [['manager_name', 'Responsable *', 'col-md-6', 'Nom et prénom'], ['manager_role', 'Fonction', 'col-md-6', 'Directeur, gérante…'], ['manager_phone', 'WhatsApp *', 'col-md-6', '+225 …'], ['manager_email', 'E-mail', 'col-md-6', '']],
-        'Activité' => [['description', 'Présentation', 'col-12', 'Que fait l\'entreprise ? Depuis quand ?'], ['products', 'Produits et services', 'col-md-6', ''], ['audience', 'Clients visés', 'col-md-6', '']],
+        'Activité' => [['products', 'Produits et services', 'col-md-6', ''], ['audience', 'Clients visés', 'col-md-6', '']],
         'Mission de l\'étudiant' => [['need', 'Besoin', 'col-md-6', ''], ['objectives', 'Objectifs', 'col-md-6', 'Ex. : 1 000 abonnés en 60 jours']],
         'Communication' => [['tone', 'Ton à adopter', 'col-md-6', ''], ['to_avoid', 'À éviter', 'col-md-6', ''], ['brand_colors', 'Couleurs de la marque', 'col-12', 'Orange #F15A24, bleu nuit']],
       ] as $titre => $zones)
+        @if ($titre === 'Activité')<h3 class="h6 mt-4">Présentation</h3><x-presentation-editor wire:key="presentation-{{ $edition }}" />@endif
         <h3 class="h6 mt-4">{{ $titre }}</h3>
         <div class="row g-3">
           @foreach ($zones as [$k, $l, $col, $ph])
             <div class="{{ $col }}"><label class="form-label" for="co-{{ $k }}">{{ $l }}</label>
-              @if (in_array($k, ['description', 'products', 'audience', 'need', 'objectives', 'tone', 'to_avoid'], true))<textarea id="co-{{ $k }}" rows="3" class="{{ $champ('c.'.$k) }}" wire:model="c.{{ $k }}" placeholder="{{ $ph }}"></textarea>
+              @if (in_array($k, ['products', 'audience', 'need', 'objectives', 'tone', 'to_avoid'], true))<textarea id="co-{{ $k }}" rows="3" class="{{ $champ('c.'.$k) }}" wire:model="c.{{ $k }}" placeholder="{{ $ph }}"></textarea>
               @else<input id="co-{{ $k }}" type="{{ ['manager_phone' => 'tel', 'manager_email' => 'email'][$k] ?? 'text' }}" class="{{ $champ('c.'.$k) }}" wire:model="c.{{ $k }}" placeholder="{{ $ph }}">@endif
               @error('c.'.$k)<div class="invalid-feedback">{{ $message }}</div>@enderror
               @if ($k === 'manager_email' && $editee?->user)<div class="small muted mt-1">Adresse de contact. Le responsable se connecte avec {{ $editee->user->email }}.</div>@endif</div>
@@ -124,7 +125,7 @@
       <h3 class="h6 mt-4">Administration</h3>
       <label class="form-label" for="co-i">Notes internes <span class="small muted">(visibles de l'administration seulement)</span></label><textarea id="co-i" rows="2" class="form-control mb-3" wire:model="c.notes"></textarea>
       <label class="form-check"><input type="checkbox" class="form-check-input" wire:model="c.active"><span class="form-check-label">Entreprise disponible pour le RECO 60</span></label>
-      <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="enregistrer" wire:loading.attr="disabled" wire:target="enregistrer,logo">Enregistrer</button></x-slot:footer>
+      <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="enregistrer" data-attend-images wire:loading.attr="disabled" wire:target="enregistrer,logo">Enregistrer</button></x-slot:footer>
     </x-modal>
   @endif
 

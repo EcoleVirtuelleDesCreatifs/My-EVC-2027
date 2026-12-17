@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Gestion;
 
+use App\Livewire\Concerns\ImagesDuTexte;
 use App\Livewire\Concerns\LogoEtDocuments;
 use App\Livewire\Page;
 use App\Models\AuditLog;
@@ -19,7 +20,7 @@ use Livewire\Attributes\Url;
 /** RECO 60 : entreprises partenaires, pages, lien du responsable et attribution aux étudiants (administration). */
 class RecoEntreprises extends Page
 {
-    use LogoEtDocuments;
+    use ImagesDuTexte, LogoEtDocuments;
 
     #[Url(except: '')]
     public string $q = '';
@@ -63,7 +64,7 @@ class RecoEntreprises extends Page
     public function nouvelle(): void
     {
         $this->resetErrorBag();
-        $this->reset('logo', 'doc', 'docTitre');
+        $this->reset('logo', 'doc', 'docTitre', 'images', 'rangees');
         $this->c = self::VIDE;
         $this->pages = [$this->pageVide()];
         $this->edition = 0;
@@ -74,10 +75,16 @@ class RecoEntreprises extends Page
         $co = RecoCompany::with('pages')->findOrFail($id);
         $this->fiche = null;
         $this->resetErrorBag();
-        $this->reset('logo', 'doc', 'docTitre');
+        $this->reset('logo', 'doc', 'docTitre', 'images', 'rangees');
         $this->c = array_map(fn ($v) => $v ?? '', $co->only(array_keys(self::VIDE)));
+        $this->c['description'] = $co->presentation();
         $this->pages = $co->pages->map(fn ($p) => ['id' => $p->id, 'platform' => $p->platform, 'name' => $p->name, 'url' => (string) $p->url, 'followers_start' => $p->followers_start])->all();
         $this->edition = $id;
+    }
+
+    protected function autoriserTexte(): void
+    {
+        abort_unless(auth()->user()?->can('admin.reco'), 403);
     }
 
     /** L'ajout ou le retrait de fichiers se fait sur l'entreprise ouverte dans le formulaire. */
@@ -110,6 +117,8 @@ class RecoEntreprises extends Page
         $this->pages = RecoCompany::nettoyerPages($this->pages);
         $data = $this->validate(RecoCompany::reglesFiche() + ['c.manager_email' => 'nullable|email|max:190', 'c.notes' => 'nullable|string|max:3000', 'c.active' => 'boolean'], RecoCompany::MESSAGES, RecoCompany::LIBELLES);
 
+        $data['c']['description'] = $this->rangerImages(RecoCompany::nettoyerPresentation($data['c']['description'] ?? '', true), 'reco-presentations');
+
         $co = DB::transaction(function () use ($data) {
             $co = $this->edition ? RecoCompany::findOrFail($this->edition) : new RecoCompany(['created_by' => auth()->id()]);
             $co->fill(array_map(fn ($v) => is_string($v) ? (trim($v) === '' ? null : trim($v)) : $v, array_intersect_key($data['c'], self::VIDE)))->save();
@@ -138,6 +147,7 @@ class RecoEntreprises extends Page
         if ($co->logo_path) {
             Storage::disk('public')->delete($co->logo_path);
         }
+        Storage::disk('public')->delete($co->imagesPresentation());
         $co->delete();
         $user?->notifications()->delete();
         $user?->delete();   // compte du responsable, sans autre usage

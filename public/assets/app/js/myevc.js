@@ -458,7 +458,8 @@ window.evcBriefEditor = (wire, options) => {
       this.refused = [];
       [...list].forEach(file => {
         const extension = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
-        if (!options.extensions.includes(extension)) this.refused.push(`« ${file.name} » : ce format n’est pas accepté. Placez-le dans un fichier ZIP.`);
+        if (!options.extensions.length) this.refused.push(`« ${file.name} » : seules les images vont dans le texte.`);
+        else if (!options.extensions.includes(extension)) this.refused.push(`« ${file.name} » : ce format n’est pas accepté. Placez-le dans un fichier ZIP.`);
         else if (file.size > options.maxMb * 1048576) this.refused.push(`« ${file.name} » dépasse ${options.maxMb} Mo.`);
         else this.enqueue(file, 'nouveaux');
       });

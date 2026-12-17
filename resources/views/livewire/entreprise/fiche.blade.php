@@ -13,7 +13,8 @@
         <div class="col-md-6"><label class="form-label" for="fi-ts">Taille de l'équipe</label><select id="fi-ts" class="form-select" wire:model="c.team_size"><option value="">—</option>@foreach (\App\Models\RecoCompany::EFFECTIFS as $e)<option>{{ $e }}</option>@endforeach</select></div>
       </div>
     </x-panel>
-    @foreach (['Activité' => [['description', 'Présentation', 'Que fait votre entreprise ? Depuis quand ?'], ['products', 'Produits et services', 'Vos offres principales, vos prix, vos meilleures ventes'], ['audience', 'Clients visés', 'Âge, lieu, habitudes, ce qu\'ils recherchent']],
+    <x-panel title="Présentez votre entreprise"><x-presentation-editor /></x-panel>
+    @foreach (['Activité' => [['products', 'Produits et services', 'Vos offres principales, vos prix, vos meilleures ventes'], ['audience', 'Clients visés', 'Âge, lieu, habitudes, ce qu\'ils recherchent']],
       'Mission de l\'étudiant' => [['need', 'Votre besoin', 'Ce que vous attendez de ces 60 jours'], ['objectives', 'Objectifs', 'Ex. : 1 000 abonnés, 20 commandes par mois']],
       'Communication' => [['tone', 'Ton à adopter', 'Chaleureux, professionnel, jeune, tutoiement ou vouvoiement…'], ['to_avoid', 'À éviter', 'Sujets, mots ou images à ne pas utiliser']]] as $titre => $zones)
       <x-panel :title="$titre"><div class="row g-3">
@@ -37,7 +38,7 @@
     <x-panel title="Responsable">
       <div class="row g-3">@foreach ([['manager_name', 'Nom', 'col-md-4'], ['manager_role', 'Fonction', 'col-md-4'], ['manager_phone', 'WhatsApp', 'col-md-4']] as [$k, $l, $col])<div class="{{ $col }}"><label class="form-label" for="fi-{{ $k }}">{{ $l }}</label><input id="fi-{{ $k }}" class="{{ $champ('c.'.$k) }}" wire:model="c.{{ $k }}">@error('c.'.$k)<div class="invalid-feedback">{{ $message }}</div>@enderror</div>@endforeach</div>
     </x-panel>
-    <div class="reco-save"><button class="btn btn-primary btn-lg" type="submit" wire:loading.attr="disabled" wire:target="enregistrer,logo">Enregistrer la fiche</button>@if ($errors->any())<span class="small text-danger">Corrigez les champs en rouge.</span>@endif</div>
+    <div class="reco-save"><button class="btn btn-primary btn-lg" type="submit" data-attend-images wire:loading.attr="disabled" wire:target="enregistrer,logo">Enregistrer la fiche</button>@if ($errors->any())<span class="small text-danger">Corrigez les champs en rouge.</span>@endif</div>
   </form>
   <div class="stack">
     <x-panel title="Votre fiche" :sub="$co->completude().' %'"><x-bar :pct="$co->completude()" :tone="$co->completude() === 100 ? 'ok' : 'cor'" />

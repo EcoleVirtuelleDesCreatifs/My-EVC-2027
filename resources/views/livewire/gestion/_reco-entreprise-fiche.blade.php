@@ -10,9 +10,12 @@
     <x-bar :pct="$co->completude()" :tone="$co->completude() === 100 ? 'ok' : 'cor'" />
   </div>
 </div>
+<section class="rf-bloc"><h3>Présentation</h3>
+  @if ($html = $co->presentation())<div class="project-brief reco-presentation">{!! $html !!}</div>@else<p class="muted mb-0">Non renseigné</p>@endif
+</section>
 @foreach ([
   'Identité' => ['Secteur' => $co->sector, 'Ville, quartier' => $co->city, 'Adresse' => $co->address, 'Horaires' => $co->hours, 'Taille de l\'équipe' => $co->team_size, 'Site web' => $co->website],
-  'Activité' => ['Présentation' => $co->description, 'Produits et services' => $co->products, 'Clients visés' => $co->audience],
+  'Activité' => ['Produits et services' => $co->products, 'Clients visés' => $co->audience],
   'Mission de l\'étudiant' => ['Besoin' => $co->need, 'Objectifs' => $co->objectives],
   'Communication' => ['Ton à adopter' => $co->tone, 'À éviter' => $co->to_avoid, 'Couleurs de la marque' => $co->brand_colors],
 ] as $titre => $champs)

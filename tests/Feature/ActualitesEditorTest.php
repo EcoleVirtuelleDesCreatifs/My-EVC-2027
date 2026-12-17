@@ -30,7 +30,7 @@ class ActualitesEditorTest extends TestCase
 
     public function test_publier_garde_la_mise_en_forme_et_filtre_le_html_dangereux(): void
     {
-        Livewire::test(ActualiteEditeur::class)->assertSee('Mise en forme de l’article')
+        Livewire::test(ActualiteEditeur::class)->assertSee('Mise en forme du texte')
             ->set('n.title', 'Nouvelle actualité éditoriale')->set('n.excerpt', 'Le chapeau de notre actualité.')
             ->set('n.body', '<h2>Nos résultats</h2><p><strong>Bravo</strong> à tous.</p><hr><ul><li>Un projet</li></ul><a href="https://example.test/formation">Formation</a><script>alert(1)</script><img src=x onerror=alert(1)><img src="https://ailleurs.test/a.jpg"><img src="/storage/actualites/../secret.jpg"><a href="javascript:alert(1)">Interdit</a>')
             ->set('couverture', UploadedFile::fake()->image('couverture.jpg'))->call('publier')->assertHasNoErrors()->assertRedirect(route('admin.actualites'));
@@ -117,10 +117,10 @@ class ActualitesEditorTest extends TestCase
         $this->assertFalse(News::where('title', 'Publication vide')->exists());
     }
 
-    public function test_l_editeur_est_dans_contenus_et_reserve_aux_personnes_autorisees(): void
+    public function test_l_editeur_s_ouvre_depuis_les_actualites_et_reste_reserve_aux_personnes_autorisees(): void
     {
         $news = $this->article();
-        $this->get(route('admin.actualites'))->assertOk()->assertSee('Éditeur d’article')->assertSee(route('admin.actualite.modifier', $news->id), false);
+        $this->get(route('admin.actualites'))->assertOk()->assertSee('Rédiger un article')->assertDontSee('Éditeur d’article')->assertSee(route('admin.actualite.modifier', $news->id), false);
         $this->get(route('admin.actualite.nouvelle'))->assertOk();
         $this->get(route('admin.actualite.modifier', $news->id))->assertOk();
         Livewire::test(Actualites::class)->set('q', 'introuvable')->assertSee('Aucun article ne correspond')->set('q', 'existant')->assertSee('Texte existant');

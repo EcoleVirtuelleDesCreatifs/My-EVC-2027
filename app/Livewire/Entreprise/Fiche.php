@@ -3,6 +3,7 @@
 namespace App\Livewire\Entreprise;
 
 use App\Livewire\Concerns\EntrepriseCourante;
+use App\Livewire\Concerns\ImagesDuTexte;
 use App\Livewire\Concerns\LogoEtDocuments;
 use App\Livewire\Page;
 use App\Models\RecoCompany;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 /** Fiche de l'entreprise, remplie par son responsable : identité, offre, communication, pages et documents. */
 class Fiche extends Page
 {
-    use EntrepriseCourante, LogoEtDocuments;
+    use EntrepriseCourante, ImagesDuTexte, LogoEtDocuments;
 
     private const CHAMPS = ['name', 'sector', 'city', 'address', 'website', 'hours', 'team_size', 'description', 'products', 'audience', 'tone', 'brand_colors', 'to_avoid', 'need', 'objectives', 'manager_name', 'manager_role', 'manager_phone'];
 
@@ -28,6 +29,7 @@ class Fiche extends Page
     {
         $co = $this->company()->load('pages');
         $this->c = array_map(fn ($v) => (string) $v, $co->only(self::CHAMPS));
+        $this->c['description'] = $co->presentation();
         $this->pages = $co->pages->map(fn ($p) => ['id' => $p->id, 'platform' => $p->platform, 'name' => $p->name, 'url' => (string) $p->url, 'followers_start' => $p->followers_start])->all();
     }
 
@@ -48,13 +50,21 @@ class Fiche extends Page
         $this->pages = RecoCompany::nettoyerPages($this->pages);
         $data = $this->validate(RecoCompany::reglesFiche(), RecoCompany::MESSAGES, RecoCompany::LIBELLES);
 
+        $data['c']['description'] = $this->rangerImages(RecoCompany::nettoyerPresentation($data['c']['description'] ?? '', true), 'reco-presentations');
+
         DB::transaction(function () use ($co, $data) {
             $co->fill(array_map(fn ($v) => trim((string) $v) === '' ? null : trim((string) $v), array_intersect_key($data['c'], array_flip(self::CHAMPS))))->save();
             $co->enregistrerPages($this->pages);
         });
         $this->remplacerLogo($co);
         $this->charger();
+        $this->dispatch('texte-enregistre');
         $this->toast('Fiche enregistrée. Votre étudiant voit ces informations.');
+    }
+
+    protected function autoriserTexte(): void
+    {
+        $this->company();
     }
 
     protected function entrepriseFichiers(): RecoCompany

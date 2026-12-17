@@ -2,11 +2,11 @@
 
 namespace App\Livewire\Admin;
 
+use App\Livewire\Concerns\ImagesDuTexte;
 use App\Livewire\Page;
 use App\Models\AuditLog;
 use App\Models\News;
 use App\Models\NewsletterSubscriber;
-use App\Models\ProjectFile;
 use App\Notifications\ActualiteNewsletter;
 use App\Support\ProjectBrief;
 use Illuminate\Support\Carbon;
@@ -19,7 +19,7 @@ use Livewire\WithFileUploads;
 /** Éditeur d'article pleine page : couverture, titre, chapeau, texte et images, brouillon enregistré tout seul. */
 class ActualiteEditeur extends Page
 {
-    use WithFileUploads;
+    use ImagesDuTexte, WithFileUploads;
 
     public const MAX_TEXTE = 40000;
 
@@ -34,18 +34,9 @@ class ActualiteEditeur extends Page
 
     public $couverture = null;
 
-    /** Réception d'une image à placer dans le texte ; les images acceptées rejoignent aussitôt `images`. */
-    public array $nouvellesImages = [];
-
-    public array $images = [];
-
-    /** Images déjà rangées pendant cette session d'écriture : nom provisoire → adresse définitive. */
-    #[Locked]
-    public array $rangees = [];
-
     public function mount(?int $id = null): void
     {
-        $this->autoriser();
+        $this->autoriserTexte();
         $x = $id ? News::findOrFail($id) : new News(['title' => '', 'category' => 'Vie de l\'école', 'excerpt' => '', 'body' => '']);
         $this->newsId = $x->id;
         $this->coverOuverture = (string) $x->cover;
@@ -54,14 +45,14 @@ class ActualiteEditeur extends Page
             'newsletter' => ! $x->dejaParue(), 'date' => (string) $x->published_at?->format('Y-m-d\TH:i')];
     }
 
-    private function autoriser(): void
+    protected function autoriserTexte(): void
     {
         abort_unless(auth()->user()->can('admin.actualites'), 403);
     }
 
     public function updatedCouverture(): void
     {
-        $this->autoriser();
+        $this->autoriserTexte();
         $this->resetErrorBag('couverture');
         if ($this->couverture && ($check = validator(['couverture' => $this->couverture], ['couverture' => 'image|mimes:jpg,jpeg,png,webp|max:5120'], [], ['couverture' => 'image de couverture']))->fails()) {
             $this->reset('couverture');
@@ -69,29 +60,10 @@ class ActualiteEditeur extends Page
         }
     }
 
-    private function regleImage(): string
-    {
-        return 'file|max:'.(ProjectFile::IMAGE_MAX_MB * 1024).'|extensions:'.implode(',', ProjectFile::IMAGES).'|mimes:'.implode(',', ProjectFile::IMAGES);
-    }
-
-    public function updatedNouvellesImages(): void
-    {
-        $this->autoriser();
-        $this->resetErrorBag('images');
-        foreach ($this->nouvellesImages as $file) {
-            if (validator(['image' => $file], ['image' => $this->regleImage()])->fails()) {
-                $this->addError('images', '« '.$file->getClientOriginalName().' » n’est pas une image valide (JPG, PNG, WebP ou GIF, '.ProjectFile::IMAGE_MAX_MB.' Mo max.) et ne sera pas enregistrée.');
-            } else {
-                $this->images[] = $file;
-            }
-        }
-        $this->reset('nouvellesImages');
-    }
-
     /** Enregistre sans publier. Un titre suffit ; l'article reste invisible sur le site. */
     public function enregistrerBrouillon(bool $auto = false): array
     {
-        $this->autoriser();
+        $this->autoriserTexte();
         $x = $this->article();
         abort_if((bool) $x->published_at, 409);
         $this->valider(false);
@@ -108,7 +80,7 @@ class ActualiteEditeur extends Page
     /** Publie l'article, le programme si la date est à venir, ou met à jour un article déjà en ligne. */
     public function publier(): bool
     {
-        $this->autoriser();
+        $this->autoriserTexte();
         $x = $this->article();
         $this->valider(true, (bool) $x->cover);
         $enLigne = (bool) $x->published_at;
@@ -140,7 +112,7 @@ class ActualiteEditeur extends Page
     /** Retire l'article du site en gardant son texte, son adresse et ses lecteurs. */
     public function depublier(): bool
     {
-        $this->autoriser();
+        $this->autoriserTexte();
         $x = $this->article();
         $this->valider(false);
         $this->remplir($x)->fill(['published_at' => null, 'featured' => false])->save();
@@ -184,7 +156,7 @@ class ActualiteEditeur extends Page
             $x->slug = News::slugLibre($this->n['title'], $x->id);
         }
         $x->fill(['title' => trim($this->n['title']), 'category' => trim($this->n['category']), 'label' => trim((string) $this->n['label']) ?: null,
-            'excerpt' => trim((string) $this->n['excerpt']), 'body' => $this->rangerImages(News::sanitizeBody((string) $this->n['body'], true)), 'featured' => (bool) $this->n['featured']]);
+            'excerpt' => trim((string) $this->n['excerpt']), 'body' => $this->rangerImages(News::sanitizeBody((string) $this->n['body'], true), 'actualites/images'), 'featured' => (bool) $this->n['featured']]);
         if ($this->couverture) {
             $x->cover = '/storage/'.$this->couverture->store('actualites', 'public');
             $this->reset('couverture');
@@ -192,24 +164,6 @@ class ActualiteEditeur extends Page
         $x->cover ??= '';
 
         return $x;
-    }
-
-    /** Range dans l'espace public les images ajoutées au texte et écrit leur adresse définitive. */
-    private function rangerImages(string $body): string
-    {
-        $envoyees = collect($this->images)->keyBy(fn ($file) => $file->getFilename());
-
-        return ProjectBrief::mapImages($body, function (string $src) use ($envoyees) {
-            if (! str_starts_with($src, ProjectBrief::TEMP_IMAGE)) {
-                return $src;
-            }
-            $nom = rawurldecode(substr($src, strlen(ProjectBrief::TEMP_IMAGE)));
-            if (! isset($this->rangees[$nom]) && ($file = $envoyees->get($nom))) {
-                $this->rangees[$nom] = '/storage/'.$file->store('actualites/images', 'public');
-            }
-
-            return $this->rangees[$nom] ?? null;
-        });
     }
 
     /* Diffuse l'actualité par e-mail aux abonnés de la newsletter (désabonnés exclus). */
