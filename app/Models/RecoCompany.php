@@ -66,7 +66,7 @@ class RecoCompany extends Model
 
         return [
             'title' => Str::limit($this->name.', entreprise partenaire de la RECO 60', 177),
-            'excerpt' => Str::limit($this->name.($this->sector ? ' ('.$this->sector.')' : '').($this->city ? ', à '.$this->city.',' : '').' participe à la RECO 60, le programme de l’École Virtuelle des Créatifs qui confie à un étudiant la communication d’une entreprise pendant 60 jours.', 397),
+            'excerpt' => Str::limit($this->name.(($lieu = collect([$this->sector, $this->city])->filter()->implode(', ')) ? ' ('.$lieu.')' : '').' confie sa communication à un étudiant de l’EVC pendant 60 jours.', 397),
             'body' => ($corps ?: '<h2>'.e('Qui est '.$this->name.' ?').'</h2><p><br></p>').($liste ? '<h2>Infos pratiques</h2><ul>'.$liste.'</ul>' : ''),
         ];
     }
