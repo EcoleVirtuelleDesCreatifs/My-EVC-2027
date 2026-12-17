@@ -3,7 +3,8 @@
 #   bash ~/evc-compare/deploy/reco-60.sh            contrôle
 #   bash ~/evc-compare/deploy/reco-60.sh appliquer  sauvegarde, puis installe
 set -euo pipefail
-SRC="$(cd "$(dirname "$0")/.." && pwd)"; APP="${EVC_APP:-$HOME/htdocs/evc}"; BASE=15b5b32
+SRC="$(cd "${0%/*}/.." && pwd)"; APP="${EVC_APP:-$HOME/htdocs/evc}"; BASE=15b5b32
+nb() { echo $#; }
 stop() { echo "ARRET : $1"; exit 1; }
 cd "$APP"
 EXCLUS='^(README\.md|tests/|deploy/)'
@@ -22,7 +23,7 @@ for f in $MODIFIES; do
   [ "$(git hash-object "$f")" = "$attendu" ] || stop "$f a changé en ligne"
 done
 for f in $NOUVEAUX; do [ ! -e "$f" ] || stop "$f existe déjà en ligne"; done
-echo "CONTROLE OK : $(echo "$MODIFIES" | wc -w) fichiers à remplacer, $(echo "$NOUVEAUX" | wc -w) à ajouter"
+echo "CONTROLE OK : $(nb $MODIFIES) fichiers à remplacer, $(nb $NOUVEAUX) à ajouter"
 [ "${1:-}" = appliquer ] || exit 0
 
 S="$HOME/sauvegarde-reco60-$(date +%Y%m%d-%H%M%S)"; umask 077; mkdir "$S"
@@ -39,7 +40,7 @@ gzip "$S/base.sql"
 echo "SAUVEGARDE OK : $S"
 umask 022
 
-copier() { for f in "$@"; do mkdir -p "$(dirname "$f")"; cp "$SRC/$f" "$f"; done; }
+copier() { for f in "$@"; do mkdir -p "${f%/*}"; cp "$SRC/$f" "$f"; done; }
 M=$(echo "$NOUVEAUX" | grep '^database/migrations/'); copier $M
 php artisan migrate --force
 copier $(echo "$NOUVEAUX" | grep -v '^database/migrations/') $MODIFIES
