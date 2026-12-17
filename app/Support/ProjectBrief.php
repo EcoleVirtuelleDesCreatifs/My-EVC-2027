@@ -196,10 +196,10 @@ class ProjectBrief
         'BRIEF CRÉATIF', 'CONTRAINTES', 'MISSION', 'LIVRABLES', 'OUTILS', 'RESSOURCES', 'COMPÉTENCES', 'VALIDATION',
     ];
 
-    public static function sanitize(string $html): string
+    public static function sanitize(string $html, ?callable $images = null): string
     {
         $config = (new HtmlSanitizerConfig())->allowLinkSchemes(['https', 'http', 'mailto'])->withMaxInputLength(100000);
-        foreach (['p', 'div', 'br', 'strong', 'b', 'em', 'i', 'u', 'h2', 'h3', 'ul', 'ol', 'li', 'blockquote', 'table', 'tbody', 'thead', 'td', 'details', 'summary'] as $tag) {
+        foreach (['p', 'div', 'br', 'strong', 'b', 'em', 'i', 'u', 'h2', 'h3', 'ul', 'ol', 'li', 'blockquote', 'table', 'tbody', 'thead', 'td', 'details', 'summary', 'hr'] as $tag) {
             $config = $config->allowElement($tag);
         }
         $config = $config->allowRelativeMedias()->allowMediaSchemes([])->allowElement('img', ['src', 'alt']);
@@ -210,7 +210,7 @@ class ProjectBrief
 
         // Seules les images envoyées depuis l'éditeur sont admises : aucune adresse externe.
         return self::mapImages((new HtmlSanitizer($config))->sanitize($html),
-            fn (string $src) => str_starts_with($src, self::TEMP_IMAGE) || self::imageId($src) ? $src : null);
+            $images ?? fn (string $src) => str_starts_with($src, self::TEMP_IMAGE) || self::imageId($src) ? $src : null);
     }
 
     /** Remplace l'adresse de chaque image du texte ; l'image est retirée si la fonction renvoie null. */

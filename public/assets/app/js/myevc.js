@@ -44,6 +44,7 @@ window.evcProjectEditor = (wire, field = 'p.brief') => ({
 
 /* Éditeur des consignes de projet : fiche à rubriques, collage mis en forme, historique et fichiers joints. */
 window.evcBriefEditor = (wire, options) => {
+  const field = options.field || 'p.brief';
   const SECTIONS = {'PROBLÉMATIQUE': 'problematique', 'TEXTES FOURNIS': 'textes-fournis', 'ACCROCHE': 'accroche'};
   const escape = text => text.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
   const visible = text => (text || '').replace(/[\s ​-‍﻿]+/g, ' ').trim();
@@ -117,13 +118,13 @@ window.evcBriefEditor = (wire, options) => {
       on(window, 'resize', () => this.placeRow());
       on(window, 'beforeunload', e => { if (this.dirty) { e.preventDefault(); e.returnValue = ''; } });
       on(document, 'livewire:navigate', e => {
-        if (this.dirty && !window.confirm('Ce projet contient des modifications non enregistrées. Quitter la page ?')) e.preventDefault();
+        if (this.dirty && !window.confirm((options.subject || 'Ce projet') + ' contient des modifications non enregistrées. Quitter la page ?')) e.preventDefault();
       });
       this.$nextTick(() => {
         body = this.$refs.body;
         document.execCommand('defaultParagraphSeparator', false, 'p');
         document.execCommand('styleWithCSS', false, false);
-        body.innerHTML = wire.p?.brief || '<p><br></p>';
+        body.innerHTML = field.split('.').reduce((value, key) => value?.[key], wire) || '<p><br></p>';
         this.refresh();
         this.record();
       });
@@ -147,7 +148,7 @@ window.evcBriefEditor = (wire, options) => {
       copy.querySelectorAll('th').forEach(th => th.remove());
       copy.querySelectorAll('p,div,h2,h3,li,td,br,summary').forEach(el => el.after(' '));
       this.count = visible(copy.textContent).length;
-      body.classList.toggle('is-blank', !visible(body.textContent) && !body.querySelector('table,li,h2,h3,blockquote,img'));
+      body.classList.toggle('is-blank', !visible(body.textContent) && !body.querySelector('table,li,h2,h3,blockquote,img,hr'));
       this.rows = rows.length; this.filled = filled;
       this.placeRow();
     },
@@ -161,7 +162,7 @@ window.evcBriefEditor = (wire, options) => {
         img.setAttribute('src', options.tempImage + encodeURIComponent(name));
         img.removeAttribute('data-local');
       });
-      wire.$set('p.brief', copy.innerHTML, false);
+      wire.$set(field, copy.innerHTML, false);
     },
     changed() { this.dirty = true; this.refresh(); this.sync(); },
     typed() {
@@ -427,12 +428,18 @@ window.evcBriefEditor = (wire, options) => {
       });
     },
     placeImage(id, file) {
+      const img = document.createElement('img'), image = document.createElement('p');
+      img.src = URL.createObjectURL(file); img.alt = options.blankAlt ? '' : file.name.replace(/\.[^.]+$/, ''); img.dataset.local = id;
+      image.append(img);
+      this.placeBlock(image);
+    },
+    /* Pose un élément sous le paragraphe courant (ou à sa place s'il est vide) et garde une ligne pour continuer. */
+    placeBlock(image) {
       const selection = window.getSelection();
       if (!selection.rangeCount || !body.contains(selection.anchorNode) || this.cell('th')) this.focusCell(body.querySelector('td') || body);
       this.tidy();
-      const image = document.createElement('p'), after = document.createElement('p'), img = document.createElement('img');
-      img.src = URL.createObjectURL(file); img.alt = file.name.replace(/\.[^.]+$/, ''); img.dataset.local = id;
-      image.append(img); after.innerHTML = '<br>';
+      const after = document.createElement('p');
+      after.innerHTML = '<br>';
       const home = this.cell('td') || body;
       let block = window.getSelection().anchorNode;
       while (block !== home && block.parentNode !== home) block = block.parentNode;
@@ -467,17 +474,160 @@ window.evcBriefEditor = (wire, options) => {
       });
     },
 
-    async save() {
+    async save(method = 'enregistrer') {
       if (this.saving || this.pending) return;
       this.sync();
       this.saving = true; this.dirty = false;
       let saved = false;
-      try { saved = await wire.enregistrer(); } catch (_) {}
+      try { saved = await wire[method](); } catch (_) {}
       if (saved === true) return;
       this.saving = false; this.dirty = true;
       this.$nextTick(() => this.$root.querySelector('.is-invalid,[data-error]')?.scrollIntoView({block: 'center'}));
     },
   };
+};
+
+/* Éditeur d'article : le moteur ci-dessus, plus la couverture, le brouillon enregistré tout seul et la description des images. */
+window.evcArticleEditor = (wire, options) => {
+  const base = window.evcBriefEditor(wire, options);
+  const {addImages, changed, init, destroy, track, preview} = base;
+  let timer, image = null, version = 0;
+  const abort = new AbortController();
+  /* Photo de téléphone : réduite avant l'envoi, pour une page rapide et un envoi possible en 3G. */
+  const shrink = async (file, width) => {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+    try {
+      const bitmap = await createImageBitmap(file);
+      if (bitmap.width <= width && file.size < 700 * 1024) return file;
+      const ratio = Math.min(1, width / bitmap.width), canvas = document.createElement('canvas');
+      canvas.width = Math.round(bitmap.width * ratio); canvas.height = Math.round(bitmap.height * ratio);
+      const c = canvas.getContext('2d');
+      c.fillStyle = '#fff'; c.fillRect(0, 0, canvas.width, canvas.height);
+      c.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .86));
+      return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', {type: 'image/jpeg'}) : file;
+    } catch (_) { return file; }
+  };
+
+  return Object.defineProperties(base, Object.getOwnPropertyDescriptors({
+    cover: options.cover, coverBusy: false, coverError: '', coverDrop: false,
+    draft: options.draft, autosaving: false, autoFailed: false, savedAt: '',
+    words: 0, missingAlt: 0, picture: false, pictureTop: 0, alt: '',
+
+    init() {
+      init.call(this);
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') this.closePicture(); }, {signal: abort.signal});
+      this.$nextTick(() => this.measure());
+    },
+    destroy() { clearTimeout(timer); abort.abort(); destroy.call(this); },
+    get minutes() { return Math.max(1, Math.ceil(this.words / 220)); },
+    get late() { return !!wire.n.date && new Date(wire.n.date) > new Date(); },
+    get checks() {
+      const title = (wire.n.title || '').trim().length, lead = (wire.n.excerpt || '').trim().length;
+      return [
+        {ok: !!this.cover, need: true, text: 'Image de couverture'},
+        {ok: title > 0, need: true, text: title > 70 ? `Titre : ${title} caractères, Google coupe vers 60` : 'Titre', warn: title > 70},
+        {ok: lead > 0, need: true, text: lead > 160 ? `Chapeau : ${lead} caractères, Google coupe vers 155` : 'Chapeau', warn: lead > 160},
+        {ok: this.count > 0, need: true, text: 'Texte de l’article'},
+        ...(this.missingAlt ? [{ok: false, text: this.missingAlt > 1 ? `${this.missingAlt} images sans description` : 'Une image sans description'}] : []),
+      ];
+    },
+    measure() {
+      const body = base.body.call(this);
+      if (!body) return;
+      const copy = body.cloneNode(true);
+      copy.querySelectorAll('p,h2,h3,li,br,blockquote').forEach(el => el.after(' '));
+      this.words = (copy.textContent.match(/\S+/g) || []).length;
+      this.missingAlt = [...body.querySelectorAll('img')].filter(img => !img.alt.trim()).length;
+    },
+    grow(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; },
+    changed() { changed.call(this); this.measure(); this.touch(); },
+    touch() {
+      this.dirty = true; version++;
+      clearTimeout(timer);
+      if (this.draft) timer = setTimeout(() => this.keepDraft(true), 3500);
+    },
+    async keepDraft(auto = false) {
+      clearTimeout(timer);
+      if (this.saving || !this.draft) return;
+      if (this.autosaving || this.pending || this.coverBusy) { timer = setTimeout(() => this.keepDraft(auto), 1500); return; }
+      if (auto && !(wire.n.title || '').trim()) return;
+      const mine = version;
+      this.sync();
+      this.autosaving = true;
+      let kept = null;
+      try { kept = await wire.enregistrerBrouillon(auto); } catch (_) {}
+      this.autosaving = false;
+      this.autoFailed = !kept?.url;
+      if (!kept?.url) return;
+      this.savedAt = kept.heure;
+      if (mine === version) this.dirty = false; else timer = setTimeout(() => this.keepDraft(true), 1500);
+      if (location.href !== kept.url) window.history.replaceState(window.history.state, '', kept.url);
+    },
+    async publish() {
+      clearTimeout(timer);
+      if (this.autosaving) { timer = setTimeout(() => this.publish(), 400); return; }
+      this.editing = true;
+      await this.save('publier');
+    },
+    async unpublish() {
+      if (window.confirm('Retirer cet article du site ? Il repassera en brouillon.')) await this.save('depublier');
+    },
+    get status() {
+      if (this.saving) return 'Enregistrement…';
+      if (this.pending || this.coverBusy) return 'Envoi de l’image…';
+      if (this.autosaving) return 'Enregistrement du brouillon…';
+      if (this.autoFailed) return 'Brouillon non enregistré : vérifiez la connexion.';
+      if (this.dirty) return this.draft && !(wire.n.title || '').trim() ? 'Donnez un titre pour garder le brouillon' : 'Modifications non enregistrées';
+      return this.savedAt ? `Brouillon enregistré à ${this.savedAt}` : '';
+    },
+
+    /* ---- Couverture ---- */
+    async setCover(file) {
+      this.coverDrop = false; this.coverError = '';
+      if (!file) return;
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { this.coverError = 'Utilisez une image JPG, PNG ou WebP.'; return; }
+      const before = this.cover;
+      this.coverBusy = true;
+      const light = await shrink(file, 1920);
+      if (light.size > 5 * 1048576) { this.coverBusy = false; this.coverError = 'Cette image dépasse 5 Mo.'; return; }
+      this.cover = URL.createObjectURL(light);
+      const failed = () => { this.coverBusy = false; this.cover = before; this.coverError = 'L’image n’a pas pu être envoyée. Vérifiez votre connexion et réessayez.'; };
+      wire.upload('couverture', light, () => { this.coverBusy = false; this.touch(); }, failed);
+    },
+
+    /* ---- Images du texte ---- */
+    async addImages(list) {
+      const files = [...list];
+      this.pending++;
+      const light = await Promise.all(files.map(file => shrink(file, 1600)));
+      this.pending--;
+      addImages.call(this, light);
+    },
+    addRule() {
+      const selection = window.getSelection(), body = this.body();
+      if (!selection.rangeCount || !body.contains(selection.anchorNode)) this.focusCell(body);
+      this.placeBlock(document.createElement('hr'));
+    },
+    /* Un clic sur une image ouvre sa description, lue par Google et par les lecteurs d'écran. */
+    pick(event) {
+      const el = event.target.closest('img');
+      if (!this.editing || !el) { this.closePicture(); return; }
+      image?.classList.remove('is-picked');
+      image = el; el.classList.add('is-picked');
+      this.alt = el.alt; this.picture = true;
+      this.pictureTop = el.getBoundingClientRect().bottom - this.$refs.canvas.getBoundingClientRect().top + 8;
+      this.$nextTick(() => this.$refs.alt.focus({preventScroll: true}));
+    },
+    closePicture() { image?.classList.remove('is-picked'); image = null; this.picture = false; },
+    describe() { if (image) { image.alt = this.alt.trim(); this.changed(); this.record(); } this.closePicture(); },
+    removePicture() {
+      const block = image?.closest('p'); image?.remove(); image = null; this.picture = false;
+      if (block && !block.textContent.trim() && !block.querySelector('img')) block.innerHTML = '<br>';
+      this.changed(); this.record();
+    },
+    preview() { this.closePicture(); preview.call(this); window.scrollTo({top: 0}); },
+  }));
 };
 
 /* Image « Projets en retard » par formation, dessinée dans le navigateur pour être publiée sur WhatsApp. */

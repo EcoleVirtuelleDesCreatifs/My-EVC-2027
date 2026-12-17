@@ -190,6 +190,8 @@ Route::prefix('myevc')->group(function () {
             Route::get('/bibliotheque/nouvelle', Admin\RessourceEditeur::class)->middleware('can:admin.bibliotheque')->name('ressource.nouvelle');
             Route::get('/bibliotheque/{resource}/modifier', Admin\RessourceEditeur::class)->middleware('can:admin.bibliotheque')->name('ressource.modifier');
             Route::get('/actualites', Admin\Actualites::class)->middleware('can:admin.actualites')->name('actualites');
+            Route::get('/actualites/nouvelle', Admin\ActualiteEditeur::class)->middleware('can:admin.actualites')->name('actualite.nouvelle');
+            Route::get('/actualites/{id}/modifier', Admin\ActualiteEditeur::class)->whereNumber('id')->middleware('can:admin.actualites')->name('actualite.modifier');
             Route::get('/messages', Admin\Messages::class)->middleware('can:admin.messages')->name('messages');
             Route::get('/certificats', Admin\Certificats::class)->middleware('can:admin.certificats')->name('certificats');
             Route::get('/utilisateurs', Admin\Utilisateurs::class)->middleware('can:admin.utilisateurs')->name('utilisateurs');

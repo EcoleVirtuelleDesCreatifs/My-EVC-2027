@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Livewire\Admin\Actualites;
+use App\Livewire\Admin\ActualiteEditeur;
 use App\Models\News;
 use App\Models\NewsletterSubscriber;
 use App\Notifications\ActualiteNewsletter;
@@ -27,12 +27,12 @@ class NewsletterActualiteTest extends TestCase
 
     private function publier(bool $newsletter): News
     {
-        Livewire::test(Actualites::class)->call('creer')->assertSet('n.newsletter', true)
+        Livewire::test(ActualiteEditeur::class)->assertSet('n.newsletter', true)
             ->set('n.title', 'La newsletter est partie')->set('n.excerpt', 'Résumé de l’actualité.')
             ->set('n.body', '<p>Texte de l’actualité.</p>')
             ->set('n.newsletter', $newsletter)
             ->set('couverture', UploadedFile::fake()->image('couverture.jpg'))
-            ->call('enregistrer')->assertHasNoErrors();
+            ->call('publier')->assertHasNoErrors();
 
         return News::where('slug', 'la-newsletter-est-partie')->firstOrFail();
     }
@@ -60,10 +60,14 @@ class NewsletterActualiteTest extends TestCase
         $news = $this->publier(false);
         $this->assertNull($news->newsletter_sent_at);
 
-        Livewire::test(Actualites::class)->call('creer')
+        Livewire::test(ActualiteEditeur::class)
             ->set('n.title', 'Brouillon')->set('n.excerpt', 'Résumé')->set('n.body', '<p>Texte</p>')
-            ->set('n.publie', false)->set('n.newsletter', true)
-            ->set('couverture', UploadedFile::fake()->image('c.jpg'))->call('enregistrer')->assertHasNoErrors();
+            ->set('n.newsletter', true)->set('couverture', UploadedFile::fake()->image('c.jpg'))->call('enregistrerBrouillon')->assertHasNoErrors();
+        /* Article programmé : aucun e-mail tant que le lien ne répond pas. */
+        Livewire::test(ActualiteEditeur::class)
+            ->set('n.title', 'À venir')->set('n.excerpt', 'Résumé')->set('n.body', '<p>Texte</p>')->set('n.date', now()->addDays(2)->format('Y-m-d\TH:i'))
+            ->set('couverture', UploadedFile::fake()->image('c.jpg'))->call('publier')->assertHasNoErrors();
+        $this->get('/actualites/a-venir')->assertNotFound();
         Notification::assertNothingSent();
     }
 

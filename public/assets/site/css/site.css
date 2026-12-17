@@ -1349,3 +1349,18 @@ span.flag svg{display:block}
 @media(max-width:991px){.ck-banner{bottom:calc(92px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.ck-banner{transition:none}}
 .sc-note{font-size:.8rem;color:#CDD4EC;border-left:2px solid var(--orange);padding-left:.6rem;line-height:1.5}
+
+/* ---------- Page article : contenus mis en forme dans l'éditeur ---------- */
+.art-body h2,.art-body h3{color:var(--navy);line-height:1.25;margin:2.6rem 0 1rem}
+.art-body h2{font-size:clamp(1.45rem,2.4vw,1.9rem)}.art-body h3{font-size:clamp(1.2rem,1.8vw,1.4rem);margin-top:2rem}
+.art-body>:first-child{margin-top:0}
+.art-body>p:first-of-type+*{clear:left}
+.art-body ul,.art-body ol{padding-left:1.4rem;margin-bottom:1.5rem}
+.art-body li{font-size:1.1rem;line-height:1.75;color:#2c344e;margin-bottom:.5rem}
+.art-body a{color:var(--royal);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.art-body blockquote{margin:2rem 0;padding:.2rem 0 .2rem 1.5rem;border-left:4px solid var(--orange);color:var(--navy);font-size:1.25rem;line-height:1.6;font-style:italic}
+.art-body blockquote p{font-size:inherit;line-height:inherit;color:inherit}.art-body blockquote>:last-child{margin-bottom:0}
+.art-body blockquote p::first-letter,.art-body li p::first-letter{float:none!important;font-size:inherit!important;line-height:inherit!important;font-weight:inherit!important;color:inherit!important;margin:0!important}
+.art-body img{display:block;max-width:100%;height:auto;margin:2rem auto;border-radius:1.1rem}
+.art-body hr{margin:2.6rem 0;border:0;border-top:2px solid var(--line);opacity:1}
+@media(max-width:767px){.art-body li{font-size:1.02rem}.art-body blockquote{font-size:1.1rem}}
