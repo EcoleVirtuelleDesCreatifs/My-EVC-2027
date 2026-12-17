@@ -24,15 +24,6 @@
         <div class="d-flex flex-wrap gap-2 mb-3">@forelse ($co->pages as $pg)@if ($pg->url)<a class="file-chip" href="{{ $pg->url }}" target="_blank" rel="noopener">{{ $pg->label() }}</a>@else<span class="file-chip">{{ $pg->label() }}</span>@endif @empty<span class="small muted">Aucune page enregistrée</span>@endforelse</div>
 
         <button type="button" class="btn btn-ghost btn-sm w-100 mb-3" wire:click="voir({{ $co->id }})"><i class="fa-solid fa-address-card"></i>Voir la fiche complète · {{ $co->completude() }} %</button>
-        @can('admin.actualites')
-          <div class="rounded-3 p-3 mb-2" style="background:var(--soft)">
-            <div class="d-flex justify-content-between align-items-center gap-2 mb-2"><b class="small">Article de présentation</b>@if ($art = $co->article)<x-pill :tone="$art->enLigne() ? 'ok' : ($art->published_at ? 'info' : 'warn')">{{ $art->enLigne() ? 'En ligne' : ($art->published_at ? 'Programmé' : 'Brouillon') }}</x-pill>@else<x-pill tone="mute">À écrire</x-pill>@endif</div>
-            <div class="d-flex flex-wrap gap-2">
-              <a class="btn {{ $co->article ? 'btn-ghost' : 'btn-primary' }} btn-sm" href="{{ $co->article ? route('admin.actualite.modifier', $co->article->id) : route('admin.actualite.nouvelle', ['entreprise' => $co->id]) }}" wire:navigate><i class="fa-solid fa-pen-nib"></i>{{ $co->article ? 'Modifier l’article' : 'Rédiger l’article' }}</a>
-              @if ($co->article?->enLigne())<a class="btn btn-quiet btn-sm" href="{{ route('site.actualite', $co->article) }}" target="_blank" rel="noopener">Voir sur le site</a>@endif
-            </div>
-          </div>
-        @endcan
         @php([$etat, $ton] = $co->etatResponsable())
         <div class="rounded-3 p-3 mb-2" style="background:var(--soft)">
           <div class="d-flex justify-content-between align-items-center gap-2 mb-1"><b class="small">Responsable</b><x-pill :tone="$ton">{{ $etat }}</x-pill></div>

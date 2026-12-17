@@ -13,7 +13,6 @@
       </div>
     </div></section>
 
-    @if ($co->article?->enLigne())<div class="alert-strip as-ok mb-4"><i class="fa-solid fa-newspaper"></i><span>Votre entreprise est présentée sur le site de l'école. <a href="{{ route('site.actualite', $co->article) }}" target="_blank" rel="noopener">Lire l'article</a></span></div>@endif
     @if ($co->completude() < 100)<div class="alert-strip as-info mb-4"><i class="fa-solid fa-building"></i><span>Votre fiche est remplie à {{ $co->completude() }} %. Il manque : {{ implode(', ', $co->manquants()) }}. <a href="{{ route('entreprise.fiche') }}" wire:navigate>Compléter ma fiche</a></span></div>@endif
     @if ($p->status === 'rendu')
       <div class="alert-strip {{ $p->manager_confirmed_at ? 'as-ok' : 'as-warn' }} mb-4"><i class="fa-solid fa-star"></i><span>@if ($p->manager_confirmed_at)Votre évaluation finale est transmise : <b>{{ $p->bilan('final')?->note() ?? $p->manager_appreciation }}</b>. @else{{ $p->student->user->name }} a rendu son rapport final. Votre évaluation compte pour son certificat. <a href="{{ route('entreprise.evaluation') }}" wire:navigate>Noter maintenant</a>@endif</span></div>

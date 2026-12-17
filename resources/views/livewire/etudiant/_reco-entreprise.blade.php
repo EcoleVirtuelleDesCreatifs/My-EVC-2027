@@ -1,7 +1,6 @@
 @php($co = $p->company)
 @php($actif = $p->status === 'en_cours')
 @php($auj = $p->attendances->first(fn ($a) => $a->day->isToday()))
-@if ($co->article?->enLigne())<div class="alert-strip as-info mb-4"><i class="fa-solid fa-newspaper"></i><span>L'école présente votre entreprise sur son site. <a href="{{ route('site.actualite', $co->article) }}" target="_blank" rel="noopener">Lire l'article</a></span></div>@endif
 <div class="u-grid u-2-1 align-items-start mb-4">
   <div class="stack">
     @if ($actif)

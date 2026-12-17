@@ -219,7 +219,7 @@ class RecoEntreprises extends Page
 
     public function render(RecoAttribution $service)
     {
-        $toutes = RecoCompany::with('pages', 'user', 'article', 'current.student.user', 'current.formation', 'projects.student.user')->orderBy('name')->get();
+        $toutes = RecoCompany::with('pages', 'user', 'current.student.user', 'current.formation', 'projects.student.user')->orderBy('name')->get();
         $terme = mb_strtolower(trim($this->q));
         $items = $toutes->when($terme !== '', fn ($c) => $c->filter(fn ($co) => str_contains(mb_strtolower(implode(' ', [$co->name, $co->sector, $co->city, $co->manager_name, $co->current?->student->user->name])), $terme)))
             ->when($this->etat === 'libre', fn ($c) => $c->filter(fn ($co) => $co->active && ! $co->current))
