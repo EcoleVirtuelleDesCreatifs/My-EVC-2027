@@ -46,7 +46,7 @@ class Menu
         $got = $s ? $s->downloads()->pluck('resource_id') : collect();
         $new = Resource::visibleFor($fids)->where('created_at', '>=', now()->subDays(Resource::NEW_DAYS))->whereNotIn('id', $got)->count();
         $quiz = $s ? Quiz::visibleFor($fids)->with(['attempts' => fn ($q) => $q->where('student_id', $s->id)])->get()->filter(fn ($q) => $q->stateFor($s)[2])->count() : 0;
-        $reco = $s && $s->formations->contains('has_reco', true);
+        $reco = $s && RecoProject::ouvertsPour($s->id)->isNotEmpty();   // masqué tant qu'aucune entreprise n'est attribuée
         $rapport = $s ? max(0, $s->formations->count() - $s->finalReports()->whereIn('formation_id', $fids)->whereIn('status', ['depose', 'valide'])->count()) : 0;
 
         $flat = array_values(array_filter([['etudiant.accueil', 'Accueil', 'fa-house-chimney'], ['etudiant.cours', 'Mes cours', 'fa-calendar-days'], ['etudiant.projets', 'Mes projets', 'fa-pen-nib', $open],
@@ -99,6 +99,7 @@ class Menu
             ], true],
             ['Étudiants', [
                 ['admin.etudiants', 'Étudiants', 'fa-user-graduate', null, 'etudiants'],
+                ['admin.etudiants.terminees', 'Formations terminées', 'fa-user-check', null, 'etudiants'],
                 ['admin.etudiants.archives', 'Comptes suspendus', 'fa-user-lock', null, 'etudiants'],
                 ['admin.portfolios', 'Portfolios', 'fa-swatchbook', null, 'etudiants'],
                 ['admin.dossiers', 'Dossiers et publications', 'fa-folder-open', null, 'etudiants'],

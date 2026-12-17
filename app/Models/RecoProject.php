@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /** RECO 60 : projet professionnel réel mené pendant 60 jours (CM, GIA). */
 class RecoProject extends Model
@@ -72,6 +73,18 @@ class RecoProject extends Model
         return static::where('student_id', $studentId)->where('formation_id', $formationId)->where('status', '!=', 'interrompu')->latest('id')->first();
     }
 
+    /** Ouvert à l'étudiant : entreprise attribuée, ou RECO déjà rendu (consultation). */
+    public function estOuvert(): bool
+    {
+        return $this->status !== 'interrompu' && ($this->reco_company_id || $this->status !== 'en_cours');
+    }
+
+    /** Formations dont le RECO 60 est ouvert à cet étudiant. */
+    public static function ouvertsPour(int $studentId): Collection
+    {
+        return static::where('student_id', $studentId)->get()->filter->estOuvert()->pluck('formation_id')->unique()->values();
+    }
+
     public function tasksDone(): int
     {
         return $this->tasks->where('status', 'termine')->count();
@@ -98,7 +111,7 @@ class RecoProject extends Model
 
     public function isInactive(int $days = 7): bool
     {
-        return $this->status === 'en_cours' && ($this->lastActivity() ?? $this->started_on)->lt(now()->subDays($days)->startOfDay());
+        return $this->status === 'en_cours' && $this->reco_company_id && ($this->lastActivity() ?? $this->started_on)->lt(now()->subDays($days)->startOfDay());
     }
 
     /** Alertes affichées dans le suivi. */

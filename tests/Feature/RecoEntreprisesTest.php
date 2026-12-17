@@ -55,6 +55,13 @@ class RecoEntreprisesTest extends TestCase
         return Livewire::test(Responsable::class, ['token' => $co->fresh()->access_token]);
     }
 
+    /** Ni dans le menu, ni par l'adresse directe. */
+    private function assertRecoFerme(Student $s): void
+    {
+        $this->actingAs($s->user)->get(route('etudiant.reco'))->assertRedirect(route('etudiant.accueil'))->assertSessionHas('toast');
+        $this->actingAs($s->user)->get(route('etudiant.accueil'))->assertOk()->assertDontSee(route('etudiant.reco'));
+    }
+
     public function test_admin_enregistre_modifie_et_supprime_une_entreprise(): void
     {
         $lw = Livewire::actingAs($this->admin)->test(RecoEntreprises::class)->call('nouvelle')
@@ -96,7 +103,7 @@ class RecoEntreprisesTest extends TestCase
     {
         $co = $this->entreprise();
         [$a, $b] = [$this->makeStudent(['CM']), $this->makeStudent(['CM'])];
-        Livewire::actingAs($a->user)->test(RecoEtudiant::class)->assertSee('Votre entreprise arrive bientôt')->assertDontSee('Lancer le jour 1');
+        $this->assertRecoFerme($a);
 
         $this->attribuer($co, $a)->assertHasNoErrors();
         $this->assertSame(1, $a->user->notifications()->count());
@@ -113,10 +120,13 @@ class RecoEntreprisesTest extends TestCase
         $s = $this->makeStudent(['CM']);
         $p = RecoProject::create(['student_id' => $s->id, 'formation_id' => Formation::where('code', 'CM')->value('id'), 'name' => 'Ancien', 'description' => 'x', 'steps' => [], 'started_on' => now()->subDays(6)]);
         $p->entries()->create(['entry_date' => now(), 'action' => 'Audit']);
+        $this->assertRecoFerme($s);   // lancé autrefois, mais aucune entreprise attribuée
         $this->attribuer($this->entreprise(), $s)->assertHasNoErrors();
         $this->assertSame(1, RecoProject::count());
         $this->assertSame([7, 1], [$p->fresh()->day(), $p->entries()->count()]);
         $this->assertNotNull($p->fresh()->reco_company_id);
+        $this->actingAs($s->user)->get(route('etudiant.reco'))->assertOk();
+        $this->actingAs($s->user)->get(route('myevc.profil'))->assertSee(route('etudiant.reco'));
     }
 
     public function test_parcours_complet_tache_pointage_avis_et_evaluation(): void
@@ -216,9 +226,13 @@ class RecoEntreprisesTest extends TestCase
         $co = $this->entreprise();
         $this->attribuer($co, $s);
         $p = RecoProject::firstOrFail();
+        $ouverte = Livewire::actingAs($s->user)->test(RecoEtudiant::class);
         Livewire::actingAs($this->admin)->test(RecoEntreprises::class)->call('demanderFin', $p->id)->call('mettreFin')->assertHasErrors('motif')->set('motif', 'Entreprise fermée')->call('mettreFin')->assertHasNoErrors();
         $this->assertSame('interrompu', $p->fresh()->status);
-        Livewire::actingAs($s->user)->test(RecoEtudiant::class)->assertSee('Votre entreprise arrive bientôt');
+        $this->actingAs($s->user);
+        $ouverte->call('pointer')->assertStatus(422);   // page restée ouverte : plus aucune action possible
+        $this->assertSame(0, $p->attendances()->count());
+        $this->assertRecoFerme($s);
         $this->attribuer($this->entreprise('Nouvelle'), $s)->assertHasNoErrors();
         $this->attribuer($co, $this->makeStudent(['CM']))->assertHasNoErrors();
         $this->assertSame(3, RecoProject::count());

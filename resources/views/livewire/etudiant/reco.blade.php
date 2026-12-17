@@ -1,14 +1,12 @@
 <div>
   @if ($fs->isEmpty())
-    <x-empty title="Pas de RECO 60 dans votre formation" text="Le RECO 60 concerne les formations Community management et Bureautique." />
+    <x-empty title="RECO 60 fermé" text="Il s'ouvrira dès que l'administration vous aura attribué une entreprise." />
   @else
     @if ($fs->count() > 1)
       <div class="seg seg-soft mb-3">@foreach ($fs as $fo)<button type="button" class="{{ $f->id === $fo->id ? 'on' : '' }}" wire:click="$set('code', '{{ $fo->code }}')"><span class="sw" style="background:var(--{{ strtolower($fo->code) }})"></span>RECO 60 {{ $fo->code }}</button>@endforeach</div>
     @endif
 
-    @if (! $p)
-      <x-panel><x-empty title="Votre entreprise arrive bientôt" text="L'administration vous attribue une entreprise pour 60 jours. Vous recevrez une notification et un e-mail avec ses coordonnées, ses pages et votre responsable." /></x-panel>
-    @else
+    @if ($p)
       <section class="panel mb-4"><div class="panel-b d-flex flex-wrap align-items-center gap-4">
         <div class="reco-day"><b>Jour {{ $p->day() }}</b><span>/ 60</span></div>
         <div class="flex-grow-1" style="min-width:220px"><div class="d-flex justify-content-between small muted mb-1"><span>{{ $p->name }}</span><span>Fin le {{ $p->endsOn()->translatedFormat('j F Y') }}</span></div><x-bar :pct="$p->day() / 60 * 100" tone="cor" /></div>
@@ -17,8 +15,6 @@
 
       @if ($p->company)
         @include('livewire.etudiant._reco-entreprise')
-      @elseif ($p->status === 'en_cours')
-        <div class="alert-strip as-info mb-4"><i class="fa-solid fa-building"></i><span>Votre RECO 60 continue. L'administration y rattachera bientôt votre entreprise : vous pourrez alors pointer et recevoir des tâches.</span></div>
       @endif
 
       @if ($p->status === 'evalue')

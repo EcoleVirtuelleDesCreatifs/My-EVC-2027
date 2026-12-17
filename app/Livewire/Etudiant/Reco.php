@@ -40,9 +40,18 @@ class Reco extends Page
 
     public $rapport;
 
+    /** Le RECO 60 reste fermé tant que l'administration n'a pas attribué d'entreprise. */
+    public function mount(): void
+    {
+        if ($this->formationsReco()->isEmpty()) {
+            session()->flash('toast', 'Le RECO 60 s\'ouvrira dès que l\'administration vous aura attribué une entreprise.');
+            $this->redirectRoute('etudiant.accueil');
+        }
+    }
+
     private function formationsReco()
     {
-        return $this->student()->formations->where('has_reco', true)->values();
+        return $this->student()->formations->whereIn('id', RecoProject::ouvertsPour($this->student()->id))->values();
     }
 
     private function formation()

@@ -257,8 +257,8 @@ class ModulesTest extends TestCase
         $s = $this->makeStudent(['CM']);
         $trainer = $this->makeStaff('formateur', 'CM');
 
-        // RECO lancé avant l'arrivée des entreprises : il se termine comme avant
-        $p = RecoProject::create(['student_id' => $s->id, 'formation_id' => Formation::where('code', 'CM')->value('id'), 'name' => 'Lancement Bissap', 'description' => 'Présence en ligne d\'une marque de jus.',
+        $co = \App\Models\RecoCompany::create(['name' => 'Bissap', 'manager_name' => 'Mme Koffi', 'manager_phone' => '0700000001']);
+        $p = RecoProject::create(['reco_company_id' => $co->id, 'manager_confirmed_at' => now(), 'student_id' => $s->id, 'formation_id' => Formation::where('code', 'CM')->value('id'), 'name' => 'Lancement Bissap', 'description' => 'Présence en ligne d\'une marque de jus.',
             'steps' => RecoProject::TEMPLATES['CM'], 'started_on' => now()->toDateString()]);
         $this->assertSame(1, $p->day());
         $lw = Livewire::actingAs($s->user)->test(Reco::class)->assertSee('Lancement Bissap');
