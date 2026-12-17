@@ -60,9 +60,25 @@ class RecoCompany extends Model
     public const REGLES_PAGES = ['pages' => 'array|max:20', 'pages.*.platform' => 'required|in:Facebook,Instagram,TikTok,LinkedIn,YouTube,WhatsApp Business,Site web,Autre', 'pages.*.name' => 'required|string|max:150',
         'pages.*.url' => 'nullable|url:http,https|max:500', 'pages.*.followers_start' => 'nullable|integer|min:0|max:2000000000'];
 
-    public const MESSAGES = ['c.manager_phone.regex' => 'Saisissez un numéro WhatsApp valide.', 'pages.*.url.url' => 'Le lien doit commencer par https://'];
+    public const MESSAGES = ['c.manager_phone.regex' => 'Saisissez un numéro WhatsApp valide.', 'pages.*.url.url' => 'Le lien doit commencer par https://', 'c.website.url' => 'L\'adresse doit commencer par https://'];
 
-    public const LIBELLES = ['c.name' => 'nom de l\'entreprise', 'c.manager_name' => 'nom du responsable', 'c.manager_phone' => 'numéro WhatsApp', 'c.manager_email' => 'e-mail', 'pages.*.name' => 'nom de la page', 'pages.*.followers_start' => 'abonnés au départ'];
+    public const LIBELLES = ['c.website' => 'site web', 'logo' => 'logo', 'c.name' => 'nom de l\'entreprise', 'c.manager_name' => 'nom du responsable', 'c.manager_phone' => 'numéro WhatsApp', 'c.manager_email' => 'e-mail', 'pages.*.name' => 'nom de la page', 'pages.*.followers_start' => 'abonnés au départ'];
+
+    public const EFFECTIFS = ['1 personne', '2 à 5', '6 à 20', '21 à 50', 'Plus de 50'];
+
+    /** Règles communes de la fiche (administration et responsable). */
+    public static function reglesFiche(): array
+    {
+        $long = 'nullable|string|max:3000';
+
+        return [
+            'c.name' => 'required|string|max:150', 'c.sector' => 'nullable|string|max:120', 'c.city' => 'nullable|string|max:120', 'c.address' => 'nullable|string|max:200',
+            'c.website' => 'nullable|url:http,https|max:250', 'c.hours' => 'nullable|string|max:200', 'c.team_size' => 'nullable|in:'.implode(',', self::EFFECTIFS),
+            'c.description' => $long, 'c.products' => $long, 'c.audience' => $long, 'c.tone' => $long, 'c.to_avoid' => $long, 'c.need' => $long, 'c.objectives' => $long,
+            'c.brand_colors' => 'nullable|string|max:200', 'c.manager_name' => 'required|string|max:120', 'c.manager_role' => 'nullable|string|max:120',
+            'c.manager_phone' => ['required', 'string', 'max:40', 'regex:'.self::TELEPHONE], 'logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
+        ] + self::REGLES_PAGES;
+    }
 
     /** Retire les lignes laissées vides et normalise les nombres d'abonnés. */
     public static function nettoyerPages(array $pages): array

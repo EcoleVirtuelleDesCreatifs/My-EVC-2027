@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Gestion;
 
+use App\Livewire\Concerns\LogoEtDocuments;
 use App\Livewire\Page;
 use App\Models\AuditLog;
 use App\Models\Formation;
@@ -12,11 +13,14 @@ use App\Notifications\InvitationEntreprise;
 use App\Services\RecoAttribution;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Url;
 
 /** RECO 60 : entreprises partenaires, pages, lien du responsable et attribution aux étudiants (administration). */
 class RecoEntreprises extends Page
 {
+    use LogoEtDocuments;
+
     #[Url(except: '')]
     public string $q = '';
 
@@ -48,7 +52,8 @@ class RecoEntreprises extends Page
         abort_unless(auth()->user()?->can('admin.reco'), 403);
     }
 
-    private const VIDE = ['name' => '', 'sector' => '', 'city' => '', 'manager_name' => '', 'manager_role' => '', 'manager_phone' => '', 'manager_email' => '', 'need' => '', 'objectives' => '', 'notes' => '', 'active' => true];
+    private const VIDE = ['name' => '', 'sector' => '', 'city' => '', 'address' => '', 'website' => '', 'hours' => '', 'team_size' => '', 'description' => '', 'products' => '', 'audience' => '', 'tone' => '', 'brand_colors' => '', 'to_avoid' => '',
+        'manager_name' => '', 'manager_role' => '', 'manager_phone' => '', 'manager_email' => '', 'need' => '', 'objectives' => '', 'notes' => '', 'active' => true];
 
     public function voir(int $id): void
     {
@@ -58,6 +63,7 @@ class RecoEntreprises extends Page
     public function nouvelle(): void
     {
         $this->resetErrorBag();
+        $this->reset('logo', 'doc', 'docTitre');
         $this->c = self::VIDE;
         $this->pages = [$this->pageVide()];
         $this->edition = 0;
@@ -68,9 +74,18 @@ class RecoEntreprises extends Page
         $co = RecoCompany::with('pages')->findOrFail($id);
         $this->fiche = null;
         $this->resetErrorBag();
+        $this->reset('logo', 'doc', 'docTitre');
         $this->c = array_map(fn ($v) => $v ?? '', $co->only(array_keys(self::VIDE)));
         $this->pages = $co->pages->map(fn ($p) => ['id' => $p->id, 'platform' => $p->platform, 'name' => $p->name, 'url' => (string) $p->url, 'followers_start' => $p->followers_start])->all();
         $this->edition = $id;
+    }
+
+    /** L'ajout ou le retrait de fichiers se fait sur l'entreprise ouverte dans le formulaire. */
+    protected function entrepriseFichiers(): RecoCompany
+    {
+        abort_unless($this->edition, 422);
+
+        return RecoCompany::findOrFail($this->edition);
     }
 
     private function pageVide(): array
@@ -93,21 +108,21 @@ class RecoEntreprises extends Page
     {
         abort_if($this->edition === null, 422);
         $this->pages = RecoCompany::nettoyerPages($this->pages);
-        $data = $this->validate([
-            'c.name' => 'required|string|max:150', 'c.sector' => 'nullable|string|max:120', 'c.city' => 'nullable|string|max:120',
-            'c.manager_name' => 'required|string|max:120', 'c.manager_role' => 'nullable|string|max:120',
-            'c.manager_phone' => ['required', 'string', 'max:40', 'regex:'.RecoCompany::TELEPHONE], 'c.manager_email' => 'nullable|email|max:190',
-            'c.need' => 'nullable|string|max:3000', 'c.objectives' => 'nullable|string|max:3000', 'c.notes' => 'nullable|string|max:3000', 'c.active' => 'boolean',
-        ] + RecoCompany::REGLES_PAGES, RecoCompany::MESSAGES, RecoCompany::LIBELLES);
+        $data = $this->validate(RecoCompany::reglesFiche() + ['c.manager_email' => 'nullable|email|max:190', 'c.notes' => 'nullable|string|max:3000', 'c.active' => 'boolean'], RecoCompany::MESSAGES, RecoCompany::LIBELLES);
 
-        DB::transaction(function () use ($data) {
+        $co = DB::transaction(function () use ($data) {
             $co = $this->edition ? RecoCompany::findOrFail($this->edition) : new RecoCompany(['created_by' => auth()->id()]);
-            $co->fill(array_map(fn ($v) => is_string($v) ? (trim($v) === '' ? null : trim($v)) : $v, $data['c']))->save();
+            $co->fill(array_map(fn ($v) => is_string($v) ? (trim($v) === '' ? null : trim($v)) : $v, array_intersect_key($data['c'], self::VIDE)))->save();
             $co->enregistrerPages($this->pages);
             AuditLog::record($this->edition ? 'RECO 60 : entreprise modifiée' : 'RECO 60 : entreprise ajoutée', $co->name);
+
+            return $co;
         });
-        $this->toast($this->edition ? 'Entreprise mise à jour.' : 'Entreprise enregistrée. Envoyez maintenant l\'invitation à son responsable.');
+        $this->remplacerLogo($co);
+        $modifiee = (bool) $this->edition;
+        $this->toast($modifiee ? 'Fiche mise à jour.' : 'Entreprise enregistrée. Envoyez maintenant l\'invitation à son responsable.');
         $this->closeModal();
+        $this->fiche = $modifiee ? $co->id : null;   // retour à la fiche, pour relire
     }
 
     public function supprimer(int $id): void
@@ -119,6 +134,10 @@ class RecoEntreprises extends Page
             return;
         }
         $user = $co->user;
+        Storage::disk('local')->deleteDirectory('reco-entreprises/'.$co->id);
+        if ($co->logo_path) {
+            Storage::disk('public')->delete($co->logo_path);
+        }
         $co->delete();
         $user?->notifications()->delete();
         $user?->delete();   // compte du responsable, sans autre usage
@@ -209,7 +228,7 @@ class RecoEntreprises extends Page
 
         $detail = $this->fiche ? RecoCompany::with('pages', 'documents', 'user', 'projects.student.user', 'projects.formation', 'projects.reviews')->find($this->fiche) : null;
 
-        return $this->page('livewire.gestion.reco-entreprises', ['detail' => $detail, 'toutes' => $toutes, 'items' => $items, 'attente' => $service->enAttente()], 'RECO 60 · Entreprises',
+        return $this->page('livewire.gestion.reco-entreprises', ['detail' => $detail, 'editee' => $this->edition ? RecoCompany::with('documents', 'user')->find($this->edition) : null, 'toutes' => $toutes, 'items' => $items, 'attente' => $service->enAttente()], 'RECO 60 · Entreprises',
             'Administration <span class="sep">›</span> Programmes <span class="sep">›</span> <a href="'.route('admin.reco').'" wire:navigate>RECO 60</a>',
             '<button class="btn btn-primary t-cta" wire:click="nouvelle"><i class="fa-solid fa-plus"></i>Ajouter une entreprise</button>');
     }

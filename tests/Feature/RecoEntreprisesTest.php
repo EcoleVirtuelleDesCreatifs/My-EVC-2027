@@ -399,4 +399,33 @@ class RecoEntreprisesTest extends TestCase
         // Fiche vide : les rubriques manquantes restent visibles
         Livewire::actingAs($this->admin)->test(RecoEntreprises::class)->call('voir', $this->entreprise('Vide')->id)->assertSee('Non renseigné')->assertSee('Aucun document ajouté')->assertSee('Jamais');
     }
+
+    public function test_l_admin_modifie_toute_la_fiche_logo_et_documents_compris(): void
+    {
+        Storage::fake('public');
+        $co = $this->entreprise();
+        $u = $this->compte($co);
+        $lw = Livewire::actingAs($this->admin)->test(RecoEntreprises::class)->call('editer', $co->id)->assertSee($u->email);
+        foreach (['address' => 'Rue A', 'hours' => '8 h', 'team_size' => '2 à 5', 'description' => 'Présentée par l\'admin', 'products' => 'Jus', 'audience' => 'Familles', 'tone' => 'Amical', 'brand_colors' => 'Vert', 'to_avoid' => 'Rien', 'notes' => 'Interne'] as $k => $v) {
+            $lw->set('c.'.$k, $v);
+        }
+        $lw->set('c.user_id', 1)->set('c.website', 'ftp://x')->call('enregistrer')->assertHasErrors('c.website')->set('c.website', 'https://a.test')
+            ->set('logo', UploadedFile::fake()->image('a.png', 50, 50))
+            ->set('docTitre', 'Charte')->set('doc', UploadedFile::fake()->create('c.pdf', 20, 'application/pdf'))->call('ajouterDocument')->assertHasNoErrors()
+            ->set('docTitre', 'Virus')->set('doc', UploadedFile::fake()->create('x.php', 1, 'text/x-php'))->call('ajouterDocument')->assertHasErrors('doc')->set('doc', null)
+            ->call('enregistrer')->assertHasNoErrors()->assertSet('edition', null)->assertSet('fiche', $co->id)->assertSee('Présentée par l\'admin');
+        $co->refresh();
+        $this->assertSame([$u->id, 'Amical', 'Interne', 1], [$co->user_id, $co->tone, $co->notes, $co->documents()->count()]);
+        $logo = $co->logo_path;
+        Storage::disk('public')->assertExists($logo);
+        // Le responsable retrouve ces modifications, mais pas les notes internes
+        $this->responsable($co, Fiche::class)->assertSet('c.tone', 'Amical')->assertDontSee('Interne');
+
+        $autre = $this->entreprise('Autre')->documents()->create(['title' => 'X', 'file_path' => 'x', 'file_name' => 'x']);
+        $lw = Livewire::actingAs($this->admin)->test(RecoEntreprises::class)->call('editer', $co->id)->call('retirerLogo')->call('retirerDocument', $co->documents()->first()->id);
+        Storage::disk('public')->assertMissing($logo);
+        $this->assertSame([null, 0], [$co->fresh()->logo_path, $co->documents()->count()]);
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $lw->call('retirerDocument', $autre->id);
+    }
 }

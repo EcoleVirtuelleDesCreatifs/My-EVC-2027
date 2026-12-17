@@ -10,7 +10,7 @@
         @foreach ([['name', 'Nom de l\'entreprise', 'col-md-6', ''], ['sector', 'Secteur', 'col-md-6', 'Restauration, mode, services…'], ['city', 'Ville, quartier', 'col-md-6', ''], ['address', 'Adresse', 'col-md-6', ''], ['website', 'Site web', 'col-md-6', 'https://'], ['hours', 'Horaires', 'col-md-6', 'Lundi au samedi, 8 h à 18 h']] as [$k, $l, $col, $ph])
           <div class="{{ $col }}"><label class="form-label" for="fi-{{ $k }}">{{ $l }}</label><input id="fi-{{ $k }}" class="{{ $champ('c.'.$k) }}" wire:model="c.{{ $k }}" placeholder="{{ $ph }}">@error('c.'.$k)<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
         @endforeach
-        <div class="col-md-6"><label class="form-label" for="fi-ts">Taille de l'équipe</label><select id="fi-ts" class="form-select" wire:model="c.team_size"><option value="">—</option>@foreach (\App\Livewire\Entreprise\Fiche::EFFECTIFS as $e)<option>{{ $e }}</option>@endforeach</select></div>
+        <div class="col-md-6"><label class="form-label" for="fi-ts">Taille de l'équipe</label><select id="fi-ts" class="form-select" wire:model="c.team_size"><option value="">—</option>@foreach (\App\Models\RecoCompany::EFFECTIFS as $e)<option>{{ $e }}</option>@endforeach</select></div>
       </div>
     </x-panel>
     @foreach (['Activité' => [['description', 'Présentation', 'Que fait votre entreprise ? Depuis quand ?'], ['products', 'Produits et services', 'Vos offres principales, vos prix, vos meilleures ventes'], ['audience', 'Clients visés', 'Âge, lieu, habitudes, ce qu\'ils recherchent']],
