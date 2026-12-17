@@ -48,6 +48,29 @@ class RecoCompany extends Model
         return $this->hasMany(RecoDocument::class)->orderBy('title');
     }
 
+    /** Article qui présente l'entreprise sur le site. */
+    public function article(): HasOne
+    {
+        return $this->hasOne(News::class)->latestOfMany();
+    }
+
+    /** Article prérempli depuis la fiche. Rien de privé : ni téléphone, ni besoin, ni objectifs, ni notes. */
+    public function trameArticle(): array
+    {
+        $bloc = fn (string $titre, ?string $texte) => blank($texte) ? '' : '<h2>'.e($titre).'</h2>'.collect(preg_split('/\R\s*\R/u', trim($texte)))->map(fn ($p) => '<p>'.nl2br(e(trim($p)), false).'</p>')->implode('');
+        $corps = $bloc('Qui est '.$this->name.' ?', $this->description).$bloc('Ses produits et services', $this->products).$bloc('À qui s’adresse l’entreprise', $this->audience);
+        $infos = collect(['Adresse' => collect([$this->address, $this->city])->filter()->implode(', '), 'Horaires' => $this->hours])->filter(fn ($v) => filled($v))->map(fn ($v, $k) => '<li><strong>'.$k.' :</strong> '.e($v).'</li>');
+        $liens = $this->pages->filter(fn ($p) => filled($p->url))->map(fn ($p) => [$p->platform.' : '.$p->name, $p->url])->when(filled($this->website), fn ($c) => $c->prepend(['Site web', $this->website]))
+            ->map(fn ($l) => '<li><a href="'.e($l[1]).'">'.e($l[0]).'</a></li>');
+        $liste = $infos->values()->concat($liens->values())->implode('');
+
+        return [
+            'title' => Str::limit($this->name.', entreprise partenaire de la RECO 60', 177),
+            'excerpt' => Str::limit($this->name.($this->sector ? ' ('.$this->sector.')' : '').($this->city ? ', à '.$this->city.',' : '').' participe à la RECO 60, le programme de l’École Virtuelle des Créatifs qui confie à un étudiant la communication d’une entreprise pendant 60 jours.', 397),
+            'body' => ($corps ?: '<h2>'.e('Qui est '.$this->name.' ?').'</h2><p><br></p>').($liste ? '<h2>Infos pratiques</h2><ul>'.$liste.'</ul>' : ''),
+        ];
+    }
+
     public function logoUrl(): ?string
     {
         return $this->logo_path ? '/storage/'.ltrim($this->logo_path, '/') : null;

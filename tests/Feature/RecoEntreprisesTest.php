@@ -428,4 +428,36 @@ class RecoEntreprisesTest extends TestCase
         $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
         $lw->call('retirerDocument', $autre->id);
     }
+
+    public function test_l_article_de_presentation_est_prerempli_sans_donnee_privee_puis_montre_a_tous(): void
+    {
+        Storage::fake('public');
+        $co = $this->entreprise();
+        $co->update(['sector' => 'Restauration', 'city' => 'Abidjan', 'description' => "Une <b>table</b> ivoirienne.\n\nOuverte en 2019.", 'objectives' => 'Objectif confidentiel', 'notes' => 'Note interne', 'website' => 'https://saveurs.test']);
+        $s = $this->makeStudent(['CM']);
+        $this->attribuer($co, $s);
+        $this->actingAs($this->admin)->get(route('admin.reco.entreprises'))->assertOk()->assertSee('Rédiger l’article')->assertSee('entreprise='.$co->id, false);
+        $this->get(route('admin.actualite.nouvelle', ['entreprise' => $co->id]))->assertOk()->assertSee('Retour aux entreprises RECO 60');
+
+        $page = Livewire::actingAs($this->admin)->test(\App\Livewire\Admin\ActualiteEditeur::class, ['entreprise' => $co->id])
+            ->assertSet('n.category', 'RECO 60')->assertSet('n.newsletter', false)->assertSet('n.title', 'Saveurs d\'Abidjan, entreprise partenaire de la RECO 60');
+        $this->assertStringContainsString('<p>Une &lt;b&gt;table&lt;/b&gt; ivoirienne.</p><p>Ouverte en 2019.</p>', $page->get('n.body'));
+        $this->assertStringContainsString('https://saveurs.test', $page->get('n.body'));
+        $tout = json_encode($page->get('n'));
+        foreach (['07 00', 'Koffi', 'Se faire', 'confidentiel', 'interne'] as $prive) {
+            $this->assertStringNotContainsString($prive, $tout);
+        }
+        $page->call('enregistrerBrouillon')->assertHasNoErrors();
+        $article = $co->fresh()->article;
+        $this->actingAs($s->user)->get(route('etudiant.reco'))->assertOk()->assertDontSee('Lire l\'article', false);
+        // Rouvrir « Rédiger » reprend le même article au lieu d'en créer un second.
+        Livewire::actingAs($this->admin)->test(\App\Livewire\Admin\ActualiteEditeur::class, ['entreprise' => $co->id])->assertSet('newsId', $article->id)
+            ->set('couverture', \Illuminate\Http\UploadedFile::fake()->image('c.jpg'))->call('publier')->assertHasNoErrors()->assertRedirect(route('admin.reco.entreprises'));
+        $this->assertSame(1, \App\Models\News::where('reco_company_id', $co->id)->count());
+        $this->get(route('admin.reco.entreprises'))->assertSee('Modifier l’article');
+        $this->actingAs($s->user)->get(route('etudiant.reco'))->assertOk()->assertSee('/actualites/'.$article->slug, false);
+        $this->actingAs($this->compte($co))->get(route('entreprise.accueil'))->assertOk()->assertSee('/actualites/'.$article->slug, false);
+        auth()->logout();
+        $this->get('/actualites/'.$article->slug)->assertOk()->assertSee('Qui est Saveurs');
+    }
 }

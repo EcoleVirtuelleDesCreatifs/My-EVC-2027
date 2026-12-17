@@ -23,6 +23,17 @@ class News extends Model
         return $q->whereNotNull('published_at')->where('published_at', '<=', now())->orderByDesc('published_at');
     }
 
+    /** Entreprise RECO 60 présentée par l'article. */
+    public function recoCompany(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(RecoCompany::class);
+    }
+
+    public function enLigne(): bool
+    {
+        return $this->published_at !== null && ! $this->published_at->isFuture();
+    }
+
     /** Vrai dès que l'article a pu être lu : en ligne, déjà lu ou envoyé aux abonnés. */
     public function dejaParue(): bool
     {

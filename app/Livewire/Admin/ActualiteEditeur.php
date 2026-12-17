@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\News;
 use App\Models\NewsletterSubscriber;
 use App\Models\ProjectFile;
+use App\Models\RecoCompany;
 use App\Notifications\ActualiteNewsletter;
 use App\Support\ProjectBrief;
 use Illuminate\Support\Carbon;
@@ -43,15 +44,22 @@ class ActualiteEditeur extends Page
     #[Locked]
     public array $rangees = [];
 
-    public function mount(?int $id = null): void
+    public function mount(?int $id = null, ?int $entreprise = null): void
     {
         $this->autoriser();
+        $entreprise ??= request()->integer('entreprise') ?: null;
+        $co = ! $id && $entreprise ? RecoCompany::with('pages', 'article')->findOrFail($entreprise) : null;
+        // Une entreprise n'a qu'un article de présentation : s'il existe, on le reprend.
+        $id ??= $co?->article?->id;
         $x = $id ? News::findOrFail($id) : new News(['title' => '', 'category' => 'Vie de l\'école', 'excerpt' => '', 'body' => '']);
         $this->newsId = $x->id;
         $this->coverOuverture = (string) $x->cover;
         $this->n = ['title' => $x->title, 'category' => $x->category, 'label' => (string) $x->label, 'excerpt' => $x->excerpt,
             'body' => $x->body ? News::sanitizeBody($x->body) : '', 'featured' => (bool) $x->featured,
-            'newsletter' => ! $x->dejaParue(), 'date' => (string) $x->published_at?->format('Y-m-d\TH:i')];
+            'newsletter' => ! $x->dejaParue(), 'date' => (string) $x->published_at?->format('Y-m-d\TH:i'), 'entreprise' => (string) $x->reco_company_id];
+        if ($co && ! $x->exists) {
+            $this->n = ['category' => 'RECO 60', 'entreprise' => (string) $co->id, 'newsletter' => false] + $co->trameArticle() + $this->n;
+        }
     }
 
     private function autoriser(): void
@@ -132,7 +140,7 @@ class ActualiteEditeur extends Page
         $envoyes = $this->n['newsletter'] && ! $programme ? $this->diffuserNewsletter($x) : 0;
         session()->flash('toast', ($enLigne && ! $programme ? 'Article mis à jour.' : ($programme ? 'Article programmé pour le '.$x->published_at->translatedFormat('j F Y à H:i').'.' : 'Article publié.'))
             .($envoyes ? " Newsletter envoyée à $envoyes abonné".($envoyes > 1 ? 's' : '').'.' : ''));
-        $this->redirectRoute('admin.actualites', navigate: true);
+        $this->redirectRoute($this->retour(), navigate: true);
 
         return true;
     }
@@ -151,6 +159,11 @@ class ActualiteEditeur extends Page
         return true;
     }
 
+    private function retour(): string
+    {
+        return ($this->n['entreprise'] ?? '') && auth()->user()->can('admin.reco') ? 'admin.reco.entreprises' : 'admin.actualites';
+    }
+
     private function article(): News
     {
         return $this->newsId ? News::findOrFail($this->newsId) : new News();
@@ -162,7 +175,7 @@ class ActualiteEditeur extends Page
         $this->validate([
             'n.title' => 'required|string|max:180', 'n.category' => 'required|string|max:60', 'n.label' => 'nullable|string|max:60',
             'n.excerpt' => $requis.'|string|max:400', 'n.body' => $requis.'|string|max:100000', 'n.date' => 'nullable|date',
-            'n.featured' => 'boolean', 'n.newsletter' => 'boolean', 'images.*' => $this->regleImage(),
+            'n.entreprise' => 'nullable|integer|exists:reco_companies,id', 'n.featured' => 'boolean', 'n.newsletter' => 'boolean', 'images.*' => $this->regleImage(),
             'couverture' => ($complet && ! $aCouverture ? 'required' : 'nullable').'|image|mimes:jpg,jpeg,png,webp|max:5120',
         ], [
             'n.title.required' => 'Donnez un titre à l’article.', 'n.excerpt.required' => 'Rédigez le chapeau : une ou deux phrases qui résument l’article.',
@@ -184,7 +197,7 @@ class ActualiteEditeur extends Page
             $x->slug = News::slugLibre($this->n['title'], $x->id);
         }
         $x->fill(['title' => trim($this->n['title']), 'category' => trim($this->n['category']), 'label' => trim((string) $this->n['label']) ?: null,
-            'excerpt' => trim((string) $this->n['excerpt']), 'body' => $this->rangerImages(News::sanitizeBody((string) $this->n['body'], true)), 'featured' => (bool) $this->n['featured']]);
+            'excerpt' => trim((string) $this->n['excerpt']), 'body' => $this->rangerImages(News::sanitizeBody((string) $this->n['body'], true)), 'featured' => (bool) $this->n['featured'], 'reco_company_id' => $this->n['entreprise'] ?: null]);
         if ($this->couverture) {
             $x->cover = '/storage/'.$this->couverture->store('actualites', 'public');
             $this->reset('couverture');
@@ -230,8 +243,8 @@ class ActualiteEditeur extends Page
         $article = $this->article();
         $etat = ! $article->published_at ? 'brouillon' : ($article->published_at->isFuture() ? 'programme' : 'publie');
 
-        return $this->page('livewire.admin.actualite-editeur', ['article' => $article, 'etat' => $etat, 'abonnes' => NewsletterSubscriber::actifs()->count(),
-            'categories' => collect(['Vie de l\'école', 'Partenariats', 'Studio Creative', 'Événements', 'Engagement', 'Résultats', 'Innovation'])->merge(News::distinct()->pluck('category'))->unique()->values()],
+        return $this->page('livewire.admin.actualite-editeur', ['article' => $article, 'etat' => $etat, 'retour' => $this->retour(), 'entreprises' => RecoCompany::orderBy('name')->get(['id', 'name']), 'abonnes' => NewsletterSubscriber::actifs()->count(),
+            'categories' => collect(['Vie de l\'école', 'Partenariats', 'Studio Creative', 'Événements', 'Engagement', 'Résultats', 'Innovation', 'RECO 60'])->merge(News::distinct()->pluck('category'))->unique()->values()],
             $etat === 'brouillon' ? 'Rédiger un article' : 'Modifier l’article', 'Administration <span class="sep">›</span> Contenus <span class="sep">›</span> Éditeur d’article');
     }
 }
