@@ -383,7 +383,7 @@ class RecoEntreprisesTest extends TestCase
         $co = $this->entreprise();
         $this->attribuer($co, $s = $this->makeStudent(['CM']));
         $champs = ['sector' => 'Traiteur', 'city' => 'Cocody', 'address' => 'Rue des Jardins', 'website' => 'https://saveurs.test', 'hours' => '8 h à 18 h', 'team_size' => '2 à 5', 'description' => 'Depuis 2015',
-            'products' => 'Garba royal', 'audience' => 'Jeunes actifs', 'tone' => 'Tutoiement', 'brand_colors' => 'Orange vif', 'to_avoid' => '<b>Politique</b>', 'need' => 'Plus de commandes', 'objectives' => 'Vingt par jour', 'manager_role' => 'Gérante'];
+            'products' => 'Garba royal', 'audience' => 'Jeunes actifs', 'tone' => 'Tutoiement', 'brand_colors' => 'Orange vif', 'to_avoid' => 'Politique<script>alert(1)</script>', 'need' => 'Plus de commandes', 'objectives' => 'Vingt par jour', 'manager_role' => 'Gérante'];
         $lw = $this->responsable($co, Fiche::class);
         foreach ($champs as $k => $v) {
             $lw->set('c.'.$k, $v);
@@ -391,10 +391,10 @@ class RecoEntreprisesTest extends TestCase
         $lw->call('enregistrer')->assertHasNoErrors()->set('docTitre', 'Menu 2027')->set('doc', UploadedFile::fake()->create('menu.pdf', 30, 'application/pdf'))->call('ajouterDocument')->assertHasNoErrors();
 
         $vue = Livewire::actingAs($this->admin)->test(RecoEntreprises::class)->assertDontSee('Garba royal')->call('voir', $co->id);
-        foreach ([...array_values($champs), 'Menu 2027', '@page', $co->fresh()->user->email, $s->user->name] as $texte) {
-            $vue->assertSee($texte);   // échappé : aucune balise saisie par l'entreprise n'est interprétée
+        foreach ([...array_values(array_diff_key($champs, ['to_avoid' => 1])), 'Politique', 'Menu 2027', '@page', $co->fresh()->user->email, $s->user->name] as $texte) {
+            $vue->assertSee($texte);
         }
-        $vue->assertDontSee('<b>Politique</b>', false)->assertSee('manque : logo')->call('editer', $co->id)->assertSet('fiche', null);
+        $vue->assertDontSee('alert(1)', false)->assertSee('manque : logo')->call('editer', $co->id)->assertSet('fiche', null);
         $this->actingAs($this->admin)->get(route('fichier.reco.document', $co->documents()->first()))->assertOk();
         // Fiche vide : les rubriques manquantes restent visibles
         Livewire::actingAs($this->admin)->test(RecoEntreprises::class)->call('voir', $this->entreprise('Vide')->id)->assertSee('Non renseigné')->assertSee('Aucun document ajouté')->assertSee('Jamais');
@@ -415,11 +415,11 @@ class RecoEntreprisesTest extends TestCase
             ->set('docTitre', 'Virus')->set('doc', UploadedFile::fake()->create('x.php', 1, 'text/x-php'))->call('ajouterDocument')->assertHasErrors('doc')->set('doc', null)
             ->call('enregistrer')->assertHasNoErrors()->assertSet('edition', null)->assertSet('fiche', $co->id)->assertSee('Présentée par l\'admin');
         $co->refresh();
-        $this->assertSame([$u->id, 'Amical', 'Interne', 1], [$co->user_id, $co->tone, $co->notes, $co->documents()->count()]);
+        $this->assertSame([$u->id, '<p>Amical</p>', '<p>Interne</p>', 1], [$co->user_id, $co->tone, $co->notes, $co->documents()->count()]);
         $logo = $co->logo_path;
         Storage::disk('public')->assertExists($logo);
         // Le responsable retrouve ces modifications, mais pas les notes internes
-        $this->responsable($co, Fiche::class)->assertSet('c.tone', 'Amical')->assertDontSee('Interne');
+        $this->responsable($co, Fiche::class)->assertSet('c.tone', '<p>Amical</p>')->assertDontSee('Interne');
 
         $autre = $this->entreprise('Autre')->documents()->create(['title' => 'X', 'file_path' => 'x', 'file_name' => 'x']);
         $lw = Livewire::actingAs($this->admin)->test(RecoEntreprises::class)->call('editer', $co->id)->call('retirerLogo')->call('retirerDocument', $co->documents()->first()->id);
@@ -442,15 +442,54 @@ class RecoEntreprisesTest extends TestCase
         $lw->set('c.description', $html)->call('enregistrer')->assertHasNoErrors()->set('c.description', $html)->call('enregistrer')->assertHasNoErrors()->assertDispatched('texte-enregistre');
         $co->refresh();
         $this->assertCount(1, Storage::disk('public')->files('reco-presentations'));
-        $this->assertSame(Storage::disk('public')->files('reco-presentations'), $co->imagesPresentation());
+        $this->assertSame(Storage::disk('public')->files('reco-presentations'), $co->imagesTextes());
         foreach (['<script', 'ailleurs', 'javascript:', 'image-temporaire'] as $bad) {
             $this->assertStringNotContainsString($bad, $co->description);
         }
         $this->actingAs($s->user)->get(route('etudiant.reco'))->assertOk()->assertSee('<h2>Notre histoire</h2>', false)->assertSee('/storage/reco-presentations/', false);
         $admin = Livewire::actingAs($this->admin)->test(RecoEntreprises::class)->call('voir', $co->id)->assertSee('<h2>Notre histoire</h2>', false)
-            ->call('editer', $co->id)->assertSet('c.description', $co->presentation())->set('c.description', '<p><br></p>')->call('enregistrer')->assertHasNoErrors();
+            ->call('editer', $co->id)->assertSet('c.description', $co->textes()['description'])->set('c.description', '<p><br></p>')->call('enregistrer')->assertHasNoErrors();
         $this->assertNull($co->fresh()->description);
         $admin->call('editer', $co->id)->set('c.description', '<p>'.str_repeat('a', 10001).'</p>')->call('enregistrer')->assertHasErrors('c.description');
         $this->assertSame(0, \App\Models\News::where('title', 'like', '%Saveurs%')->count());
+    }
+
+    public function test_tous_les_textes_de_la_reco_utilisent_l_editeur(): void
+    {
+        // Aucune zone de texte simple ne doit subsister dans les écrans RECO 60.
+        foreach (['entreprise/fiche', 'entreprise/accueil', 'entreprise/evaluation', 'etudiant/reco', 'gestion/reco-entreprises', 'gestion/reco-fiche'] as $vue) {
+            $this->assertStringNotContainsString('<textarea', file_get_contents(resource_path('views/livewire/'.$vue.'.blade.php')), $vue);
+        }
+        Storage::fake('public');
+        $co = $this->entreprise();
+        $s = $this->makeStudent(['CM']);
+        $this->attribuer($co, $s);
+        $u = $this->compte($co);
+        $accueil = \App\Livewire\Entreprise\Accueil::class;
+        $piege = '<script>alert(1)</script><img src="/storage/reco-presentations/a.jpg">';
+
+        // Fiche : image admise dans chaque rubrique
+        $this->responsable($co, Fiche::class)->set('c.products', '<ul><li>Garba</li></ul><p><img src="/storage/reco-presentations/plat.jpg" alt="Plat"></p>')->set('c.tone', "Ligne 1\nLigne 2")->call('enregistrer')->assertHasNoErrors();
+        $this->assertStringContainsString('plat.jpg', $co->fresh()->products);
+        $this->assertSame('<p>Ligne 1<br />'.PHP_EOL.'Ligne 2</p>', str_replace('<br />L', '<br />'.PHP_EOL.'L', $co->fresh()->tone));
+
+        // Tâche : consignes mises en forme, sans code ni image
+        Livewire::actingAs($u)->test($accueil)->call('nouvelleTache')->set('t.title', 'Publier')->set('t.details', '<ol><li>Photo</li><li>Texte</li></ol>'.$piege)->call('enregistrerTache')->assertHasNoErrors();
+        $t = $co->fresh()->current->tasks()->sole();
+        $this->assertSame('<ol><li>Photo</li><li>Texte</li></ol>', $t->details);
+
+        // Un texte vide malgré ses balises est refusé
+        $etu = Livewire::actingAs($s->user)->test(\App\Livewire\Etudiant\Reco::class)->assertSee('<ol><li>Photo</li>', false)->call('ouvrirTache', $t->id)
+            ->set('t.note', '<p><br></p>')->call('rendreTache')->assertHasErrors('t.note')->set('t.note', '<p><strong>Fait</strong></p>')->call('rendreTache')->assertHasNoErrors();
+        $etu->call('ouvrirJournal')->set('e.action', 'Campagne')->set('e.result', '<p><em>260 clics</em></p>')->call('ajouterEntree')->assertHasNoErrors()->assertSee('<em>260 clics</em>', false);
+
+        // La notification envoyée à l'étudiant ne contient aucune balise
+        Livewire::actingAs($u)->test($accueil)->assertSee('<strong>Fait</strong>', false)->call('demanderReprise', $t->id)->set('remarque', '<p>ab</p>')->call('renvoyer')->assertHasErrors('remarque')
+            ->set('remarque', '<p>Ajoutez le <strong>prix</strong></p>')->call('renvoyer')->assertHasNoErrors();
+        $avis = json_encode($s->user->fresh()->notifications()->pluck('data'), JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('Ajoutez le prix', $avis);
+        $this->assertStringNotContainsString('strong', $avis);
+        $this->actingAs($this->admin)->get(route('admin.reco.fiche', $co->fresh()->current))->assertOk()->assertSee('Ajoutez le <strong>prix</strong>', false);
+        $this->get(route('admin.reco'))->assertOk()->assertDontSee('&lt;strong', false);
     }
 }

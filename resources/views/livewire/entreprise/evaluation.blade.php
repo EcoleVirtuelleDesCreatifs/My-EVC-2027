@@ -16,7 +16,7 @@
           <div class="reco-crit"><div><b>{{ $l }}</b><div class="small muted">{{ $aide }}</div>@error('notes.'.$k)<div class="small text-danger">{{ $message }}</div>@enderror</div><x-etoiles-choix :champ="'notes.'.$k" :valeur="$notes[$k] ?? 0" :libelle="$l" /></div>
         @endforeach
         @if (min($notes) > 0)<p class="mt-3 mb-0">Note : <b>{{ rtrim(rtrim(number_format(\App\Models\RecoReview::surVingt($notes), 1, ',', ''), '0'), ',') }} / 20</b></p>@endif
-        <label class="form-label mt-3" for="ev-c">Commentaire</label><textarea id="ev-c" rows="4" class="form-control @error('commentaire') is-invalid @enderror" wire:model="commentaire" placeholder="Points forts, points à améliorer, résultats obtenus…"></textarea>@error('commentaire')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        <span class="form-label d-block mt-3">Commentaire</span><x-texte-editor field="commentaire" label="Commentaire" placeholder="Points forts, points à améliorer, résultats obtenus…" wire:key="tx-eval-{{ $p->id }}-{{ $p->status }}" />
         <button class="btn btn-primary mt-3" wire:click="enregistrer" wire:loading.attr="disabled" wire:target="enregistrer" @if ($final) wire:confirm="Transmettre cette évaluation finale ? Elle ne sera plus modifiable." @endif>{{ $final ? 'Transmettre l\'évaluation finale' : 'Enregistrer le bilan' }}</button>
       </x-panel>
       @if ($final)@include('livewire.partials.reco-bilans')@endif

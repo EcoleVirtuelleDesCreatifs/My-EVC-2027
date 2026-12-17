@@ -126,4 +126,15 @@ class ActualitesEditorTest extends TestCase
         Livewire::test(Actualites::class)->set('q', 'introuvable')->assertSee('Aucun article ne correspond')->set('q', 'existant')->assertSee('Texte existant');
         $this->actingAs($this->makeStudent()->user)->get(route('admin.actualite.nouvelle'))->assertForbidden();
     }
+
+    public function test_aucun_texte_n_est_perdu_avec_une_balise_inconnue(): void
+    {
+        foreach (['<p><span style="color:red">Mot</span></p>', '<p><font>Mot</font></p>', '<section><p>Mot</p></section>', '<h1>Mot</h1>', '<p><code>Mot</code></p>', '<figure><figcaption>Mot</figcaption></figure>', '<p><s>Mot</s></p>'] as $html) {
+            foreach ([\App\Support\ProjectBrief::sanitize($html), News::sanitizeBody($html), \App\Support\TexteRiche::nettoyer($html)] as $propre) {
+                $this->assertStringContainsString('Mot', $propre, $html);
+                $this->assertStringNotContainsString('style', $propre);
+            }
+        }
+        $this->assertSame('', \App\Support\TexteRiche::nettoyer('<style>Mot</style><script>Mot</script>'));
+    }
 }

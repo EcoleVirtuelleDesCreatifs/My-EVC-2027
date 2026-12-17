@@ -9,6 +9,7 @@ use App\Models\RecoReview;
 use App\Models\Trainer;
 use App\Models\User;
 use App\Notifications\Avis;
+use App\Support\TexteRiche;
 use Illuminate\Support\Facades\DB;
 
 /** Notes de l'étudiant : bilan de mi-parcours (modifiable), puis évaluation finale une fois le rapport rendu. */
@@ -25,7 +26,7 @@ class Evaluation extends Page
         $p = $this->company()->current;
         $bilan = $p && $p->status === 'en_cours' ? $p->bilan('mi_parcours') : null;
         $this->notes = $bilan?->scores ?? array_fill_keys(array_keys(RecoReview::CRITERES), 0);
-        $this->commentaire = $bilan?->comment ?? '';
+        $this->commentaire = TexteRiche::nettoyer($bilan?->comment);
     }
 
     public function enregistrer(): void
@@ -33,18 +34,19 @@ class Evaluation extends Page
         $p = $this->projet(false);
         $moment = $p->status === 'rendu' ? 'final' : 'mi_parcours';
         abort_if($moment === 'final' && $p->manager_confirmed_at, 422, 'L\'évaluation finale est déjà transmise.');
-        $rules = ['commentaire' => 'required|string|min:10|max:3000'];
+        $rules = ['commentaire' => TexteRiche::regles(3000, true, 10)];
         foreach (array_keys(RecoReview::CRITERES) as $k) {
             $rules['notes.'.$k] = 'required|integer|between:1,5';
         }
         $this->validate($rules, ['notes.*.between' => 'Choisissez une note de 1 à 5.']);
         $scores = array_map('intval', array_intersect_key($this->notes, RecoReview::CRITERES));
         $score = RecoReview::surVingt($scores);
+        $commentaire = TexteRiche::nettoyer($this->commentaire, false);
 
-        DB::transaction(function () use ($p, $moment, $scores, $score) {
-            $p->reviews()->updateOrCreate(['moment' => $moment], ['scores' => $scores, 'score' => $score, 'comment' => trim($this->commentaire)]);
+        DB::transaction(function () use ($p, $moment, $scores, $score, $commentaire) {
+            $p->reviews()->updateOrCreate(['moment' => $moment], ['scores' => $scores, 'score' => $score, 'comment' => $commentaire]);
             if ($moment === 'final') {
-                $p->update(['manager_appreciation' => RecoReview::appreciation($score), 'manager_comment' => trim($this->commentaire), 'manager_confirmed_at' => now()]);
+                $p->update(['manager_appreciation' => RecoReview::appreciation($score), 'manager_comment' => $commentaire, 'manager_confirmed_at' => now()]);
             }
         });
         $bilan = $p->reviews()->where('moment', $moment)->first();
@@ -56,6 +58,7 @@ class Evaluation extends Page
                 route($u->space() === 'formateur' ? 'formateur.reco.fiche' : 'admin.reco.fiche', $p), 'fa-award', 'info')));
         }
         AuditLog::record('RECO 60 : '.RecoReview::MOMENTS[$moment], $co->name.' — '.$p->student->user->name.' — '.$bilan->note());
+        $this->dispatch('texte-enregistre');
         $this->toast($moment === 'final' ? 'Merci ! Votre évaluation est transmise à l\'EVC.' : 'Bilan enregistré et transmis à l\'étudiant.');
     }
 

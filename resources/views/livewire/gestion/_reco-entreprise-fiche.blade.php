@@ -11,7 +11,7 @@
   </div>
 </div>
 <section class="rf-bloc"><h3>Présentation</h3>
-  @if ($html = $co->presentation())<div class="project-brief reco-presentation">{!! $html !!}</div>@else<p class="muted mb-0">Non renseigné</p>@endif
+  @if ($co->description)<x-texte :v="$co->description" class="reco-presentation" />@else<p class="muted mb-0">Non renseigné</p>@endif
 </section>
 @foreach ([
   'Identité' => ['Secteur' => $co->sector, 'Ville, quartier' => $co->city, 'Adresse' => $co->address, 'Horaires' => $co->hours, 'Taille de l\'équipe' => $co->team_size, 'Site web' => $co->website],
@@ -20,7 +20,7 @@
   'Communication' => ['Ton à adopter' => $co->tone, 'À éviter' => $co->to_avoid, 'Couleurs de la marque' => $co->brand_colors],
 ] as $titre => $champs)
   <section class="rf-bloc"><h3>{{ $titre }}</h3>
-    <dl>@foreach ($champs as $l => $v)<div><dt>{{ $l }}</dt><dd>@if ($l === 'Site web' && filled($v))<a href="{{ $v }}" target="_blank" rel="noopener">{{ $v }}</a>@else{!! $ligne($v) !!}@endif</dd></div>@endforeach</dl></section>
+    <dl>@foreach ($champs as $l => $v)<div><dt>{{ $l }}</dt><dd>@if ($l === 'Site web' && filled($v))<a href="{{ $v }}" target="_blank" rel="noopener">{{ $v }}</a>@elseif (filled($v) && in_array($titre, ['Activité', 'Mission de l\'étudiant', 'Communication'], true) && $l !== 'Couleurs de la marque')<x-texte :v="$v" />@else{!! $ligne($v) !!}@endif</dd></div>@endforeach</dl></section>
 @endforeach
 <section class="rf-bloc"><h3>Pages et réseaux sociaux ({{ $co->pages->count() }})</h3>
   @if ($co->pages->isEmpty())<p class="muted mb-0">Aucune page renseignée</p>
@@ -47,4 +47,4 @@
 <section class="rf-bloc"><h3>Étudiants accueillis ({{ $co->projects->count() }})</h3>
   @forelse ($co->projects as $x)<div class="reco-day-row"><div><b>{{ $x->student->user->name }}</b><div class="small muted">{{ $x->formation->short_name }} · depuis le {{ $x->started_on->translatedFormat('j F Y') }}{{ $x->ended_reason ? ' · '.$x->ended_reason : '' }}</div></div><span class="d-flex align-items-center gap-2">@foreach ($x->reviews as $r)<span class="small" title="{{ \App\Models\RecoReview::MOMENTS[$r->moment] }}"><b>{{ $r->note() }}</b></span>@endforeach<x-pill :tone="$x->statusTone()">{{ $x->statusLabel() }}</x-pill><a class="btn btn-ghost btn-sm" href="{{ route('admin.reco.fiche', $x) }}" wire:navigate>Suivi</a></span></div>@empty<p class="muted mb-0">Aucun étudiant pour le moment</p>@endforelse
 </section>
-<section class="rf-bloc"><h3>Notes internes</h3><p class="mb-1" style="white-space:pre-line">{!! $ligne($co->notes) !!}</p><p class="small muted mb-0">Visibles de l'administration seulement · fiche créée le {{ $co->created_at->translatedFormat('j F Y') }}, modifiée le {{ $co->updated_at->translatedFormat('j F Y, H:i') }}</p></section>
+<section class="rf-bloc"><h3>Notes internes</h3>@if ($co->notes)<x-texte :v="$co->notes" class="mb-2" />@else<p class="mb-1">{!! $ligne(null) !!}</p>@endif<p class="small muted mb-0">Visibles de l'administration seulement · fiche créée le {{ $co->created_at->translatedFormat('j F Y') }}, modifiée le {{ $co->updated_at->translatedFormat('j F Y, H:i') }}</p></section>

@@ -12,6 +12,7 @@ use App\Models\RecoProject;
 use App\Models\Student;
 use App\Notifications\InvitationEntreprise;
 use App\Services\RecoAttribution;
+use App\Support\TexteRiche;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -77,7 +78,7 @@ class RecoEntreprises extends Page
         $this->resetErrorBag();
         $this->reset('logo', 'doc', 'docTitre', 'images', 'rangees');
         $this->c = array_map(fn ($v) => $v ?? '', $co->only(array_keys(self::VIDE)));
-        $this->c['description'] = $co->presentation();
+        $this->c = $co->textes() + ['notes' => TexteRiche::nettoyer($co->notes)] + $this->c;
         $this->pages = $co->pages->map(fn ($p) => ['id' => $p->id, 'platform' => $p->platform, 'name' => $p->name, 'url' => (string) $p->url, 'followers_start' => $p->followers_start])->all();
         $this->edition = $id;
     }
@@ -115,9 +116,12 @@ class RecoEntreprises extends Page
     {
         abort_if($this->edition === null, 422);
         $this->pages = RecoCompany::nettoyerPages($this->pages);
-        $data = $this->validate(RecoCompany::reglesFiche() + ['c.manager_email' => 'nullable|email|max:190', 'c.notes' => 'nullable|string|max:3000', 'c.active' => 'boolean'], RecoCompany::MESSAGES, RecoCompany::LIBELLES);
+        $data = $this->validate(RecoCompany::reglesFiche() + ['c.manager_email' => 'nullable|email|max:190', 'c.notes' => TexteRiche::regles(3000), 'c.active' => 'boolean'], RecoCompany::MESSAGES, RecoCompany::LIBELLES);
 
-        $data['c']['description'] = $this->rangerImages(RecoCompany::nettoyerPresentation($data['c']['description'] ?? '', true), 'reco-presentations');
+        $data['c']['notes'] = TexteRiche::nettoyer($data['c']['notes'] ?? '', false);
+        foreach (array_keys(RecoCompany::TEXTES) as $k) {
+            $data['c'][$k] = $this->rangerImages(TexteRiche::nettoyer($data['c'][$k] ?? '', provisoires: true), TexteRiche::DOSSIER);
+        }
 
         $co = DB::transaction(function () use ($data) {
             $co = $this->edition ? RecoCompany::findOrFail($this->edition) : new RecoCompany(['created_by' => auth()->id()]);
@@ -147,7 +151,7 @@ class RecoEntreprises extends Page
         if ($co->logo_path) {
             Storage::disk('public')->delete($co->logo_path);
         }
-        Storage::disk('public')->delete($co->imagesPresentation());
+        Storage::disk('public')->delete($co->imagesTextes());
         $co->delete();
         $user?->notifications()->delete();
         $user?->delete();   // compte du responsable, sans autre usage

@@ -15,9 +15,9 @@
         <div class="reco-task" wire:key="rt{{ $t->id }}">
           <div class="rt-h"><div class="rt-t">{{ $t->title }}</div><x-pill :tone="$t->statusTone()">{{ $t->statusLabel() }}</x-pill></div>
           <div class="small muted">{{ collect([$t->page?->label(), $t->due_on ? 'Pour le '.$t->due_on->translatedFormat('j F') : null])->filter()->implode(' · ') }}@if ($t->isLate())<span class="reco-alert">En retard</span>@endif</div>
-          @if ($t->details)<div class="small mt-1" style="white-space:pre-line">{{ $t->details }}</div>@endif
+          <x-texte :v="$t->details" class="small mt-1" />
           @if ($t->rating)<x-etoiles :note="$t->rating" />@endif
-          @if ($t->manager_comment)<div class="rt-note"><b>{{ $t->status === 'termine' ? $co->manager_name : 'À reprendre' }} :</b> {{ $t->manager_comment }}</div>@endif
+          @if ($t->manager_comment)<div class="rt-note"><b>{{ $t->status === 'termine' ? $co->manager_name : 'À reprendre' }} :</b><x-texte :v="$t->manager_comment" /></div>@endif
           @if ($actif && in_array($t->status, ['a_faire', 'en_cours'], true))
             <div class="d-flex flex-wrap gap-2 mt-2">@if ($t->status === 'a_faire')<button class="btn btn-ghost btn-sm" wire:click="commencer({{ $t->id }})">Commencer</button>@endif<button class="btn btn-primary btn-sm" wire:click="ouvrirTache({{ $t->id }})"><i class="fa-solid fa-paper-plane"></i>Rendre mon travail</button></div>
           @elseif ($actif && $t->status === 'a_confirmer')
@@ -28,7 +28,7 @@
         <p class="small muted mb-0">Votre responsable ne vous a pas encore donné de tâche. Contactez-le pour vous présenter.</p>
       @endforelse
     </x-panel>
-    @if ($html = $co->presentation())<x-panel :title="'Découvrir '.$co->name"><div class="project-brief reco-presentation">{!! $html !!}</div></x-panel>@endif
+    @if ($co->description)<x-panel :title="'Découvrir '.$co->name"><x-texte :v="$co->description" class="reco-presentation" /></x-panel>@endif
   </div>
   <div class="stack">
     @include('livewire.partials.reco-bilans')

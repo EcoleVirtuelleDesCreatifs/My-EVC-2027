@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\RecoEntry;
 use App\Models\RecoProject;
 use App\Notifications\Avis;
+use App\Support\TexteRiche;
 
 class RecoFiche extends Page
 {
@@ -52,8 +53,8 @@ class RecoFiche extends Page
 
             return;
         }
-        $this->validate(['appreciation' => 'required|in:'.implode(',', RecoProject::APPRECIATIONS), 'evaluation' => 'required|string|min:10|max:3000'], [], ['evaluation' => 'commentaire d\'évaluation']);
-        $this->project->update(['status' => 'evalue', 'appreciation' => $this->appreciation, 'evaluation' => trim($this->evaluation), 'evaluated_by' => auth()->id(), 'evaluated_at' => now()]);
+        $this->validate(['appreciation' => 'required|in:'.implode(',', RecoProject::APPRECIATIONS), 'evaluation' => TexteRiche::regles(3000, true, 10)], [], ['evaluation' => 'commentaire d\'évaluation']);
+        $this->project->update(['status' => 'evalue', 'appreciation' => $this->appreciation, 'evaluation' => TexteRiche::nettoyer($this->evaluation, false), 'evaluated_by' => auth()->id(), 'evaluated_at' => now()]);
         $this->project->student->user->notify(new Avis('RECO 60 évalué', '« '.$this->project->name.' » : '.$this->appreciation.'.', route('etudiant.reco'), 'fa-award', 'ok', true));
         AuditLog::record('RECO 60 évalué', $this->project->name.' — '.$this->project->student->user->name);
         $this->toast('Évaluation enregistrée.');

@@ -7,6 +7,7 @@ use App\Livewire\Concerns\ImagesDuTexte;
 use App\Livewire\Concerns\LogoEtDocuments;
 use App\Livewire\Page;
 use App\Models\RecoCompany;
+use App\Support\TexteRiche;
 use Illuminate\Support\Facades\DB;
 
 /** Fiche de l'entreprise, remplie par son responsable : identité, offre, communication, pages et documents. */
@@ -29,7 +30,7 @@ class Fiche extends Page
     {
         $co = $this->company()->load('pages');
         $this->c = array_map(fn ($v) => (string) $v, $co->only(self::CHAMPS));
-        $this->c['description'] = $co->presentation();
+        $this->c = $co->textes() + $this->c;
         $this->pages = $co->pages->map(fn ($p) => ['id' => $p->id, 'platform' => $p->platform, 'name' => $p->name, 'url' => (string) $p->url, 'followers_start' => $p->followers_start])->all();
     }
 
@@ -50,7 +51,9 @@ class Fiche extends Page
         $this->pages = RecoCompany::nettoyerPages($this->pages);
         $data = $this->validate(RecoCompany::reglesFiche(), RecoCompany::MESSAGES, RecoCompany::LIBELLES);
 
-        $data['c']['description'] = $this->rangerImages(RecoCompany::nettoyerPresentation($data['c']['description'] ?? '', true), 'reco-presentations');
+        foreach (array_keys(RecoCompany::TEXTES) as $k) {
+            $data['c'][$k] = $this->rangerImages(TexteRiche::nettoyer($data['c'][$k] ?? '', provisoires: true), TexteRiche::DOSSIER);
+        }
 
         DB::transaction(function () use ($co, $data) {
             $co->fill(array_map(fn ($v) => trim((string) $v) === '' ? null : trim((string) $v), array_intersect_key($data['c'], array_flip(self::CHAMPS))))->save();

@@ -1,6 +1,6 @@
 {{-- Barre d'outils de l'éditeur façon article (evcArticleEditor). --}}
           <div class="pe-bar" x-show="editing">
-            <div class="pe-tools" role="toolbar" aria-label="Mise en forme du texte">
+            <div class="pe-tools" role="toolbar" aria-label="Mise en forme du texte{{ isset($label) ? ' : '.$label : '' }}">
               <span class="pe-group">
                 <button type="button" @mousedown.prevent @click="undo()" :disabled="!canUndo" title="Annuler (Ctrl+Z)" aria-label="Annuler la dernière modification"><i class="fa-solid fa-rotate-left"></i></button>
                 <button type="button" @mousedown.prevent @click="redo()" :disabled="!canRedo" title="Rétablir (Ctrl+Y)" aria-label="Rétablir"><i class="fa-solid fa-rotate-right"></i></button>
@@ -22,14 +22,14 @@
               </span>
               <span class="pe-group">
                 <button type="button" @mousedown.prevent @click="openLink()" :aria-pressed="active.link" :aria-expanded="linking" title="Lien (Ctrl+K)" aria-label="Ajouter ou modifier un lien"><i class="fa-solid fa-link"></i></button>
-                <button type="button" @mousedown.prevent @click="pickImage()" title="Insérer une image dans le texte" aria-label="Insérer une image"><i class="fa-solid fa-image"></i></button>
+                @if ($images ?? true)<button type="button" @mousedown.prevent @click="pickImage()" title="Insérer une image dans le texte" aria-label="Insérer une image"><i class="fa-solid fa-image"></i></button>@endif
                 <button type="button" @mousedown.prevent @click="addRule()" title="Ligne de séparation" aria-label="Insérer une ligne de séparation"><i class="fa-solid fa-minus"></i></button>
                 <button type="button" @mousedown.prevent @click="clearFormat()" title="Effacer la mise en forme" aria-label="Effacer la mise en forme"><i class="fa-solid fa-eraser"></i></button>
               </span>
             </div>
             <div class="pe-pop" x-show="linking" x-cloak @keydown.escape.stop="closeLink()">
-              <label class="visually-hidden" for="pe-link">Adresse du lien</label>
-              <input id="pe-link" x-ref="link" class="form-control" type="text" inputmode="url" x-model="linkUrl" placeholder="https://… ou adresse e-mail" :aria-invalid="linkError !== ''" @input.stop @change.stop @keydown.enter.prevent="applyLink()">
+              <label class="visually-hidden" for="pe-link-{{ $uid ?? 'article' }}">Adresse du lien</label>
+              <input id="pe-link-{{ $uid ?? 'article' }}" x-ref="link" class="form-control" type="text" inputmode="url" x-model="linkUrl" placeholder="https://… ou adresse e-mail" :aria-invalid="linkError !== ''" @input.stop @change.stop @keydown.enter.prevent="applyLink()">
               <button type="button" class="btn btn-primary btn-sm" @click="applyLink()">Appliquer</button>
               <button type="button" class="btn btn-ghost btn-sm" x-show="active.link" @click="removeLink()">Retirer le lien</button>
               <button type="button" class="btn btn-quiet btn-sm" @click="closeLink()">Fermer</button>

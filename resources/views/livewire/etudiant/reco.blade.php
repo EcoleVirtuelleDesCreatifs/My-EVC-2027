@@ -18,7 +18,7 @@
       @endif
 
       @if ($p->status === 'evalue')
-        <div class="alert-strip as-ok mb-4"><i class="fa-solid fa-award"></i><span>RECO 60 évalué par {{ $p->evaluator?->name }} le {{ $p->evaluated_at?->translatedFormat('j F Y') }} — appréciation : <b>{{ $p->appreciation }}</b>@if ($p->evaluation)<br>{{ $p->evaluation }}@endif</span></div>
+        <div class="alert-strip as-ok mb-4"><i class="fa-solid fa-award"></i><span>RECO 60 évalué par {{ $p->evaluator?->name }} le {{ $p->evaluated_at?->translatedFormat('j F Y') }} — appréciation : <b>{{ $p->appreciation }}</b>@if ($p->evaluation)<x-texte :v="$p->evaluation" class="mt-1" />@endif</span></div>
       @elseif ($p->status === 'rendu')
         <div class="alert-strip as-info mb-4"><i class="fa-solid fa-hourglass-half"></i><span>Rapport final rendu le {{ $p->submitted_at->translatedFormat('j F') }} : en attente de {{ $p->company && ! $p->manager_confirmed_at ? 'l\'avis de votre responsable' : 'la validation de l\'EVC' }}.</span></div>
       @endif
@@ -39,7 +39,7 @@
               <div class="entry">
                 <div class="small muted">{{ ucfirst($en->entry_date->translatedFormat('l j F')) }} · jour {{ min(60, $p->started_on->diffInDays($en->entry_date) + 1) }} · {{ rtrim(rtrim(number_format($en->hours, 1, ',', ''), '0'), ',') }} h</div>
                 <b>{{ $en->action }}</b> @if ($en->confirmed_at)<x-pill tone="ok">Confirmé</x-pill>@endif
-                @if ($en->result)<div class="small" style="white-space:pre-line">{{ $en->result }}</div>@endif
+                <x-texte :v="$en->result" class="small" />
                 <div class="d-flex flex-wrap gap-2 mt-1">
                   @if ($en->file_path)<a class="file-chip" href="{{ route('fichier.reco', $en) }}"><i class="fa-solid fa-paperclip"></i>{{ $en->file_name }}</a>@endif
                   @if ($en->link)<a class="file-chip" href="{{ $en->link }}" target="_blank" rel="noopener"><i class="fa-solid fa-link"></i>{{ \Illuminate\Support\Str::limit($en->link, 40) }}</a>@endif
@@ -69,8 +69,8 @@
               <div class="lib-dl-row"><span>Début</span><b>{{ $p->started_on->translatedFormat('j F Y') }}</b></div>
               @if ($p->channels)<div class="lib-dl-row"><span>{{ $f->code === 'CM' ? 'Canaux' : 'Outils' }}</span><b>{{ $p->channels }}</b></div>@endif
             </div>
-            <p class="small mt-3 mb-1" style="white-space:pre-line">{{ $p->description }}</p>
-            @if ($p->objectives)<p class="small muted mb-0" style="white-space:pre-line"><b>Objectifs :</b> {{ $p->objectives }}</p>@endif
+            <x-texte :v="$p->description" class="small mt-3 mb-2" />
+            @if ($p->objectives)<div class="small"><b>Objectifs</b><x-texte :v="$p->objectives" /></div>@endif
           </x-panel>
           <x-panel title="Rapport final">
             @if ($p->report_path)
@@ -93,7 +93,7 @@
             <div class="col-sm-6"><label class="form-label">Date</label><input type="date" class="form-control @error('e.entry_date') is-invalid @enderror" wire:model="e.entry_date">@error('e.entry_date')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
             <div class="col-sm-6"><label class="form-label">Temps passé (h)</label><input type="number" step="0.5" class="form-control" wire:model="e.hours"></div>
             <div class="col-12"><label class="form-label">Action menée</label><input class="form-control @error('e.action') is-invalid @enderror" wire:model="e.action" placeholder="Ex. : Campagne Meta Ads 10 000 FCFA">@error('e.action')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-            <div class="col-12"><label class="form-label">Résultats</label><textarea class="form-control" rows="2" wire:model="e.result" placeholder="Ex. : 260 clics, CPC 38 FCFA"></textarea></div>
+            <div class="col-12"><span class="form-label d-block">Résultats</span><x-texte-editor field="e.result" label="Résultats" :max="2000" placeholder="Ex. : 260 clics, CPC 38 FCFA" wire:key="tx-journal" /></div>
             <div class="col-12"><label class="form-label">Lien <span class="small muted">(facultatif)</span></label><input class="form-control @error('e.link') is-invalid @enderror" wire:model="e.link" placeholder="https://">@error('e.link')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
             <div class="col-12"><label class="form-label">Preuve <span class="small muted">(capture, fichier — facultatif)</span></label><input type="file" class="form-control @error('preuve') is-invalid @enderror" wire:model="preuve">@error('preuve')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
           </div>
@@ -103,7 +103,7 @@
       @if ($tache)
         <x-modal title="Rendre mon travail" icon="fa-paper-plane">
           <p class="fw-bold">{{ $p->tasks->firstWhere('id', $tache)?->title }}</p>
-          <label class="form-label" for="rt-n">Ce que j'ai fait</label><textarea id="rt-n" rows="3" class="form-control @error('t.note') is-invalid @enderror" wire:model="t.note"></textarea>@error('t.note')<div class="invalid-feedback">{{ $message }}</div>@enderror
+          <span class="form-label d-block">Ce que j'ai fait</span><x-texte-editor field="t.note" label="Ce que j’ai fait" placeholder="Décrivez votre travail et ses résultats…" wire:key="tx-rendu-{{ $tache }}" />
           <label class="form-label mt-3" for="rt-l">Lien <span class="small muted">(facultatif)</span></label><input id="rt-l" class="form-control @error('t.link') is-invalid @enderror" wire:model="t.link" placeholder="https://">@error('t.link')<div class="invalid-feedback">{{ $message }}</div>@enderror
           <label class="form-label mt-3" for="rt-p">Preuve <span class="small muted">(capture ou fichier, 20 Mo maximum)</span></label><input id="rt-p" type="file" class="form-control @error('preuve') is-invalid @enderror" wire:model="preuve">@error('preuve')<div class="invalid-feedback">{{ $message }}</div>@enderror
           <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="rendreTache" wire:loading.attr="disabled" wire:target="rendreTache,preuve">Envoyer</button></x-slot:footer>

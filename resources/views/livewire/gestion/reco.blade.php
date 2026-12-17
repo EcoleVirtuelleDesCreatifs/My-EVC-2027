@@ -24,7 +24,7 @@
   @if ($vue === 'taches')
     <div class="panel tbl"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Tâche</th><th>Étudiant</th><th>Page</th><th>Échéance</th><th>Statut</th><th></th></tr></thead><tbody>
       @forelse ($taches as $t)
-        <tr wire:key="t{{ $t->id }}"><td style="min-width:220px"><b>{{ $t->title }}</b>@if ($t->manager_comment)<div class="small muted">À reprendre : {{ \Illuminate\Support\Str::limit($t->manager_comment, 90) }}</div>@elseif ($t->student_note)<div class="small muted">{{ \Illuminate\Support\Str::limit($t->student_note, 90) }}</div>@endif</td>
+        <tr wire:key="t{{ $t->id }}"><td style="min-width:220px"><b>{{ $t->title }}</b>@if ($t->manager_comment)<div class="small muted">À reprendre : {{ \Illuminate\Support\Str::limit(\App\Support\TexteRiche::texte($t->manager_comment), 90) }}</div>@elseif ($t->student_note)<div class="small muted">{{ \Illuminate\Support\Str::limit(\App\Support\TexteRiche::texte($t->student_note), 90) }}</div>@endif</td>
           <td>{{ $t->project->student->user->name }}<div class="small muted">{{ $t->project->company?->name }}</div></td>
           <td class="small">{{ $t->page?->label() ?? '—' }}</td>
           <td class="small text-nowrap">{{ $t->due_on?->translatedFormat('j M Y') ?? '—' }}@if ($t->isLate())<span class="reco-alert">En retard</span>@endif</td>

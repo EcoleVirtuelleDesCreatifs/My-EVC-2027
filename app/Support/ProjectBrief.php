@@ -204,6 +204,11 @@ class ProjectBrief
         }
         $config = $config->allowRelativeMedias()->allowMediaSchemes([])->allowElement('img', ['src', 'alt']);
         $config = $config->allowElement('a', ['href', 'title'])->allowElement('tr', ['data-section'])->allowElement('th', ['scope']);
+        // Balises sans intérêt ici mais porteuses de texte : on retire la balise, jamais ce qui est écrit dedans.
+        foreach (['span', 'font', 'section', 'article', 'header', 'footer', 'main', 'aside', 'nav', 'figure', 'figcaption', 'center', 'pre', 'code', 'small', 'big', 'sub', 'sup', 'mark', 's', 'strike', 'del', 'ins',
+            'label', 'address', 'abbr', 'cite', 'q', 'time', 'kbd', 'samp', 'var', 'dfn', 'bdi', 'bdo', 'wbr', 'tfoot', 'caption', 'colgroup', 'dl', 'dt', 'dd', 'h1', 'h4', 'h5', 'h6'] as $tag) {
+            $config = $config->blockElement($tag);
+        }
         foreach (['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template'] as $tag) {
             $config = $config->dropElement($tag);
         }

@@ -586,3 +586,11 @@ img.reco-logo.xl { background: #fff; }
 .reco-presentation > :first-child { margin-top: 0; } .reco-presentation > :last-child { margin-bottom: 0; } .reco-presentation img { border-radius: 12px; margin: 12px 0; max-height: 520px; }
 .reco-presentation hr { border: 0; border-top: 2px solid var(--line-2); opacity: 1; margin: 1.6em 0; }
 @media (max-width: 575px) { .an-editor.is-compact .pe-canvas { padding: 18px 14px 24px !important; } .is-compact .an-picture { left: 14px; } }
+
+/* Textes de la RECO 60 écrits avec l'éditeur */
+.reco-texte { white-space: normal; font-size: inherit; line-height: 1.6; color: inherit; } .reco-texte > :first-child { margin-top: 0; } .reco-texte > :last-child { margin-bottom: 0; }
+.reco-texte:not(.reco-presentation) h2 { font-size: 1.2em; } .reco-texte:not(.reco-presentation) h3 { font-size: 1.08em; } .reco-texte p, .reco-texte ul, .reco-texte ol { margin-bottom: .6em; }
+.reco-presentation.reco-texte { font-size: 15px; line-height: 1.75; } .reco-texte img { max-height: 420px; width: auto; }
+.an-editor.is-petit:not(.is-preview) .pe-canvas { padding: 14px 16px 16px; } .an-editor.is-petit:not(.is-preview) .project-sheet .project-editor-body { min-height: 84px; font-size: 15px; line-height: 1.6; }
+.an-editor.is-petit .project-editor-body h2 { font-size: 19px !important; } .an-editor.is-petit .project-editor-body h3 { font-size: 16.5px !important; } .an-editor.is-petit .pe-tools { padding: 4px 6px; } .an-editor.is-petit .pe-tools button { height: 32px; }
+.is-petit .pe-drop span { top: auto; font-size: 13px; padding: 8px 12px; } .is-petit .project-editor-body img { max-height: 260px; width: auto; } .is-petit ~ .pe-foot { margin-top: 6px; }

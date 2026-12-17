@@ -4,6 +4,7 @@ namespace App\Livewire\Entreprise;
 
 use App\Livewire\Concerns\EntrepriseCourante;
 use App\Livewire\Page;
+use App\Support\TexteRiche;
 use Livewire\Attributes\Locked;
 
 /** Espace entreprise : le responsable donne les tâches, confirme et note le travail, confirme les présences. */
@@ -51,7 +52,7 @@ class Accueil extends Page
     {
         $task = $this->projet()->tasks()->whereIn('status', ['a_faire', 'en_cours'])->findOrFail($id);
         $this->resetErrorBag();
-        $this->t = ['title' => $task->title, 'details' => (string) $task->details, 'reco_page_id' => (string) $task->reco_page_id, 'due_on' => (string) $task->due_on?->toDateString()];
+        $this->t = ['title' => $task->title, 'details' => TexteRiche::nettoyer($task->details), 'reco_page_id' => (string) $task->reco_page_id, 'due_on' => (string) $task->due_on?->toDateString()];
         $this->edition = $task->id;
     }
 
@@ -60,10 +61,10 @@ class Accueil extends Page
         abort_if($this->edition === null, 422);
         $p = $this->projet();
         $pages = $p->company->pages->pluck('id')->implode(',');
-        $this->validate(['t.title' => 'required|string|max:200', 't.details' => 'nullable|string|max:3000', 't.reco_page_id' => 'nullable|in:'.$pages,
+        $this->validate(['t.title' => 'required|string|max:200', 't.details' => TexteRiche::regles(3000), 't.reco_page_id' => 'nullable|in:'.$pages,
             't.due_on' => 'nullable|date|after_or_equal:'.$p->started_on->toDateString().'|before_or_equal:'.$p->endsOn()->addDays(30)->toDateString()],
             [], ['t.title' => 'tâche', 't.due_on' => 'échéance', 't.reco_page_id' => 'page']);
-        $data = ['title' => trim($this->t['title']), 'details' => trim((string) $this->t['details']) ?: null, 'reco_page_id' => $this->t['reco_page_id'] ?: null, 'due_on' => $this->t['due_on'] ?: null];
+        $data = ['title' => trim($this->t['title']), 'details' => TexteRiche::nettoyer($this->t['details'], false) ?: null, 'reco_page_id' => $this->t['reco_page_id'] ?: null, 'due_on' => $this->t['due_on'] ?: null];
         if ($this->edition) {
             $p->tasks()->whereIn('status', ['a_faire', 'en_cours'])->findOrFail($this->edition)->update($data);
             $this->prevenir($p, 'Tâche modifiée', '« '.$data['title'].' » a été mise à jour par '.$p->company->manager_name.'.');
@@ -93,8 +94,8 @@ class Accueil extends Page
     {
         $p = $this->projet(false);
         $task = $p->tasks()->where('status', 'a_confirmer')->findOrFail($this->confirmation);
-        $this->validate(['note' => 'integer|min:0|max:5', 'remarque' => 'nullable|string|max:2000']);
-        $task->update(['status' => 'termine', 'confirmed_at' => now(), 'rating' => $this->note ?: null, 'manager_comment' => trim($this->remarque) ?: null]);
+        $this->validate(['note' => 'integer|min:0|max:5', 'remarque' => TexteRiche::regles(2000)]);
+        $task->update(['status' => 'termine', 'confirmed_at' => now(), 'rating' => $this->note ?: null, 'manager_comment' => TexteRiche::nettoyer($this->remarque, false) ?: null]);
         $this->prevenir($p, 'Tâche confirmée', $p->company->manager_name.' a confirmé « '.$task->title.' »'.($this->note ? ' : '.$this->note.' sur 5' : '').'.', 'ok');
         $this->toast('Travail confirmé.');
         $this->closeModal();
@@ -109,11 +110,11 @@ class Accueil extends Page
 
     public function renvoyer(): void
     {
-        $this->validate(['remarque' => 'required|string|min:3|max:2000'], [], ['remarque' => 'remarque']);
+        $this->validate(['remarque' => TexteRiche::regles(2000, true, 3)], [], ['remarque' => 'remarque']);
         $p = $this->projet();
         $task = $p->tasks()->where('status', 'a_confirmer')->findOrFail($this->reprise);
-        $task->update(['status' => 'en_cours', 'manager_comment' => trim($this->remarque)]);
-        $this->prevenir($p, 'Tâche à reprendre', '« '.$task->title.' » : '.trim($this->remarque), 'warn', true);
+        $task->update(['status' => 'en_cours', 'manager_comment' => TexteRiche::nettoyer($this->remarque, false)]);
+        $this->prevenir($p, 'Tâche à reprendre', '« '.$task->title.' » : '.TexteRiche::texte($this->remarque), 'warn', true);
         $this->toast('La tâche est renvoyée à l\'étudiant.', 'info');
         $this->closeModal();
     }

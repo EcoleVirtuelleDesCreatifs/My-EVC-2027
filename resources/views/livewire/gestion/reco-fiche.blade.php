@@ -12,9 +12,9 @@
         @forelse ($p->tasks as $t)
           <div class="reco-task"><div class="rt-h"><div class="rt-t">{{ $t->title }}</div><x-pill :tone="$t->statusTone()">{{ $t->statusLabel() }}</x-pill></div>
             <div class="small muted">{{ collect([$t->page?->label(), $t->due_on ? 'Pour le '.$t->due_on->translatedFormat('j F') : null, $t->confirmed_at ? 'Confirmée le '.$t->confirmed_at->translatedFormat('j F') : null])->filter()->implode(' · ') }}@if ($t->isLate())<span class="reco-alert">En retard</span>@endif</div>
-            @if ($t->student_note)<div class="rt-note">{{ $t->student_note }}</div>@endif
+            @if ($t->student_note)<div class="rt-note"><x-texte :v="$t->student_note" /></div>@endif
             @if ($t->rating)<x-etoiles :note="$t->rating" />@endif
-            @if ($t->manager_comment)<div class="rt-note"><b>{{ $t->status === 'termine' ? 'Responsable' : 'À reprendre' }} :</b> {{ $t->manager_comment }}</div>@endif
+            @if ($t->manager_comment)<div class="rt-note"><b>{{ $t->status === 'termine' ? 'Responsable' : 'À reprendre' }} :</b><x-texte :v="$t->manager_comment" /></div>@endif
             @if ($t->link || $t->file_path)<div class="d-flex flex-wrap gap-2 mt-2">@if ($t->link)<a class="file-chip" href="{{ $t->link }}" target="_blank" rel="noopener"><i class="fa-solid fa-link"></i>Voir le travail</a>@endif @if ($t->file_path)<a class="file-chip" href="{{ route('fichier.reco.tache', $t) }}"><i class="fa-solid fa-paperclip"></i>{{ $t->file_name }}</a>@endif</div>@endif</div>
         @empty
           <p class="small muted mb-0">Le responsable n'a pas encore donné de tâche.</p>
@@ -27,7 +27,7 @@
         <div class="entry">
           <div class="small muted">{{ ucfirst($en->entry_date->translatedFormat('l j F')) }} · {{ rtrim(rtrim(number_format($en->hours, 1, ',', ''), '0'), ',') }} h</div>
           <b>{{ $en->action }}</b> @if ($en->confirmed_at)<x-pill tone="ok">Confirmé par le responsable</x-pill>@endif
-          @if ($en->result)<div class="small" style="white-space:pre-line">{{ $en->result }}</div>@endif
+          <x-texte :v="$en->result" class="small" />
           <div class="d-flex flex-wrap gap-2 mt-1">
             @if ($en->file_path)<a class="file-chip" href="{{ route('fichier.reco', $en) }}"><i class="fa-solid fa-paperclip"></i>{{ $en->file_name }}</a>@endif
             @if ($en->link)<a class="file-chip" href="{{ $en->link }}" target="_blank" rel="noopener"><i class="fa-solid fa-link"></i>{{ \Illuminate\Support\Str::limit($en->link, 40) }}</a>@endif
@@ -55,20 +55,19 @@
     </x-panel>
     <x-panel title="Fiche du projet">
       <div class="lib-dl">@if ($p->sector)<div class="lib-dl-row"><span>Secteur</span><b>{{ $p->sector }}</b></div>@endif @if ($p->channels)<div class="lib-dl-row"><span>Canaux / outils</span><b>{{ $p->channels }}</b></div>@endif</div>
-      <p class="small mt-3 mb-1" style="white-space:pre-line">{{ $p->description }}</p>
-      @if ($p->objectives)<p class="small muted mb-0" style="white-space:pre-line"><b>Objectifs :</b> {{ $p->objectives }}</p>@endif
+      <x-texte :v="$p->description" class="small mt-3 mb-2" />
+      @if ($p->objectives)<div class="small"><b>Objectifs</b><x-texte :v="$p->objectives" /></div>@endif
     </x-panel>
     <x-panel title="Rapport final et évaluation">
       @if ($p->report_path)<a class="file-chip mb-3" href="{{ route('fichier.reco.rapport', $p) }}"><i class="fa-solid fa-file-arrow-down"></i>{{ $p->report_name }}</a>@else<p class="small muted">Rapport final pas encore rendu.</p>@endif
-      @if ($p->manager_confirmed_at)<div class="alert-strip as-info mb-3"><i class="fa-solid fa-building"></i><span>Avis de {{ $p->company?->manager_name ?? 'l\'entreprise' }} : <b>{{ $p->manager_appreciation }}</b><br>{{ $p->manager_comment }}</span></div>@endif
+      @if ($p->manager_confirmed_at)<div class="alert-strip as-info mb-3"><i class="fa-solid fa-building"></i><span>Avis de {{ $p->company?->manager_name ?? 'l\'entreprise' }} : <b>{{ $p->manager_appreciation }}</b><x-texte :v="$p->manager_comment" class="mt-1" /></span></div>@endif
       @if ($p->status === 'evalue')
-        <div class="alert-strip as-ok"><i class="fa-solid fa-award"></i><span><b>{{ $p->appreciation }}</b> — {{ $p->evaluator?->name }}, le {{ $p->evaluated_at?->translatedFormat('j F Y') }}<br>{{ $p->evaluation }}</span></div>
+        <div class="alert-strip as-ok"><i class="fa-solid fa-award"></i><span><b>{{ $p->appreciation }}</b> — {{ $p->evaluator?->name }}, le {{ $p->evaluated_at?->translatedFormat('j F Y') }}<x-texte :v="$p->evaluation" class="mt-1" /></span></div>
       @elseif ($p->status === 'rendu')
         <div class="d-flex flex-column gap-2">
           @if ($p->company && ! $p->manager_confirmed_at)<div class="alert-strip as-warn"><i class="fa-solid fa-clock"></i><span>En attente de l'avis du responsable.</span></div><label class="form-check small"><input type="checkbox" class="form-check-input" wire:model="sansAvis"><span class="form-check-label">Le responsable ne répond pas : évaluer sans son avis</span></label>@endif
           <select class="form-select" wire:model="appreciation">@foreach (\App\Models\RecoProject::APPRECIATIONS as $a)<option>{{ $a }}</option>@endforeach</select>
-          <textarea class="form-control @error('evaluation') is-invalid @enderror" rows="4" wire:model="evaluation" placeholder="Résultats obtenus, méthode, points forts et axes de progrès…"></textarea>
-          @error('evaluation')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+          <x-texte-editor field="evaluation" label="Évaluation" placeholder="Résultats obtenus, méthode, points forts et axes de progrès…" wire:key="tx-evaluation" />
           <button class="btn btn-primary" wire:click="evaluer"><i class="fa-solid fa-award"></i>Enregistrer l'évaluation</button>
           <button class="btn btn-ghost btn-sm" wire:click="rouvrir" wire:confirm="Rouvrir le RECO 60 pour que l'étudiant le complète ?">Demander des compléments</button>
         </div>

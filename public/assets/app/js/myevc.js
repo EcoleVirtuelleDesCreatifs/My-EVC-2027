@@ -118,7 +118,7 @@ window.evcBriefEditor = (wire, options) => {
       on(window, 'resize', () => this.placeRow());
       on(window, 'beforeunload', e => { if (this.dirty) { e.preventDefault(); e.returnValue = ''; } });
       on(document, 'livewire:navigate', e => {
-        if (this.dirty && !window.confirm((options.subject || 'Ce projet') + ' contient des modifications non enregistrées. Quitter la page ?')) e.preventDefault();
+        if (this.dirty && !e.defaultPrevented && !e.evcAccepte && !(e.evcAccepte = window.confirm((options.subject || 'Ce projet') + ' contient des modifications non enregistrées. Quitter la page ?'))) e.preventDefault();
       });
       this.$nextTick(() => {
         body = this.$refs.body;
@@ -156,6 +156,8 @@ window.evcBriefEditor = (wire, options) => {
       // Copie dans un document inerte : les adresses provisoires des images n'y déclenchent aucun chargement.
       const copy = document.implementation.createHTMLDocument('').importNode(body, true);
       copy.querySelectorAll('[class],[style],[data-hint]').forEach(el => ['class', 'style', 'data-hint'].forEach(a => el.removeAttribute(a)));
+      copy.querySelectorAll('span,font').forEach(el => el.replaceWith(...el.childNodes));
+      copy.normalize();
       copy.querySelectorAll('img[data-local]').forEach(img => {
         const name = uploaded.get(img.dataset.local);
         if (!name) { img.remove(); return; }
@@ -241,9 +243,30 @@ window.evcBriefEditor = (wire, options) => {
       const quote = command === 'formatBlock' && this.cell('blockquote');
       if (quote) this.keepCaret(() => quote.replaceWith(...quote.childNodes));
       this.tidy();
+      // Listes, titres, citations : le texte ne change pas, mais le navigateur peut ramener le curseur au début ; on le remet où il était.
+      const caret = window.getSelection(), bloc = /^(insert\w*List|formatBlock)$/.test(command), place = bloc && caret.isCollapsed ? this.textOffset(caret) : -1;
+      const list = this.cell('ul,ol'), title = this.cell('h2,h3');
+      const back = () => { this.tidy(); if (place >= 0) this.toOffset(place); };
+      // Un titre dans une liste, ou l'inverse, donnerait des balises imbriquées : on repart d'un paragraphe.
+      if (command === 'formatBlock' && list && /^h[23]$/.test(value)) { document.execCommand(list.localName === 'ol' ? 'insertOrderedList' : 'insertUnorderedList'); back(); }
+      if (bloc && command !== 'formatBlock' && title) { document.execCommand('formatBlock', false, 'p'); back(); }
       document.execCommand(command, false, value);
-      this.tidy();
+      back();
       this.changed(); this.record(); this.track();
+    },
+    /* Position du curseur comptée en caractères depuis le début du texte : elle survit aux changements de balises. */
+    textOffset({anchorNode, anchorOffset}) {
+      const range = document.createRange();
+      range.setStart(body, 0); range.setEnd(anchorNode, anchorOffset);
+      return range.toString().length;
+    },
+    toOffset(offset) {
+      if (!offset || this.textOffset(window.getSelection()) === offset) return;
+      const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (offset <= node.length) { window.getSelection().collapse(node, offset); return; }
+        offset -= node.length;
+      }
     },
     keepCaret(change) {
       const {anchorNode, anchorOffset, focusNode, focusOffset} = window.getSelection();
@@ -487,6 +510,17 @@ window.evcBriefEditor = (wire, options) => {
     },
   };
 };
+
+/* Plusieurs éditeurs par page : le bouton d'enregistrement attend la fin de tous les envois d'images. */
+window.evcAttendre = (() => {
+  const envois = new Map();
+  return (el, n) => {
+    envois.set(el, n);
+    envois.forEach((_, e) => { if (!e.isConnected && e !== el) envois.delete(e); });
+    const attente = [...envois.values()].some(v => v > 0);
+    document.querySelectorAll('[data-attend-images]').forEach(b => { if (attente || b.dataset.attente) { b.disabled = attente; attente ? b.dataset.attente = 1 : delete b.dataset.attente; } });
+  };
+})();
 
 /* Éditeur d'article : le moteur ci-dessus, plus la couverture, le brouillon enregistré tout seul et la description des images. */
 window.evcArticleEditor = (wire, options) => {

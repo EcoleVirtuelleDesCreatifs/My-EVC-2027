@@ -7,6 +7,7 @@ use App\Models\RecoProject;
 use App\Models\Trainer;
 use App\Models\User;
 use App\Notifications\Avis;
+use App\Support\TexteRiche;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
@@ -88,16 +89,16 @@ class Reco extends Page
         $t = $this->projetModifiable()->tasks()->whereIn('status', ['a_faire', 'en_cours'])->findOrFail($id);
         $this->resetErrorBag();
         $this->reset('preuve');
-        $this->t = ['note' => (string) $t->student_note, 'link' => (string) $t->link];
+        $this->t = ['note' => TexteRiche::nettoyer($t->student_note), 'link' => (string) $t->link];
         $this->tache = $t->id;
     }
 
     public function rendreTache(): void
     {
         $t = $this->projetModifiable()->tasks()->whereIn('status', ['a_faire', 'en_cours'])->findOrFail($this->tache);
-        $this->validate(['t.note' => 'required|string|max:3000', 't.link' => 'nullable|url:http,https|max:500', 'preuve' => 'nullable|file|max:20480'],
+        $this->validate(['t.note' => TexteRiche::regles(3000, true), 't.link' => 'nullable|url:http,https|max:500', 'preuve' => 'nullable|file|max:20480'],
             [], ['t.note' => 'travail réalisé', 't.link' => 'lien', 'preuve' => 'preuve']);
-        $data = ['status' => 'a_confirmer', 'student_note' => trim($this->t['note']), 'link' => $this->t['link'] ?: null, 'submitted_at' => now()];
+        $data = ['status' => 'a_confirmer', 'student_note' => TexteRiche::nettoyer($this->t['note'], false), 'link' => $this->t['link'] ?: null, 'submitted_at' => now()];
         if ($this->preuve) {
             $data += ['file_path' => $this->preuve->store('reco/'.$t->reco_project_id, 'local'), 'file_name' => $this->preuve->getClientOriginalName()];
         }
@@ -138,9 +139,9 @@ class Reco extends Page
     {
         $p = $this->projetModifiable();
         $this->validate(['e.entry_date' => 'required|date|before_or_equal:today|after_or_equal:'.$p->started_on->toDateString(), 'e.action' => 'required|string|max:200',
-            'e.result' => 'nullable|string|max:2000', 'e.hours' => 'required|numeric|min:0|max:24', 'e.link' => 'nullable|url|max:255', 'preuve' => 'nullable|file|max:20480'],
+            'e.result' => TexteRiche::regles(2000), 'e.hours' => 'required|numeric|min:0|max:24', 'e.link' => 'nullable|url|max:255', 'preuve' => 'nullable|file|max:20480'],
             [], ['e.action' => 'action menée', 'e.entry_date' => 'date', 'e.link' => 'lien', 'preuve' => 'preuve']);
-        $p->entries()->create($this->e + ['file_path' => $this->preuve?->store('reco/'.$p->id, 'local'), 'file_name' => $this->preuve?->getClientOriginalName()]);
+        $p->entries()->create(['result' => TexteRiche::nettoyer($this->e['result'] ?? '', false) ?: null] + $this->e + ['file_path' => $this->preuve?->store('reco/'.$p->id, 'local'), 'file_name' => $this->preuve?->getClientOriginalName()]);
         $this->journal = false;
         $this->toast('Activité ajoutée au journal.');
     }

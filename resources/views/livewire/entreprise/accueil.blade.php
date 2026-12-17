@@ -24,7 +24,7 @@
         @foreach ($attente as $t)
           <div class="reco-task" wire:key="c{{ $t->id }}">
             <div class="rt-h"><div class="rt-t">{{ $t->title }}</div><span class="small muted">Rendu {{ $t->submitted_at->diffForHumans() }}</span></div>
-            <div class="rt-note">{{ $t->student_note }}</div>
+            <div class="rt-note"><x-texte :v="$t->student_note" /></div>
             <div class="d-flex flex-wrap gap-2 mt-2">@if ($t->link)<a class="file-chip" href="{{ $t->link }}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-link"></i>Voir le travail</a>@endif @if ($t->file_path)<a class="file-chip" href="{{ route('fichier.reco.tache', $t) }}"><i class="fa-solid fa-paperclip"></i>{{ $t->file_name }}</a>@endif</div>
             <div class="d-flex flex-wrap gap-2 mt-3"><button class="btn btn-primary" wire:click="ouvrirConfirmation({{ $t->id }})"><i class="fa-solid fa-check"></i>Confirmer et noter</button>@if ($actif)<button class="btn btn-ghost" wire:click="demanderReprise({{ $t->id }})">À reprendre</button>@endif</div>
           </div>
@@ -40,9 +40,9 @@
             <div class="reco-task" wire:key="t{{ $t->id }}">
               <div class="rt-h"><div class="rt-t">{{ $t->title }}</div><x-pill :tone="$t->statusTone()">{{ $t->statusLabel() }}</x-pill></div>
               <div class="small muted">{{ collect([$t->page?->label(), $t->due_on ? 'Pour le '.$t->due_on->translatedFormat('j F') : null])->filter()->implode(' · ') }}@if ($t->isLate())<span class="reco-alert">En retard</span>@endif</div>
-              @if ($t->details)<div class="small mt-1" style="white-space:pre-line">{{ $t->details }}</div>@endif
+              <x-texte :v="$t->details" class="small mt-1" />
               @if ($t->rating)<x-etoiles :note="$t->rating" />@endif
-              @if ($t->manager_comment)<div class="rt-note"><b>{{ $t->status === 'termine' ? 'Votre commentaire' : 'À reprendre' }} :</b> {{ $t->manager_comment }}</div>@endif
+              @if ($t->manager_comment)<div class="rt-note"><b>{{ $t->status === 'termine' ? 'Votre commentaire' : 'À reprendre' }} :</b><x-texte :v="$t->manager_comment" /></div>@endif
               @if ($actif && $t->status !== 'termine')<div class="d-flex flex-wrap gap-2 mt-2"><button class="btn btn-quiet btn-sm" wire:click="modifierTache({{ $t->id }})">Modifier</button>@if ($t->status === 'a_faire')<button class="btn btn-quiet btn-sm text-danger" wire:click="supprimerTache({{ $t->id }})" wire:confirm="Supprimer cette tâche ?">Supprimer</button>@endif</div>@endif
             </div>
           @empty
@@ -53,7 +53,7 @@
           <x-panel title="Journal de l'étudiant" :sub="$p->entries->count().' activité(s)'">
             @foreach ($p->entries as $en)
               <div class="reco-task" wire:key="e{{ $en->id }}"><div class="rt-h"><div class="rt-t">{{ $en->action }}</div>@if ($en->confirmed_at)<x-pill tone="ok">Confirmé</x-pill>@else<button class="btn btn-ghost btn-sm" wire:click="confirmerActivite({{ $en->id }})">Confirmer</button>@endif</div>
-                <div class="small muted">{{ $en->entry_date->translatedFormat('l j F') }}</div>@if ($en->result)<div class="small">{{ $en->result }}</div>@endif
+                <div class="small muted">{{ $en->entry_date->translatedFormat('l j F') }}</div><x-texte :v="$en->result" class="small" />
                 @if ($en->link || $en->file_path)<div class="d-flex flex-wrap gap-2 mt-1">@if ($en->link)<a class="file-chip" href="{{ $en->link }}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-link"></i>Lien</a>@endif @if ($en->file_path)<a class="file-chip" href="{{ route('fichier.reco', $en) }}"><i class="fa-solid fa-paperclip"></i>{{ $en->file_name }}</a>@endif</div>@endif</div>
             @endforeach
           </x-panel>
@@ -88,7 +88,7 @@
         <label class="form-label" for="ta-t">Que doit faire l'étudiant ?</label>
         <input id="ta-t" class="form-control @error('t.title') is-invalid @enderror" wire:model="t.title" list="ta-idees" placeholder="Ex. : Publier l'offre du week-end">@error('t.title')<div class="invalid-feedback">{{ $message }}</div>@enderror
         @if ($p->formation->code === 'CM')<datalist id="ta-idees">@foreach (['Faire l\'audit de la page', 'Préparer le calendrier éditorial de la semaine', 'Publier une offre', 'Créer les visuels', 'Monter une vidéo courte', 'Répondre aux messages et commentaires', 'Présenter les statistiques du mois'] as $i)<option value="{{ $i }}"></option>@endforeach</datalist>@endif
-        <label class="form-label mt-3" for="ta-d">Précisions <span class="small muted">(facultatif)</span></label><textarea id="ta-d" rows="3" class="form-control" wire:model="t.details"></textarea>
+        <span class="form-label d-block mt-3">Précisions <span class="small muted">(facultatif)</span></span><x-texte-editor field="t.details" label="Précisions" placeholder="Consignes, exemples, liens utiles…" wire:key="tx-tache-{{ $edition }}" />
         <div class="row g-3 mt-0">
           @if ($co->pages->isNotEmpty())<div class="col-sm-7"><label class="form-label" for="ta-p">Page concernée</label><select id="ta-p" class="form-select" wire:model="t.reco_page_id"><option value="">Aucune en particulier</option>@foreach ($co->pages as $pg)<option value="{{ $pg->id }}">{{ $pg->label() }}</option>@endforeach</select></div>@endif
           <div class="col-sm-5"><label class="form-label" for="ta-e">À faire pour le</label><input id="ta-e" type="date" class="form-control @error('t.due_on') is-invalid @enderror" wire:model="t.due_on">@error('t.due_on')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
@@ -100,13 +100,13 @@
       <x-modal title="Confirmer le travail" icon="fa-check">
         <p class="fw-bold mb-3">{{ $p->tasks->firstWhere('id', $confirmation)?->title }}</p>
         <div class="mb-3"><span class="form-label d-block">Votre note <span class="small muted">(facultative)</span></span><x-etoiles-choix champ="note" :valeur="$note" libelle="Note de la tâche" /></div>
-        <label class="form-label" for="cf-r">Commentaire <span class="small muted">(facultatif)</span></label><textarea id="cf-r" rows="3" class="form-control" wire:model="remarque"></textarea>
+        <span class="form-label d-block">Commentaire <span class="small muted">(facultatif)</span></span><x-texte-editor field="remarque" label="Commentaire" :max="2000" wire:key="tx-conf-{{ $confirmation }}" />
         <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="confirmerTache" wire:loading.attr="disabled" wire:target="confirmerTache">Confirmer</button></x-slot:footer>
       </x-modal>
     @endif
     @if ($reprise)
       <x-modal title="Renvoyer la tâche" icon="fa-rotate-left">
-        <label class="form-label" for="re-r">Que faut-il corriger ?</label><textarea id="re-r" rows="4" class="form-control @error('remarque') is-invalid @enderror" wire:model="remarque"></textarea>@error('remarque')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        <span class="form-label d-block">Que faut-il corriger ?</span><x-texte-editor field="remarque" label="Que faut-il corriger ?" :max="2000" wire:key="tx-reprise-{{ $reprise }}" />
         <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="renvoyer">Renvoyer à l'étudiant</button></x-slot:footer>
       </x-modal>
     @endif

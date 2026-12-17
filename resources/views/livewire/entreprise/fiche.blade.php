@@ -13,12 +13,12 @@
         <div class="col-md-6"><label class="form-label" for="fi-ts">Taille de l'équipe</label><select id="fi-ts" class="form-select" wire:model="c.team_size"><option value="">—</option>@foreach (\App\Models\RecoCompany::EFFECTIFS as $e)<option>{{ $e }}</option>@endforeach</select></div>
       </div>
     </x-panel>
-    <x-panel title="Présentez votre entreprise"><x-presentation-editor /></x-panel>
+    <x-panel title="Présentez votre entreprise"><x-texte-editor field="c.description" label="Présentation de l’entreprise" :max="10000" :images="true" :apercu="true" :petit="false" placeholder="Présentez votre entreprise ici…" aide="Racontez votre histoire, votre savoir-faire, ce qui vous distingue. Ajoutez des photos de vos produits, de votre équipe ou de vos locaux." /></x-panel>
     @foreach (['Activité' => [['products', 'Produits et services', 'Vos offres principales, vos prix, vos meilleures ventes'], ['audience', 'Clients visés', 'Âge, lieu, habitudes, ce qu\'ils recherchent']],
       'Mission de l\'étudiant' => [['need', 'Votre besoin', 'Ce que vous attendez de ces 60 jours'], ['objectives', 'Objectifs', 'Ex. : 1 000 abonnés, 20 commandes par mois']],
       'Communication' => [['tone', 'Ton à adopter', 'Chaleureux, professionnel, jeune, tutoiement ou vouvoiement…'], ['to_avoid', 'À éviter', 'Sujets, mots ou images à ne pas utiliser']]] as $titre => $zones)
       <x-panel :title="$titre"><div class="row g-3">
-        @foreach ($zones as [$k, $l, $ph])<div class="col-12"><label class="form-label" for="fi-{{ $k }}">{{ $l }}</label><textarea id="fi-{{ $k }}" rows="3" class="{{ $champ('c.'.$k) }}" wire:model="c.{{ $k }}" placeholder="{{ $ph }}"></textarea>@error('c.'.$k)<div class="invalid-feedback">{{ $message }}</div>@enderror</div>@endforeach
+        @foreach ($zones as [$k, $l, $ph])<div class="col-12"><span class="form-label d-block">{{ $l }}</span><x-texte-editor :field="'c.'.$k" :label="$l" :images="true" :placeholder="$ph" wire:key="tx-{{ $k }}" /></div>@endforeach
         @if ($titre === 'Communication')<div class="col-12"><label class="form-label" for="fi-bc">Couleurs de la marque</label><input id="fi-bc" class="form-control" wire:model="c.brand_colors" placeholder="Orange #F15A24, bleu nuit"></div>@endif
       </div></x-panel>
     @endforeach
