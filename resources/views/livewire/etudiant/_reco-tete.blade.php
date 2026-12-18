@@ -17,7 +17,7 @@
     </div>
   </div>
   <div class="rk-av">
-    @if ($co && ! str_contains($p->name, $co->name))<p class="small mb-2"><span class="muted">Projet :</span> <b>{{ $p->name }}</b></p>@endif
+    @if ($co && $p->name !== $co->name)<p class="small mb-2"><span class="muted">Projet :</span> <b>{{ $p->name }}</b></p>@endif
     <div class="rk-jour"><b>{{ $p->started_on->isFuture() ? 0 : $p->day() }}</b><span>jour{{ $p->day() > 1 ? 's' : '' }} sur 60<br><span class="muted">fin le {{ $p->endsOn()->translatedFormat('j F Y') }}</span></span></div>
     <div class="rk-frise" role="img" aria-label="Présence sur 60 jours : {{ collect($noms)->filter(fn ($n, $e) => $etats->get($e))->map(fn ($n, $e) => $etats[$e].' '.$n[$etats[$e] > 1 ? 1 : 0])->implode(', ') ?: 'aucun jour pointé' }}">@foreach ($frise as $i => $d)<i class="{{ $d['etat'] }}{{ $d['jour']->isToday() ? ' auj' : '' }}" title="Jour {{ $i + 1 }}, {{ $d['jour']->translatedFormat('j F') }}"></i>@endforeach</div>
     <p class="rk-leg" aria-hidden="true">@forelse (collect($noms)->filter(fn ($n, $e) => $etats->get($e)) as $e => $n)<span><i class="{{ $e }}"></i>{{ $etats[$e] }} {{ $n[$etats[$e] > 1 ? 1 : 0] }}</span>@empty<span>Aucun jour pointé pour l'instant</span>@endforelse</p>
