@@ -7,95 +7,31 @@
     @endif
 
     @if ($p)
-      <section class="panel mb-4"><div class="panel-b d-flex flex-wrap align-items-center gap-4">
-        <div class="reco-day"><b>Jour {{ $p->day() }}</b><span>/ 60</span></div>
-        <div class="flex-grow-1" style="min-width:220px"><div class="d-flex justify-content-between small muted mb-1"><span>{{ $p->name }}</span><span>Fin le {{ $p->endsOn()->translatedFormat('j F Y') }}</span></div><x-bar :pct="$p->day() / 60 * 100" tone="cor" /></div>
-        <x-pill :tone="$p->statusTone()">{{ $p->statusLabel() }}</x-pill>
-      </div></section>
-
-      @if ($p->company)
-        @include('livewire.etudiant._reco-entreprise')
-      @endif
-
-      @if ($p->status === 'evalue')
-        <div class="alert-strip as-ok mb-4"><i class="fa-solid fa-award"></i><span>RECO 60 évalué par {{ $p->evaluator?->name }} le {{ $p->evaluated_at?->translatedFormat('j F Y') }} — appréciation : <b>{{ $p->appreciation }}</b>@if ($p->evaluation)<x-texte :v="$p->evaluation" class="mt-1" />@endif</span></div>
-      @elseif ($p->status === 'rendu')
-        <div class="alert-strip as-info mb-4"><i class="fa-solid fa-hourglass-half"></i><span>Rapport final rendu le {{ $p->submitted_at->translatedFormat('j F') }} : en attente de {{ $p->company && ! $p->manager_confirmed_at ? 'l\'avis de votre responsable' : 'la validation de l\'EVC' }}.</span></div>
-      @endif
-
-      <div class="u-grid u-2-1 align-items-start">
-        <div class="stack">
-          <x-panel title="Indicateurs">
-            <x-slot:tools>@if ($p->status === 'en_cours')<button class="btn btn-ghost btn-sm" wire:click="ouvrirKpi"><i class="fa-solid fa-pen"></i>Mettre à jour</button>@endif</x-slot:tools>
-            @if ($p->kpis)
-              <div class="kpi-mini">@foreach ($p->kpis as $k)<div><b>{{ $k['v'] }}</b><span>{{ $k['l'] }}</span></div>@endforeach<div><b>{{ rtrim(rtrim(number_format($p->entries->sum('hours'), 1, ',', ' '), '0'), ',') }} h</b><span>Heures déclarées</span></div></div>
-            @else
-              <p class="small muted mb-0">Ajoutez vos indicateurs clés (abonnés, portée, commandes, livrables…) pour suivre vos résultats.</p>
-            @endif
-          </x-panel>
-          <x-panel title="Journal d'activités" :sub="$p->entries->count().' activité(s)'">
-            <x-slot:tools>@if ($p->status === 'en_cours')<button class="btn btn-primary btn-sm" wire:click="ouvrirJournal"><i class="fa-solid fa-plus"></i>Ajouter une activité</button>@endif</x-slot:tools>
-            @forelse ($p->entries as $en)
-              <div class="entry">
-                <div class="small muted">{{ ucfirst($en->entry_date->translatedFormat('l j F')) }} · jour {{ min(60, $p->started_on->diffInDays($en->entry_date) + 1) }} · {{ rtrim(rtrim(number_format($en->hours, 1, ',', ''), '0'), ',') }} h</div>
-                <b>{{ $en->action }}</b> @if ($en->confirmed_at)<x-pill tone="ok">Confirmé</x-pill>@endif
-                <x-texte :v="$en->result" class="small" />
-                <div class="d-flex flex-wrap gap-2 mt-1">
-                  @if ($en->file_path)<a class="file-chip" href="{{ route('fichier.reco', $en) }}"><i class="fa-solid fa-paperclip"></i>{{ $en->file_name }}</a>@endif
-                  @if ($en->link)<a class="file-chip" href="{{ $en->link }}" target="_blank" rel="noopener"><i class="fa-solid fa-link"></i>{{ \Illuminate\Support\Str::limit($en->link, 40) }}</a>@endif
-                </div>
-                @if ($en->feedback)<div class="fb"><b>{{ $en->feedbackAuthor?->name }}</b> : {{ $en->feedback }}</div>@endif
-              </div>
-            @empty
-              <p class="small muted mb-0">Notez chaque action menée et ses résultats, avec une preuve (capture, fichier, lien).</p>
-            @endforelse
-          </x-panel>
+      @php($actif = $p->status === 'en_cours')
+      @php($co = $p->company)
+      @php($ouvertes = $p->tasks->whereIn('status', ['a_faire', 'en_cours'])->count())
+      @php($vues = ['taches' => ['Tâches', $ouvertes], 'journal' => ['Journal', 0], 'entreprise' => [$co ? 'Entreprise' : 'Projet', 0], 'rapport' => ['Rapport', 0]])
+      @php($defaut = $actif ? 'taches' : 'rapport')
+      <div x-data="{ vue: @js($defaut), ouvrir(v) { this.vue = v; history.replaceState(history.state, '', '#' + v) } }" x-init="if (@js(array_keys($vues)).includes(location.hash.slice(1))) vue = location.hash.slice(1)" wire:key="reco-{{ $p->id }}">
+        @include('livewire.etudiant._reco-tete')
+        <div class="rk-tabs" role="tablist" aria-label="Rubriques de la RECO 60"
+             @keydown.arrow-right.prevent="($event.target.nextElementSibling ?? $el.firstElementChild).focus(); document.activeElement.click()" @keydown.arrow-left.prevent="($event.target.previousElementSibling ?? $el.lastElementChild).focus(); document.activeElement.click()">
+          @foreach ($vues as $v => [$nom, $n])<button type="button" role="tab" id="onglet-{{ $v }}" aria-controls="vue-{{ $v }}" aria-selected="{{ $v === $defaut ? 'true' : 'false' }}" :aria-selected="vue === '{{ $v }}'" :tabindex="vue === '{{ $v }}' ? 0 : -1" @click="ouvrir('{{ $v }}')">{{ $nom }}@if ($n) <span class="rk-n">{{ $n }}<span class="visually-hidden"> à rendre</span></span>@endif</button>@endforeach
         </div>
-        <div class="stack">
-          <x-panel title="Étapes" :sub="$p->stepsDone().' / '.count($p->steps)">
-            <ol class="reco-steps">
-              @foreach ($p->steps as $i => $st)
-                <li class="{{ ! empty($st['done']) ? 'done' : '' }}">
-                  @if ($p->status === 'en_cours')<button type="button" class="rs-n border-0" wire:click="basculerEtape({{ $i }})" title="Marquer comme {{ ! empty($st['done']) ? 'à faire' : 'faite' }}">@if (! empty($st['done']))<i class="fa-solid fa-check"></i>@else{{ $i + 1 }}@endif</button>
-                  @else<span class="rs-n">@if (! empty($st['done']))<i class="fa-solid fa-check"></i>@else{{ $i + 1 }}@endif</span>@endif
-                  <div><b class="small">{{ $st['t'] }}</b><div class="small muted">{{ $st['d'] }}</div></div>
-                </li>
-              @endforeach
-            </ol>
-          </x-panel>
-          <x-panel title="Fiche du projet">
-            <div class="lib-dl">
-              @if ($p->sector)<div class="lib-dl-row"><span>Secteur</span><b>{{ $p->sector }}</b></div>@endif
-              <div class="lib-dl-row"><span>Début</span><b>{{ $p->started_on->translatedFormat('j F Y') }}</b></div>
-              @if ($p->channels)<div class="lib-dl-row"><span>{{ $f->code === 'CM' ? 'Canaux' : 'Outils' }}</span><b>{{ $p->channels }}</b></div>@endif
-            </div>
-            <x-texte :v="$p->description" class="small mt-3 mb-2" />
-            @if ($p->objectives)<div class="small"><b>Objectifs</b><x-texte :v="$p->objectives" /></div>@endif
-          </x-panel>
-          <x-panel title="Rapport final">
-            @if ($p->report_path)
-              <a class="file-chip" href="{{ route('fichier.reco.rapport', $p) }}"><i class="fa-solid fa-file-arrow-down"></i>{{ $p->report_name }}</a>
-            @elseif ($p->status === 'en_cours')
-              <p class="small muted">À rendre à la fin des 60 jours : bilan chiffré, difficultés, recommandations (PDF ou Word).</p>
-              <form wire:submit="rendreRapport">
-                <input type="file" class="form-control @error('rapport') is-invalid @enderror" wire:model="rapport" accept=".pdf,.doc,.docx,.ppt,.pptx">
-                @error('rapport')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                <button class="btn btn-primary btn-sm mt-2" type="submit" wire:loading.attr="disabled" wire:target="rendreRapport,rapport" wire:confirm="Rendre le rapport final ? Le RECO 60 ne sera plus modifiable."><i class="fa-solid fa-cloud-arrow-up"></i>Rendre le rapport final</button>
-              </form>
-            @endif
-          </x-panel>
-        </div>
+        @foreach (array_keys($vues) as $v)
+          <div role="tabpanel" id="vue-{{ $v }}" aria-labelledby="onglet-{{ $v }}" x-show="vue === '{{ $v }}'" @if ($v !== $defaut) x-cloak @endif>@include('livewire.etudiant._reco-'.$v)</div>
+        @endforeach
       </div>
 
       @if ($journal)
         <x-modal title="Nouvelle activité" icon="fa-plus">
           <div class="row g-3">
             <div class="col-sm-6"><label class="form-label">Date</label><input type="date" class="form-control @error('e.entry_date') is-invalid @enderror" wire:model="e.entry_date">@error('e.entry_date')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-            <div class="col-sm-6"><label class="form-label">Temps passé (h)</label><input type="number" step="0.5" class="form-control" wire:model="e.hours"></div>
+            <div class="col-sm-6"><label class="form-label">Temps passé (h)</label><input type="number" step="0.5" min="0" max="24" class="form-control @error('e.hours') is-invalid @enderror" wire:model="e.hours">@error('e.hours')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
             <div class="col-12"><label class="form-label">Action menée</label><input class="form-control @error('e.action') is-invalid @enderror" wire:model="e.action" placeholder="Ex. : Campagne Meta Ads 10 000 FCFA">@error('e.action')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
             <div class="col-12"><span class="form-label d-block">Résultats</span><x-texte-editor field="e.result" label="Résultats" :max="2000" placeholder="Ex. : 260 clics, CPC 38 FCFA" wire:key="tx-journal" /></div>
             <div class="col-12"><label class="form-label">Lien <span class="small muted">(facultatif)</span></label><input class="form-control @error('e.link') is-invalid @enderror" wire:model="e.link" placeholder="https://">@error('e.link')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-            <div class="col-12"><label class="form-label">Preuve <span class="small muted">(capture, fichier — facultatif)</span></label><input type="file" class="form-control @error('preuve') is-invalid @enderror" wire:model="preuve">@error('preuve')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+            <div class="col-12"><label class="form-label">Preuve <span class="small muted">(capture, fichier — facultatif)</span></label><input type="file" class="form-control @error('preuve') is-invalid @enderror" wire:model="preuve">@error('preuve')<div class="invalid-feedback">{{ $message }}</div>@enderror<div class="small muted mt-1" wire:loading wire:target="preuve" role="status">Envoi du fichier…</div></div>
           </div>
           <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="ajouterEntree" wire:loading.attr="disabled" wire:target="ajouterEntree,preuve">Ajouter</button></x-slot:footer>
         </x-modal>
@@ -105,7 +41,7 @@
           <p class="fw-bold">{{ $p->tasks->firstWhere('id', $tache)?->title }}</p>
           <span class="form-label d-block">Ce que j'ai fait</span><x-texte-editor field="t.note" label="Ce que j’ai fait" placeholder="Décrivez votre travail et ses résultats…" wire:key="tx-rendu-{{ $tache }}" />
           <label class="form-label mt-3" for="rt-l">Lien <span class="small muted">(facultatif)</span></label><input id="rt-l" class="form-control @error('t.link') is-invalid @enderror" wire:model="t.link" placeholder="https://">@error('t.link')<div class="invalid-feedback">{{ $message }}</div>@enderror
-          <label class="form-label mt-3" for="rt-p">Preuve <span class="small muted">(capture ou fichier, 20 Mo maximum)</span></label><input id="rt-p" type="file" class="form-control @error('preuve') is-invalid @enderror" wire:model="preuve">@error('preuve')<div class="invalid-feedback">{{ $message }}</div>@enderror
+          <label class="form-label mt-3" for="rt-p">Preuve <span class="small muted">(capture ou fichier, 20 Mo maximum)</span></label><input id="rt-p" type="file" class="form-control @error('preuve') is-invalid @enderror" wire:model="preuve">@error('preuve')<div class="invalid-feedback">{{ $message }}</div>@enderror<div class="small muted mt-1" wire:loading wire:target="preuve" role="status">Envoi du fichier…</div>
           <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="rendreTache" wire:loading.attr="disabled" wire:target="rendreTache,preuve">Envoyer</button></x-slot:footer>
         </x-modal>
       @endif

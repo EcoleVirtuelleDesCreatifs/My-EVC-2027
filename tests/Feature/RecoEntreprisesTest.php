@@ -492,4 +492,52 @@ class RecoEntreprisesTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.reco.fiche', $co->fresh()->current))->assertOk()->assertSee('Ajoutez le <strong>prix</strong>', false);
         $this->get(route('admin.reco'))->assertOk()->assertDontSee('&lt;strong', false);
     }
+
+    public function test_la_page_etudiant_met_en_avant_la_bonne_action(): void
+    {
+        $co = $this->entreprise();
+        $s = $this->makeStudent(['CM']);
+        $this->attribuer($co, $s);
+        $p = $co->fresh()->current;
+        $page = fn () => Livewire::actingAs($s->user)->test(\App\Livewire\Etudiant\Reco::class);
+        $action = fn () => $page()->viewData('action')['k'].' | '.$page()->viewData('action')['t'];
+
+        $p->update(['started_on' => now()->addDays(3)]);
+        $this->assertStringStartsWith('Bientôt | Votre RECO 60 commence le', $action());
+        $p->update(['started_on' => now()->subDays(9)]);
+        $this->assertSame('À faire maintenant | Pointez votre journée', $action());
+        $page()->call('pointer');
+        $this->assertSame('Tout est à jour | Aucune tâche pour le moment', $action());
+
+        $suite = $p->tasks()->create(['title' => 'Calendrier', 'due_on' => now()->addDays(2)]);
+        $this->assertSame('Prochaine tâche | Calendrier', $action());
+        $p->tasks()->create(['title' => 'Affiche', 'due_on' => now()->subDay()]);
+        $this->assertSame('En retard | Affiche', $action());
+        $suite->update(['manager_comment' => '<p>Ajoutez les prix</p>', 'status' => 'en_cours']);
+        $this->assertSame('À reprendre | Calendrier', $action());
+
+        // Frise : 60 jours, avec le jour pointé en attente et les jours passés sans pointage
+        $p->attendances()->create(['day' => now()->subDays(2)->toDateString(), 'status' => 'absent', 'confirmed_at' => now()]);
+        $frise = $p->fresh()->frise();
+        $this->assertCount(60, $frise);
+        $this->assertSame(['vide', 'absent', 'vide', 'attente', 'futur'], $frise->slice(6, 5)->pluck('etat')->all());
+
+        // Les quatre rubriques sont dans la page
+        $page()->assertSeeInOrder(['vue-taches', 'vue-journal', 'vue-entreprise', 'vue-rapport'], false);
+
+        $p->tasks()->update(['status' => 'termine']);
+        $p->update(['started_on' => now()->subDays(58)]);
+        $this->assertSame('Dernière étape | Rendez votre rapport final', $action());
+        $p->update(['status' => 'rendu', 'submitted_at' => now()]);
+        $this->assertStringStartsWith('Rapport rendu | En attente de l\'avis de', $action());
+        $page()->assertDontSee('Rendre mon travail')->assertDontSee('Ajouter une activité');
+        $p->update(['manager_confirmed_at' => now()]);
+        $this->assertSame('Rapport rendu | En attente de la validation de l\'EVC', $action());
+        $p->update(['status' => 'evalue', 'appreciation' => 'Très bien', 'evaluated_at' => now(), 'evaluated_by' => $this->admin->id]);
+        $this->assertSame('RECO 60 terminée | Appréciation : Très bien', $action());
+
+        // Ancien RECO sans entreprise : consultation possible
+        $p->update(['reco_company_id' => null]);
+        $page()->assertOk()->assertSee('Évaluation finale')->assertSee('Projet');
+    }
 }

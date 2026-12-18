@@ -197,6 +197,44 @@ class Reco extends Page
             ->each->notify(new Avis($title, $body, route('formateur.reco'), 'fa-hourglass-half', 'info'));
     }
 
+    /** La seule chose à faire maintenant, dans l'ordre d'urgence. */
+    private function prochaine(RecoProject $p): array
+    {
+        $co = $p->company;
+        $resp = $co?->manager_name ?: 'votre responsable';
+        if ($p->status === 'evalue') {
+            return ['k' => 'RECO 60 terminée', 't' => 'Appréciation : '.($p->appreciation ?: 'validée'), 's' => 'Votre évaluation est dans l\'onglet Rapport.', 'vue' => 'rapport', 'l' => 'Voir mon évaluation', 'ic' => 'fa-award'];
+        }
+        if ($p->status === 'rendu') {
+            return ['k' => 'Rapport rendu', 't' => $co && ! $p->manager_confirmed_at ? 'En attente de l\'avis de '.$resp : 'En attente de la validation de l\'EVC', 's' => 'Vous n\'avez plus rien à faire. Vous serez prévenu dès que l\'évaluation est prête.'];
+        }
+        if ($p->started_on->isFuture()) {
+            return ['k' => 'Bientôt', 't' => 'Votre RECO 60 commence le '.$p->started_on->translatedFormat('j F'), 's' => 'En attendant, découvrez votre entreprise et présentez-vous à '.$resp.'.', 'vue' => 'entreprise', 'l' => 'Découvrir mon entreprise', 'ic' => 'fa-store'];
+        }
+        $ouvertes = $p->tasks->whereIn('status', ['a_faire', 'en_cours']);
+        if ($co && ! $p->attendances->contains(fn ($a) => $a->day->isToday())) {
+            $n = $ouvertes->count();
+
+            return ['k' => 'À faire maintenant', 't' => 'Pointez votre journée', 's' => ucfirst(now()->translatedFormat('l j F')).'. '.($n ? 'Ensuite, '.$n.' tâche'.($n > 1 ? 's vous attendent' : ' vous attend').'.' : $resp.' confirmera votre présence.'), 'wire' => 'pointer', 'l' => 'Pointer ma journée', 'ic' => 'fa-fingerprint'];
+        }
+        $rendre = fn ($t, $k, $s) => ['k' => $k, 't' => $t->title, 's' => $s, 'wire' => 'ouvrirTache('.$t->id.')', 'l' => 'Rendre mon travail', 'ic' => 'fa-paper-plane'];
+        if ($t = $ouvertes->first(fn ($t) => filled($t->manager_comment))) {
+            return $rendre($t, 'À reprendre', $resp.' vous demande une correction. Lisez son commentaire dans la tâche.');
+        }
+        if ($t = $ouvertes->first->isLate()) {
+            return $rendre($t, 'En retard', 'C\'était à rendre pour le '.$t->due_on->translatedFormat('j F').'.');
+        }
+        if ($p->day() >= RecoProject::DAYS - 5 && $ouvertes->isEmpty()) {
+            return ['k' => 'Dernière étape', 't' => 'Rendez votre rapport final', 's' => 'Fin de la RECO 60 le '.$p->endsOn()->translatedFormat('j F').'.', 'vue' => 'rapport', 'l' => 'Déposer mon rapport', 'ic' => 'fa-cloud-arrow-up'];
+        }
+        if ($t = $ouvertes->first()) {
+            return $rendre($t, 'Prochaine tâche', $t->due_on ? 'À rendre pour le '.$t->due_on->translatedFormat('l j F').'.' : 'Sans date limite.');
+        }
+
+        return ['k' => 'Tout est à jour', 't' => $p->tasks->contains('status', 'a_confirmer') ? 'Votre travail attend une confirmation' : 'Aucune tâche pour le moment',
+            's' => 'Notez dans votre journal ce que vous avez fait aujourd\'hui.', 'wire' => 'ouvrirJournal', 'l' => 'Ajouter une activité', 'ic' => 'fa-plus'];
+    }
+
     public function render()
     {
         $s = $this->student();
@@ -204,6 +242,6 @@ class Reco extends Page
         $f = $this->formation();
         $p = $this->projet()?->load('entries.feedbackAuthor', 'evaluator', 'company.pages', 'company.documents', 'company.user', 'tasks.page', 'attendances', 'reviews');
 
-        return $this->page('livewire.etudiant.reco', compact('s', 'fs', 'f', 'p'), 'RECO 60', 'Espace étudiant <span class="sep">›</span> RECO 60');
+        return $this->page('livewire.etudiant.reco', compact('s', 'fs', 'f', 'p') + ['action' => $p ? $this->prochaine($p) : null], 'RECO 60', 'Espace étudiant <span class="sep">›</span> RECO 60');
     }
 }

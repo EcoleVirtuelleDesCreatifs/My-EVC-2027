@@ -151,6 +151,19 @@ class RecoProject extends Model
         return max(1, min(self::DAYS, (int) $this->started_on->copy()->startOfDay()->diffInDays(now()->startOfDay()) + 1));
     }
 
+    /** Les 60 jours du projet : [date, état]. États : present, retard, absent, attente, vide (passé sans pointage), futur. */
+    public function frise(): Collection
+    {
+        $parJour = $this->attendances->keyBy(fn ($a) => $a->day->toDateString());
+
+        return collect(range(0, self::DAYS - 1))->map(function ($i) use ($parJour) {
+            $jour = $this->started_on->copy()->addDays($i);
+            $a = $parJour->get($jour->toDateString());
+
+            return ['jour' => $jour, 'etat' => $a ? ($a->confirmed_at ? $a->status : 'attente') : ($jour->isFuture() || $jour->isToday() ? 'futur' : 'vide')];
+        });
+    }
+
     public function endsOn()
     {
         return $this->started_on->copy()->addDays(self::DAYS - 1);
