@@ -7,11 +7,11 @@
 @section('content')
 @verbatim
 <header class="page-head">
-  <div class="bg"><img decoding="async" fetchpriority="high" src="/assets/site/img/galerie/formations/community-management.png" alt="Formation community management à lEVC Abidjan"></div>
+  <div class="bg"><img decoding="async" fetchpriority="high" src="/assets/site/img/galerie/formations/community-management.png" alt="Formation community management à l’EVC Abidjan"></div>
   <div class="container">
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><a href="/formations">Formations</a><span>/</span><span>Community management</span></nav>
 @endverbatim
-    <h1 class="mb-3 reveal">Community management &amp; social media <span>· {{ $publicCourse->months }} mois</span></h1>
+    <h1 class="mb-3 reveal">Formation community management <span>à Abidjan et en ligne</span></h1>
     <p class="mb-0 reveal d1">Facebook, Instagram, TikTok : apprenez à animer une communauté, à créer des contenus qui marchent et à mesurer vos résultats.</p>
     <div class="d-flex flex-wrap gap-2 mt-4 reveal d2"><span class="pill"><b>{{ $publicCourse->months }} MOIS</b>En ligne et en présentiel</span><span class="pill"><b>{{ number_format($publicCourse->price, 0, ',', ' ') }} F</b>Paiement en 2 fois</span><span class="pill"><b>CERTIFIANT</b>Certificat + recommandation</span></div>
     @unless ($publicCourse->active)<p class="mt-3 mb-0">Les préinscriptions à cette formation sont actuellement fermées.</p>@endunless
@@ -53,6 +53,9 @@
           <div class="row-i"><span>Rythme</span><b>En ligne et en présentiel</b></div>
           <div class="row-i"><span>Lieu</span><b>Abidjan (Palmeraie) & en ligne</b></div>
           <div class="row-i"><span>Prérequis</span><b>Aucun diplôme exigé</b></div>
+          <div class="row-i"><span>Apprenants</span><b>18 pays</b></div>
+          <div class="row-i"><span>Immersion</span><b>60 jours de terrain</b></div>
+          <div class="row-i"><span>Certificat</span><b><a href="https://verification.ecolevirtuelledescreatifs.com/" target="_blank" rel="noopener">Vérifiable en ligne</a></b></div>
           <h6 class="mt-4 mb-2" style="font-size:.85rem">Inclus</h6>
           <ul class="check-list small mb-4"><li><svg class="ico"><use href="#i-check"/></svg><span>Certificat et lettre de recommandation (sous conditions)</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Espace étudiant My EVC</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Kit étudiant et T-shirt EVC</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Coaching personnalisé</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Classes virtuelles</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Opportunités de stage</span></li></ul>
           <a href="/preinscription#cm" class="btn btn-evc w-100 mb-2">Préinscription à cette formation</a>
@@ -62,6 +65,20 @@
       </aside>
     </div>
   </div></div>
+</section>
+
+<section class="section pt-0">
+  <div class="container">
+    <div class="mb-5" style="max-width:820px"><span class="kicker reveal">Apprendre le métier</span><h2 class="title reveal d1">Devenir community manager, <span class="hl">un métier qui s’apprend en publiant</span></h2><p class="lead-evc reveal d2">Publier ne suffit pas. Un community manager sait à qui il parle, pourquoi il publie et ce que chaque publication rapporte à la marque. Cette formation de community manager vous apprend à construire une présence en ligne, à l’animer et à prouver ses résultats, sur Facebook, Instagram et TikTok.</p></div>
+    <div class="row g-4">
+      <div class="col-md-6 reveal"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">Le quotidien d’un community manager</h3><p class="mb-2">Il prépare un calendrier éditorial, rédige des textes, produit des visuels et des vidéos courtes, répond aux commentaires et aux messages, puis analyse ce qui a marché. Vous pratiquez chacune de ces tâches pendant la formation, comme vous le feriez pour une entreprise.</p></div></div>
+      <div class="col-md-6 reveal d1"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">De la stratégie au calendrier éditorial</h3><p class="mb-2">Tout commence par l’audience. Vous définissez des profils de clients, des objectifs mesurables et une ligne éditoriale. Vous en tirez un calendrier : quels sujets, quels formats, quels jours, sur quelle plateforme. C’est le document qu’un employeur ou un client vous demandera en premier.</p></div></div>
+      <div class="col-md-6 reveal"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">Créer des contenus qui font réagir</h3><p class="mb-2">Vous écrivez des publications claires, composez des visuels simples et tournez des vidéos courtes adaptées à chaque réseau. Vous apprenez aussi à modérer : répondre à une critique, calmer une discussion et protéger la réputation de la marque.</p></div></div>
+      <div class="col-md-6 reveal d1"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">Publicité et mesure des résultats</h3><p class="mb-2">Le programme comprend une initiation à la publicité sociale : objectif, ciblage, campagne sponsorisée. Vous lisez ensuite les indicateurs de performance et rédigez un rapport avec vos recommandations, pour décider sur des faits et non sur des impressions.</p></div></div>
+      <div class="col-md-6 reveal"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">RECO 60 : soixante jours sur le terrain</h3><p class="mb-2">Après les cours, vous gérez une vraie présence digitale pendant 60 jours : contenus, calendrier, animation et analyse d’une campagne. Vous terminez par un rapport d’activité documenté, que vous pouvez montrer en entretien. <a href="/studio-creative#reco60">Comprendre le RECO 60</a>.</p></div></div>
+      <div class="col-md-6 reveal d1"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">À Abidjan ou à distance</h3><p class="mb-2">Les séances se suivent au centre EVC de la Palmeraie ou en ligne, avec des ressources accessibles à tout moment dans My EVC. Aucun diplôme n’est exigé. Si vous souhaitez aller plus loin dans l’image, la <a href="/formation-design">formation en design graphique</a> complète bien ce métier.</p></div></div>
+    </div>
+  </div>
 </section>
 
 <section class="section bg-cream pt-5">
@@ -83,7 +100,7 @@
 <section class="pt-4">
   <div class="container">
     <div class="cta-band reveal">
-      <div class="bg"><img decoding="async" src="/assets/site/img/galerie/formations/community-management.png" alt="Formation community management à lEVC Abidjan"></div>
+      <div class="bg"><img decoding="async" src="/assets/site/img/galerie/formations/community-management.png" alt="Formation community management à l’EVC Abidjan"></div>
       <div class="row g-4 align-items-center">
         <div class="col-lg-7">
           <span class="kicker light">Rentrée 2026–2027 · inscriptions ouvertes</span>

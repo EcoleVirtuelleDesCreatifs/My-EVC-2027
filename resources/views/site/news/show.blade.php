@@ -14,7 +14,7 @@
     <div class="art-by"><img loading="lazy" decoding="async" src="/assets/site/img/logo.png" alt="" aria-hidden="true"><div><b>Rédaction EVC</b><small>Publié le <time datetime="{{ $news->published_at->toAtomString() }}">{{ $news->published_at->translatedFormat('j F Y') }}</time>@if ($news->updated_at?->gt($news->published_at)) · Mis à jour le <time datetime="{{ $news->updated_at->toAtomString() }}">{{ $news->updated_at->translatedFormat('j F Y') }}</time>@endif</small></div></div>
   </div>
 </header>
-<div class="container"><figure class="art-cover"><img decoding="async" src="{{ $news->cover }}" alt="{{ $news->title }}"></figure></div>
+<div class="container"><figure class="art-cover"><img decoding="async" fetchpriority="high" sizes="(min-width: 1320px) 1296px, 100vw" src="{{ $news->cover }}" alt="{{ $news->title }}"></figure></div>
 <section class="pb-5">
   <div class="container"><div class="row g-5">
     <div class="col-lg-1 d-none d-lg-block"><div class="share-sticky">

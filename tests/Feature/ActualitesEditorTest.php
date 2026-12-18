@@ -57,7 +57,7 @@ class ActualitesEditorTest extends TestCase
         $this->assertCount(1, Storage::disk('public')->files('actualites/images'));
         $news = News::where('title', 'Avec image')->sole();
         $this->assertMatchesRegularExpression('#<img src="/storage/actualites/images/\w+\.jpg" alt="Remise des certificats">#', $news->body);
-        $this->get(route('site.actualite', $news))->assertOk()->assertSee('<img loading="lazy" decoding="async" src="/storage/actualites/images/', false);
+        $this->get(route('site.actualite', $news))->assertOk()->assertSee('<img loading="lazy" decoding="async" src="/storage/opt/', false);
         Livewire::test(ActualiteEditeur::class, ['id' => $news->id])->assertSet('n.body', $news->body);
     }
 

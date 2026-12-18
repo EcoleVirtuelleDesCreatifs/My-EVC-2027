@@ -9,6 +9,7 @@ use App\Models\News;
 use App\Models\NewsletterSubscriber;
 use App\Notifications\ActualiteNewsletter;
 use App\Support\ProjectBrief;
+use App\Support\ResponsiveImages;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -40,7 +41,7 @@ class ActualiteEditeur extends Page
         $x = $id ? News::findOrFail($id) : new News(['title' => '', 'category' => 'Vie de l\'école', 'excerpt' => '', 'body' => '']);
         $this->newsId = $x->id;
         $this->coverOuverture = (string) $x->cover;
-        $this->n = ['title' => $x->title, 'category' => $x->category, 'label' => (string) $x->label, 'excerpt' => $x->excerpt,
+        $this->n = ['title' => $x->title, 'category' => $x->category, 'label' => (string) $x->label, 'excerpt' => $x->excerpt, 'seo_title' => (string) $x->seo_title,
             'body' => $x->body ? News::sanitizeBody($x->body) : '', 'featured' => (bool) $x->featured,
             'newsletter' => ! $x->dejaParue(), 'date' => (string) $x->published_at?->format('Y-m-d\TH:i')];
     }
@@ -99,6 +100,7 @@ class ActualiteEditeur extends Page
             $x->save();
         });
         $this->newsId = $x->id;
+        rescue(fn () => ResponsiveImages::optimiserEnvois($x->imagesEnvoyees()));
         AuditLog::record($enLigne ? 'Actualité modifiée' : ($programme ? 'Actualité programmée' : 'Actualité publiée'), $x->title);
         // Pas d'e-mail pour un article programmé : le lien ne répondrait pas encore.
         $envoyes = $this->n['newsletter'] && ! $programme ? $this->diffuserNewsletter($x) : 0;
@@ -133,13 +135,13 @@ class ActualiteEditeur extends Page
         $requis = $complet ? 'required' : 'nullable';
         $this->validate([
             'n.title' => 'required|string|max:180', 'n.category' => 'required|string|max:60', 'n.label' => 'nullable|string|max:60',
-            'n.excerpt' => $requis.'|string|max:400', 'n.body' => $requis.'|string|max:100000', 'n.date' => 'nullable|date',
+            'n.seo_title' => 'nullable|string|max:70', 'n.excerpt' => $requis.'|string|max:400', 'n.body' => $requis.'|string|max:100000', 'n.date' => 'nullable|date',
             'n.featured' => 'boolean', 'n.newsletter' => 'boolean', 'images.*' => $this->regleImage(),
             'couverture' => ($complet && ! $aCouverture ? 'required' : 'nullable').'|image|mimes:jpg,jpeg,png,webp|max:5120',
         ], [
             'n.title.required' => 'Donnez un titre à l’article.', 'n.excerpt.required' => 'Rédigez le chapeau : une ou deux phrases qui résument l’article.',
             'n.body.required' => 'Rédigez le texte de l’article avant de le publier.', 'couverture.required' => 'Ajoutez une image de couverture.',
-        ], ['n.title' => 'titre', 'n.category' => 'catégorie', 'n.excerpt' => 'chapeau', 'n.body' => 'texte', 'n.date' => 'date', 'couverture' => 'image de couverture', 'images.*' => 'image']);
+        ], ['n.title' => 'titre', 'n.category' => 'catégorie', 'n.excerpt' => 'chapeau', 'n.seo_title' => 'titre pour Google', 'n.body' => 'texte', 'n.date' => 'date', 'couverture' => 'image de couverture', 'images.*' => 'image']);
         $texte = ProjectBrief::text(News::sanitizeBody((string) $this->n['body']));
         if ($complet && $texte === '') {
             throw ValidationException::withMessages(['n.body' => 'Rédigez le texte de l’article avant de le publier.']);
@@ -156,7 +158,7 @@ class ActualiteEditeur extends Page
             $x->slug = News::slugLibre($this->n['title'], $x->id);
         }
         $x->fill(['title' => trim($this->n['title']), 'category' => trim($this->n['category']), 'label' => trim((string) $this->n['label']) ?: null,
-            'excerpt' => trim((string) $this->n['excerpt']), 'body' => $this->rangerImages(News::sanitizeBody((string) $this->n['body'], true), 'actualites/images'), 'featured' => (bool) $this->n['featured']]);
+            'seo_title' => trim((string) ($this->n['seo_title'] ?? '')) ?: null, 'excerpt' => trim((string) $this->n['excerpt']), 'body' => $this->rangerImages(News::sanitizeBody((string) $this->n['body'], true), 'actualites/images'), 'featured' => (bool) $this->n['featured']]);
         if ($this->couverture) {
             $x->cover = '/storage/'.$this->couverture->store('actualites', 'public');
             $this->reset('couverture');

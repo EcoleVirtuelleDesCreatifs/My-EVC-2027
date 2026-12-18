@@ -17,9 +17,14 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
-    # Redirect Trailing Slashes If Not A Folder...
+    # Adresses internes ou héritées (/evc/public/…, /index.php/…) : renvoi vers l'adresse publique
+    RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+    RewriteCond %{THE_REQUEST} \s/+(?:evc/public/(?:index\.php/?)?|index\.php/?)([^\s?]*)
+    RewriteRule ^ /%1 [L,R=301,NE]
+
+    # Barre oblique finale : adresse publique, sans dévoiler le dossier interne
     RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteCond %{REQUEST_URI} ^(?:/evc/public)?(/.+?)/+$
     RewriteRule ^ %1 [L,R=301]
 
     # Send Requests To Front Controller...

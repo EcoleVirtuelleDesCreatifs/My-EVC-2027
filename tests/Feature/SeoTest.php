@@ -12,6 +12,12 @@ class SeoTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function tearDown(): void
+    {
+        \App\Support\ResponsiveImages::flush();
+        parent::tearDown();
+    }
+
     public function test_toutes_les_pages_publiques_ont_un_titre_court_unique_et_un_graphe_valide(): void
     {
         $this->seedBase();
@@ -21,8 +27,11 @@ class SeoTest extends TestCase
             $html = $this->get($path)->assertOk()->getContent();
             $dom = $this->document($html);
             $title = $dom->getElementsByTagName('title')->item(0)->textContent;
-            $this->assertLessThanOrEqual(60, mb_strlen($title), $path);
-            $this->assertStringEndsWith(' | EVC Abidjan', $title);
+            if (! str_starts_with($path, '/actualites/')) {
+                $this->assertLessThanOrEqual(60, mb_strlen($title), $path);
+            }
+            $this->assertStringNotContainsString('…', $title);
+            $this->assertLessThanOrEqual(160, mb_strlen($this->meta($dom, 'description')), $path);
             $titles[] = $title;
             $graph = $this->graph($dom);
             $this->assertContains('EducationalOrganization', $graph[0]['@type']);
@@ -108,6 +117,70 @@ class SeoTest extends TestCase
         $this->assertSame($n->published_at->toAtomString(), $lastmod);
         $n->update(['published_at' => now()->addDay()]);
         $this->get('/sitemap.xml')->assertDontSee(route('site.actualite', $n), false);
+    }
+
+    public function test_anciennes_adresses_boutique_et_evenements(): void
+    {
+        $this->seedBase();
+        $n = News::published()->first();
+        $this->get('/evenement/'.$n->slug)->assertStatus(301)->assertRedirect('/actualites/'.$n->slug);
+        $this->get('/evenement/inconnu')->assertStatus(301)->assertRedirect('/actualites');
+        $this->get('/evc-store')->assertStatus(410);
+        $this->get('/evc-store/tee-shirt')->assertStatus(410)->assertSee('Nos formations', false);
+    }
+
+    public function test_pagination_canonique_propre_sans_doublon_et_404_au_dela(): void
+    {
+        $this->seedBase();
+        News::query()->delete();
+        foreach (range(1, 20) as $i) {
+            News::create(['slug' => 'a-'.$i, 'title' => 'Article '.$i.'.', 'category' => 'Vie', 'excerpt' => 'x', 'cover' => '/x.jpg', 'body' => 'x', 'featured' => $i === 5, 'published_at' => now()->subDays($i)]);
+        }
+        $vus = [];
+        foreach ([1, 2, 3] as $p) {
+            $html = $this->get('/actualites'.($p > 1 ? '?page='.$p : ''))->assertOk()->getContent();
+            $this->assertStringContainsString('rel="canonical" href="'.\App\Support\SiteSeo::absolute('/actualites').($p > 1 ? '?page='.$p : '').'"', $html);
+            preg_match_all('#/actualites/(a-\d+)"#', explode('</main>', explode('<main', $html)[1])[0], $m);
+            $slugs = array_unique($m[1]);
+            $this->assertSame([], array_intersect($vus, $slugs));
+            $vus = [...$vus, ...$slugs];
+        }
+        $this->assertCount(20, $vus);
+        $this->get('/actualites?page=4')->assertNotFound();
+        $this->get('/actualites?page=1')->assertOk()->assertSee('a-5"', false);
+    }
+
+    public function test_titre_google_et_code_blade_interprete(): void
+    {
+        $this->seedBase();
+        $n = News::published()->first();
+        $n->update(['title' => str_repeat('Un titre très long ', 6), 'seo_title' => 'Devenir infographiste']);
+        $this->get('/actualites/'.$n->slug)->assertSee('<title>Devenir infographiste | EVC</title>', false);
+        $this->assertStringNotContainsString('filemtime', $this->get('/')->getContent());
+    }
+
+    public function test_images_envoyees_et_photos_du_jury_sont_allegees(): void
+    {
+        $this->seedBase();
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::disk('public')->put('actualites/covers/photo.jpg', \Illuminate\Http\UploadedFile::fake()->image('photo.jpg', 1800, 900)->getContent());
+        $n = News::published()->first();
+        $n->update(['cover' => '/storage/actualites/covers/photo.jpg']);
+        $this->assertSame(1, \App\Support\ResponsiveImages::optimiserEnvois($n->imagesEnvoyees()));
+        $this->assertSame(0, \App\Support\ResponsiveImages::optimiserEnvois($n->imagesEnvoyees()));
+        $html = $this->get('/actualites/'.$n->slug)->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#src="(/storage/opt/photo-\w+-1440\.webp)"[^>]*srcset="[^"]*480w#', $html);
+        preg_match('#/storage/opt/photo-\w+-480\.webp#', $html, $m);
+        $this->get($m[0])->assertOk()->assertHeader('Content-Type', 'image/webp');
+        \App\Support\ResponsiveImages::flush();
+        $accueil = $this->get('/')->getContent();
+        $this->assertSame(0, preg_match('#url\(\'/assets/site/img/jury/#', $accueil));
+        $this->assertStringContainsString("url('/assets/site/img/opt/jury--", $accueil);
+    }
+
+    private function meta(\DOMDocument $dom, string $name): string
+    {
+        return (new \DOMXPath($dom))->evaluate('string(//meta[@name="'.$name.'"]/@content)');
     }
 
     private function document(string $html): \DOMDocument

@@ -12,15 +12,18 @@ class NewsController extends Controller
         $category = $request->query('category');
         $query = News::published()->when($category, fn ($q) => $q->where('category', $category));
 
+        // L'article à la une n'apparaît qu'en tête de la première page : il est retiré du reste de la liste.
         $featured = null;
-        if (! $category && ! $request->query('page')) {
-            $featured = (clone $query)->where('featured', true)->first() ?? (clone $query)->first();
-            $query->where('id', '!=', $featured?->id);
+        if (! $category && $featured = (clone $query)->where('featured', true)->first() ?? (clone $query)->first()) {
+            $query->where('id', '!=', $featured->id);
         }
+        $news = $query->paginate(9)->withQueryString();
+        abort_if($news->currentPage() > max(1, $news->lastPage()), 404);
 
         return view('site.news.index', [
-            'featured' => $featured,
-            'news' => $query->paginate(9)->withQueryString(),
+            'featured' => $news->onFirstPage() ? $featured : null,
+            'news' => $news,
+            'canonical' => \App\Support\SiteSeo::absolute('/actualites').(! $category && ! $news->onFirstPage() ? '?page='.$news->currentPage() : ''),
             'categories' => News::published()->distinct()->pluck('category'),
             'category' => $category,
         ]);

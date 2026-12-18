@@ -15,23 +15,27 @@ class SiteSeo
         $page = trim(request()->path(), '/');
         $label = self::text(preg_replace('/ · EVC — École Virtuelle des Créatifs$/u', '', $rawTitle));
         $formation ??= isset(self::COURSES[$page]) ? Formation::where('code', self::COURSES[$page])->first() : null;
-        $baseTitle = match ($page) {
-            'formation-design' => 'Formation infographie & design graphique',
-            'formation-community-management' => 'Formation community management'.($formation ? ' ('.$formation->months.' mois)' : ''),
-            'formation-bureautique' => 'Formation bureautique'.($formation ? ' ('.$formation->months.' mois)' : ''),
-            'conditions-generales-vente' => 'Conditions d’inscription et de vente',
-            default => $label,
+        $months = $formation ? ', '.$formation->months.' mois' : '';
+        $pager = $page === 'actualites' ? max(1, request()->integer('page')) : 1;
+        $title = match (true) {
+            $news !== null => self::titre($news->seo_title ?: $news->title),
+            $pager > 1 => 'Actualités de l’école, page '.$pager.' | EVC Abidjan',
+            default => match ($page) {
+                '' => 'École de design graphique à Abidjan et en ligne | EVC',
+                'formation-design' => 'Formation design graphique à Abidjan'.$months.' | EVC',
+                'formation-community-management' => 'Formation community manager à Abidjan'.$months.' | EVC',
+                'formation-bureautique' => 'Formation bureautique et Excel à Abidjan | EVC',
+                'ecole' => 'L’école de design graphique et du numérique | EVC Abidjan',
+                'contact' => 'Contact : école de design et du numérique à Abidjan | EVC',
+                'pedagogie' => 'Pédagogie par la pratique — école du numérique | EVC Abidjan',
+                'actualites' => 'Actualités de l’école de design à Abidjan | EVC Abidjan',
+                'formations' => 'Formations design graphique, CM, bureautique | EVC Abidjan',
+                'preinscription' => 'Préinscription en ligne aux formations à Abidjan | EVC',
+                'conditions-generales-vente' => 'Conditions d’inscription et de vente | EVC Abidjan',
+                default => $label.' | EVC Abidjan',
+            },
         };
-        $title = match ($page) {
-            '' => 'École de design graphique et du numérique à Abidjan | EVC',
-            'ecole' => 'L’école de design graphique et du numérique | EVC Abidjan',
-            'contact' => 'Contact : école de design et du numérique à Abidjan | EVC',
-            'pedagogie' => 'Pédagogie par la pratique — école du numérique | EVC Abidjan',
-            'actualites' => 'Actualités de l’école de design à Abidjan | EVC Abidjan',
-            'formations' => 'Formations design graphique, CM, bureautique | EVC Abidjan',
-            'preinscription' => 'Préinscription en ligne aux formations à Abidjan | EVC',
-            default => Str::limit($baseTitle, 45, '…').' | EVC Abidjan',
-        };
+        $description = self::resume($description);
         $url = self::absolute(request()->path());
         $organization = self::absolute('/').'#organization';
         $graph = [[
@@ -117,6 +121,25 @@ class SiteSeo
         $path = '/'.ltrim((string) parse_url((string) $path, PHP_URL_PATH), '/');
 
         return rtrim((string) config('app.url'), '/').$path;
+    }
+
+    /** Titre d'article entier : la marque n'est ajoutée que si elle tient dans l'affichage de Google. */
+    public static function titre(string $title): string
+    {
+        $title = self::text($title);
+
+        return mb_strlen($title) <= 54 ? $title.' | EVC' : $title;
+    }
+
+    /** Description de 160 caractères au plus, coupée entre deux mots. */
+    public static function resume(string $text): string
+    {
+        $text = self::text($text);
+        if (mb_strlen($text) <= 160) {
+            return $text;
+        }
+
+        return rtrim(Str::beforeLast(mb_substr($text, 0, 160), ' '), " ,;:.–—-").'…';
     }
 
     private static function text(string $text): string

@@ -7,11 +7,11 @@
 @section('content')
 @verbatim
 <header class="page-head">
-  <div class="bg"><img decoding="async" fetchpriority="high" src="/assets/site/img/galerie/formations/infographie.png" alt="Formation infographie et design graphique à lEVC Abidjan"></div>
+  <div class="bg"><img decoding="async" fetchpriority="high" src="/assets/site/img/galerie/formations/infographie.png" alt="Formation infographie et design graphique à l’EVC Abidjan"></div>
   <div class="container">
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><a href="/formations">Formations</a><span>/</span><span>Design graphique</span></nav>
 @endverbatim
-    <h1 class="mb-3 reveal">Infographie &amp; design graphique <span>· {{ $publicCourse->months }} mois</span></h1>
+    <h1 class="mb-3 reveal">Formation infographie et design graphique <span>à&nbsp;Abidjan</span></h1>
     <p class="mb-0 reveal d1">Vous aimez les couleurs, les images, les idées ? En {{ $publicCourse->months }} mois, apprenez à créer des logos, des affiches et des visuels de niveau professionnel.</p>
     <div class="d-flex flex-wrap gap-2 mt-4 reveal d2"><span class="pill"><b>{{ $publicCourse->months }} MOIS</b>En ligne et en présentiel</span><span class="pill"><b>{{ number_format($publicCourse->price, 0, ',', ' ') }} F</b>Paiement en 2 fois</span><span class="pill"><b>CERTIFIANT</b>Certificat + recommandation</span></div>
     @unless ($publicCourse->active)<p class="mt-3 mb-0">Les préinscriptions à cette formation sont actuellement fermées.</p>@endunless
@@ -53,6 +53,9 @@
           <div class="row-i"><span>Rythme</span><b>En ligne et en présentiel</b></div>
           <div class="row-i"><span>Lieu</span><b>Abidjan (Palmeraie) & en ligne</b></div>
           <div class="row-i"><span>Prérequis</span><b>Aucun diplôme exigé</b></div>
+          <div class="row-i"><span>Jury</span><b>26 pros de 7 pays</b></div>
+          <div class="row-i"><span>Apprenants</span><b>18 pays</b></div>
+          <div class="row-i"><span>Certificat</span><b><a href="https://verification.ecolevirtuelledescreatifs.com/" target="_blank" rel="noopener">Vérifiable en ligne</a></b></div>
           <h6 class="mt-4 mb-2" style="font-size:.85rem">Inclus</h6>
           <ul class="check-list small mb-4"><li><svg class="ico"><use href="#i-check"/></svg><span>Certificat et lettre de recommandation (sous conditions)</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Espace étudiant My EVC</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Kit étudiant et T-shirt EVC</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Coaching personnalisé</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Classes virtuelles</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Opportunités de stage</span></li></ul>
           <a href="/preinscription#design" class="btn btn-evc w-100 mb-2">Préinscription à cette formation</a>
@@ -62,6 +65,20 @@
       </aside>
     </div>
   </div></div>
+</section>
+
+<section class="section pt-0">
+  <div class="container">
+    <div class="mb-5" style="max-width:820px"><span class="kicker reveal">Apprendre le métier</span><h2 class="title reveal d1">Une formation design graphique <span class="hl">centrée sur la pratique</span></h2><p class="lead-evc reveal d2">Savoir ouvrir Photoshop ne suffit pas. Un infographiste comprend un brief, cherche des pistes, construit un visuel, justifie ses choix et livre un fichier que l’imprimeur ou le client peut utiliser. C’est ce que cette formation en infographie vous fait pratiquer, à Abidjan ou en ligne, exercice après exercice, jusqu’au portfolio.</p></div>
+    <div class="row g-4">
+      <div class="col-md-6 reveal"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">Formation Photoshop : l’image et l’affiche</h3><p class="mb-2">Vous apprenez à retoucher une photo, à détourer un sujet, à assembler un photomontage et à composer une affiche lisible au premier regard. Les exercices partent de besoins courants : promotion d’un événement, visuel pour les réseaux sociaux, annonce d’un produit.</p></div></div>
+      <div class="col-md-6 reveal d1"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">Formation Illustrator : le logo et le dessin vectoriel</h3><p class="mb-2">Illustrator sert à créer des formes nettes à toutes les tailles, de la carte de visite à la bâche. Vous y dessinez des logos, des pictogrammes et des illustrations, puis vous les réunissez dans une identité visuelle cohérente, expliquée dans une charte graphique.</p></div></div>
+      <div class="col-md-6 reveal"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">Formation InDesign : la mise en page</h3><p class="mb-2">Flyers, brochures, catalogues : InDesign organise le texte et les images sur plusieurs pages. Vous travaillez la grille, la hiérarchie des titres et la typographie, puis vous préparez vos documents pour l’impression.</p></div></div>
+      <div class="col-md-6 reveal d1"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">Le Studio Creative : votre premier vrai brief</h3><p class="mb-2">En fin de parcours, vous répondez à un brief réel, dans un délai réel, et vous défendez votre projet devant un jury. Il réunit 26 professionnels venus de 7 pays et juge sept critères, de la compréhension du brief à la qualité technique. <a href="/studio-creative">Découvrir le Studio Creative et ses lauréats</a>.</p></div></div>
+      <div class="col-md-6 reveal"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">À Abidjan ou en ligne</h3><p class="mb-2">Les séances se suivent au centre EVC de la Palmeraie ou à distance. Dans les deux cas, vos ressources, vos devoirs et vos corrections se trouvent dans My EVC, votre espace étudiant. Vous pouvez donc vous former en travaillant, depuis la Côte d’Ivoire ou l’étranger : nos apprenants viennent de 18 pays.</p></div></div>
+      <div class="col-md-6 reveal d1"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">Et après la formation ?</h3><p class="mb-2">Vous repartez avec un portfolio ou un pressbook à montrer aux employeurs et aux clients. Un ancien apprenant nous a écrit : «&nbsp;J’ai eu un contrat dans une imprimerie, j’exerce en tant qu’infographe.&nbsp;» <a href="/realisations#temoignages">Lire les témoignages</a> et <a href="/realisations#galerie">voir les créations des apprenants</a>.</p><p class="mb-2">Pour préparer votre projet, lisez aussi <a href="/actualites/comment-devenir-infographiste-en-cote-d-ivoire-en-2026">comment devenir infographiste en Côte d’Ivoire</a>.</p></div></div>
+    </div>
+  </div>
 </section>
 
 <section class="section bg-cream pt-5">
@@ -83,7 +100,7 @@
 <section class="pt-4">
   <div class="container">
     <div class="cta-band reveal">
-      <div class="bg"><img decoding="async" src="/assets/site/img/galerie/formations/infographie.png" alt="Formation infographie et design graphique à lEVC Abidjan"></div>
+      <div class="bg"><img decoding="async" src="/assets/site/img/galerie/formations/infographie.png" alt="Formation infographie et design graphique à l’EVC Abidjan"></div>
       <div class="row g-4 align-items-center">
         <div class="col-lg-7">
           <span class="kicker light">Rentrée 2026–2027 · inscriptions ouvertes</span>

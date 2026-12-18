@@ -26,7 +26,7 @@
 <meta property="og:locale" content="fr_FR">
 <meta property="og:site_name" content="École Virtuelle des Créatifs">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="{{ \App\Support\SiteSeo::absolute(request()->path()) }}">
+<link rel="canonical" href="{{ $canonical ?? \App\Support\SiteSeo::absolute(request()->path()) }}">
 <link rel="icon" type="image/svg+xml" href="/assets/site/img/favicon.svg">
 <link rel="alternate icon" type="image/png" sizes="32x32" href="/assets/site/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/site/img/apple-touch-icon.png">
@@ -198,8 +198,8 @@
   </div></div></div>
 </div>
 
-<script src="/assets/vendor/bootstrap/bootstrap.bundle.min.js?v={{ filemtime(public_path('assets/vendor/bootstrap/bootstrap.bundle.min.js')) }}" defer></script>
 @endverbatim
+<script src="/assets/vendor/bootstrap/bootstrap.bundle.min.js?v={{ filemtime(public_path('assets/vendor/bootstrap/bootstrap.bundle.min.js')) }}" defer></script>
 @php($analytics = array_filter(['ga4' => \App\Models\Setting::get('ga4_measurement_id', config('services.analytics.ga4')), 'pixel' => \App\Models\Setting::get('meta_pixel_id', config('services.analytics.meta_pixel'))]))
 @if ($analytics)
 <script>window.EVC_ANALYTICS = @json($analytics);</script>

@@ -52,6 +52,14 @@ class News extends Model
             || ($provisoires && str_starts_with($src, \App\Support\ProjectBrief::TEMP_IMAGE)) ? $src : null);
     }
 
+    /** Couverture et images du texte envoyées depuis l'administration. */
+    public function imagesEnvoyees(): array
+    {
+        preg_match_all('#src="(/storage/[^"]+)"#i', (string) $this->body, $m);
+
+        return array_values(array_filter([$this->cover, ...$m[1]], fn ($u) => str_starts_with((string) $u, '/storage/')));
+    }
+
     public function bodyHtml(): string
     {
         return str_replace('<img ', '<img loading="lazy" decoding="async" ', self::sanitizeBody($this->body ?? ''));

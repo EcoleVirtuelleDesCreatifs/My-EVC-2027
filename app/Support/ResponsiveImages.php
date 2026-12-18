@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
 /**
  * Images du site public : variantes WebP (srcset) générées par `php artisan site:images`,
  * et réécriture des balises <img> pour déclarer dimensions, WebP et versions mobiles.
@@ -11,6 +14,9 @@ class ResponsiveImages
     public const SOURCE = 'assets/site/img';
 
     public const OUTPUT = 'assets/site/img/opt';
+
+    /** Images envoyées depuis l'administration (disque « public », servi sous /storage). */
+    public const STORAGE_OUTPUT = 'opt';
 
     public const WIDTHS = [480, 960, 1440];
 
@@ -25,10 +31,66 @@ class ResponsiveImages
     {
         if (self::$manifest === null) {
             $file = self::manifestPath();
-            self::$manifest = is_file($file) ? (json_decode((string) file_get_contents($file), true) ?: []) : [];
+            self::$manifest = (is_file($file) ? (json_decode((string) file_get_contents($file), true) ?: []) : []) + self::storageManifest();
         }
 
         return self::$manifest;
+    }
+
+    private static function storageManifest(): array
+    {
+        $disk = Storage::disk('public');
+        $file = self::STORAGE_OUTPUT.'/manifest.json';
+
+        return $disk->exists($file) ? (json_decode((string) $disk->get($file), true) ?: []) : [];
+    }
+
+    /**
+     * Génère les variantes WebP des images envoyées (« /storage/… »), une seule fois par fichier.
+     *
+     * @return int nombre d'images ajoutées
+     */
+    public static function optimiserEnvois(iterable $urls, int $quality = 78): int
+    {
+        $disk = Storage::disk('public');
+        $manifest = self::storageManifest();
+        $added = 0;
+        foreach ($urls as $url) {
+            $url = '/'.ltrim((string) parse_url(html_entity_decode((string) $url), PHP_URL_PATH), '/');
+            $relative = Str::after($url, '/storage/');
+            if (! str_starts_with($url, '/storage/') || str_contains($url, '..') || isset($manifest[$url]) || ! $disk->exists($relative)) {
+                continue;
+            }
+            $path = $disk->path($relative);
+            [$width, $height, $type] = @getimagesize($path) ?: [0, 0, 0];
+            // Au-delà de 40 mégapixels, la conversion demanderait trop de mémoire à l'hébergement.
+            if (! $width || ! $height || $width * $height > 40_000_000 || ! in_array($type, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+                continue;
+            }
+            $image = self::load($path);
+            [$width, $height] = [imagesx($image), imagesy($image)];
+            $base = self::STORAGE_OUTPUT.'/'.Str::slug(Str::limit(pathinfo($relative, PATHINFO_FILENAME), 60, '')).'-'.substr(md5($url), 0, 8);
+            $widths = array_values(array_unique([...array_filter(self::WIDTHS, fn ($w) => $w < $width * 0.9), min($width, max(self::WIDTHS))]));
+            $variants = [];
+            foreach ($widths as $w) {
+                $scaled = $w === $width ? $image : imagescale($image, $w, (int) round($height * $w / $width), IMG_BICUBIC);
+                imagepalettetotruecolor($scaled);
+                imagealphablending($scaled, false);
+                imagesavealpha($scaled, true);
+                ob_start();
+                imagewebp($scaled, null, $quality);
+                $disk->put($base.'-'.$w.'.webp', ob_get_clean());
+                $variants[$w] = '/storage/'.$base.'-'.$w.'.webp';
+            }
+            unset($image, $scaled);
+            $manifest[$url] = ['width' => $width, 'height' => $height, 'variants' => $variants];
+            $added++;
+            // Enregistré au fil de l'eau : une interruption ne fait pas perdre le travail déjà fait.
+            $disk->put(self::STORAGE_OUTPUT.'/manifest.json', json_encode($manifest, JSON_UNESCAPED_SLASHES));
+        }
+        self::flush();
+
+        return $added;
     }
 
     public static function flush(): void
@@ -50,7 +112,7 @@ class ResponsiveImages
             return $html;
         }
 
-        return preg_replace_callback('/<img\b[^>]*>/i', function (array $m) {
+        $html = preg_replace_callback('/<img\b[^>]*>/i', function (array $m) {
             $tag = $m[0];
             if (! preg_match('/\ssrc="([^"]+)"/i', $tag, $src) || ! ($image = self::find($src[1]))) {
                 return $tag;
@@ -71,6 +133,13 @@ class ResponsiveImages
             }
 
             return $add ? preg_replace('/\s*\/?>$/', ' '.implode(' ', $add).'>', $tag) : $tag;
+        }, $html) ?? $html;
+
+        // Vignettes posées en fond (photos du jury, lauréats) : la plus petite variante suffit.
+        return preg_replace_callback('#(style="[^"]*url\(\'?)(/assets/site/img/[^)\'"]+)#i', function (array $m) {
+            $variants = self::find($m[2])['variants'] ?? [];
+
+            return $m[1].($variants ? reset($variants) : $m[2]);
         }, $html) ?? $html;
     }
 

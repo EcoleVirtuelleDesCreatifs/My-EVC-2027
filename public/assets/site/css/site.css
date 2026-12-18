@@ -1366,3 +1366,5 @@ span.flag svg{display:block}
 @media(max-width:767px){.art-body li{font-size:1.02rem}.art-body blockquote{font-size:1.1rem}}
 /* « À lire aussi » recouvrait l'encart d'inscription au défilement : c'est l'encart qui suit désormais la lecture. */
 .nw-side{position:static}.nw-side-cta{position:sticky;top:120px}
+.h2-lead a{color:inherit;text-decoration:underline;text-decoration-color:var(--orange);text-underline-offset:.2em}
+.card-evc p a{font-weight:600}

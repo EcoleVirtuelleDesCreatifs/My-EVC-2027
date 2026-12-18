@@ -11,8 +11,8 @@
   <div class="container"><div class="row g-5 align-items-center">
     <div class="col-lg-6">
       <span class="h2-kicker reveal">École de design graphique et des métiers du numérique à Abidjan · depuis 2022</span>
-      <h1 class="h2-title h3-title reveal d1"><span class="l">Vous avez du talent.</span><span class="l">Nous en faisons</span><span class="l hl3">votre métier.</span></h1>
-      <p class="h2-lead reveal d2">L'école ultra-pratique des métiers du numérique : design graphique, réseaux sociaux et bureautique. En ligne ou en présentiel, de 2 à 4 mois.</p>
+      <h1 class="h2-title h3-title reveal d1"><span class="l">L’école de design</span><span class="l">graphique qui fait de</span><span class="l hl3">votre talent un métier</span></h1>
+      <p class="h2-lead reveal d2">Vous avez du talent, nous en faisons votre métier : <a href="/formation-design">formation design graphique</a>, <a href="/formation-community-management">community management</a> ou <a href="/formation-bureautique">bureautique</a>. À Abidjan ou en ligne, de 2 à 4 mois.</p>
       <div class="d-flex flex-wrap gap-3 reveal d3">
         <a href="#formations" class="btn btn-evc btn-lg d-inline-flex align-items-center gap-2">Voir les formations et prix <svg class="ico ico-arrow"><use href="#i-arrow"/></svg></a>
         <a href="/preinscription" class="btn btn-outline-light btn-lg">Préinscription</a>

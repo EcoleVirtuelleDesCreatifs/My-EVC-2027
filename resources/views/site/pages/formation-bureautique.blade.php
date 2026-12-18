@@ -7,11 +7,11 @@
 @section('content')
 @verbatim
 <header class="page-head">
-  <div class="bg"><img decoding="async" fetchpriority="high" src="/assets/site/img/galerie/formations/gestion-informatique.png" alt="Formation bureautique et informatique (GIA) à lEVC Abidjan"></div>
+  <div class="bg"><img decoding="async" fetchpriority="high" src="/assets/site/img/galerie/formations/gestion-informatique.png" alt="Formation bureautique et informatique (GIA) à l’EVC Abidjan"></div>
   <div class="container">
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><a href="/formations">Formations</a><span>/</span><span>Bureautique GIA</span></nav>
 @endverbatim
-    <h1 class="mb-3 reveal">Bureautique &amp; informatique (GIA) <span>· {{ $publicCourse->months }} mois</span></h1>
+    <h1 class="mb-3 reveal">Formation bureautique : Word, Excel et PowerPoint <span>à&nbsp;Abidjan</span></h1>
     <p class="mb-0 reveal d1">Word, Excel, PowerPoint, Google : devenez la personne sur qui tout le bureau peut compter.</p>
     <div class="d-flex flex-wrap gap-2 mt-4 reveal d2"><span class="pill"><b>{{ $publicCourse->months }} MOIS</b>En ligne et en présentiel</span><span class="pill"><b>{{ number_format($publicCourse->price, 0, ',', ' ') }} F</b>Paiement en 2 fois</span><span class="pill"><b>CERTIFIANT</b>Certificat + recommandation</span></div>
     @unless ($publicCourse->active)<p class="mt-3 mb-0">Les préinscriptions à cette formation sont actuellement fermées.</p>@endunless
@@ -53,6 +53,9 @@
           <div class="row-i"><span>Rythme</span><b>En ligne et en présentiel</b></div>
           <div class="row-i"><span>Lieu</span><b>Abidjan (Palmeraie) & en ligne</b></div>
           <div class="row-i"><span>Prérequis</span><b>Aucun diplôme exigé</b></div>
+          <div class="row-i"><span>Apprenants</span><b>18 pays</b></div>
+          <div class="row-i"><span>Immersion</span><b>60 jours de terrain</b></div>
+          <div class="row-i"><span>Certificat</span><b><a href="https://verification.ecolevirtuelledescreatifs.com/" target="_blank" rel="noopener">Vérifiable en ligne</a></b></div>
           <h6 class="mt-4 mb-2" style="font-size:.85rem">Inclus</h6>
           <ul class="check-list small mb-4"><li><svg class="ico"><use href="#i-check"/></svg><span>Certificat et lettre de recommandation (sous conditions)</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Espace étudiant My EVC</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Kit étudiant et T-shirt EVC</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Coaching personnalisé</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Classes virtuelles</span></li><li><svg class="ico"><use href="#i-check"/></svg><span>Opportunités de stage</span></li></ul>
           <a href="/preinscription#gia" class="btn btn-evc w-100 mb-2">Préinscription à cette formation</a>
@@ -62,6 +65,20 @@
       </aside>
     </div>
   </div></div>
+</section>
+
+<section class="section pt-0">
+  <div class="container">
+    <div class="mb-5" style="max-width:820px"><span class="kicker reveal">Au bureau, concrètement</span><h2 class="title reveal d1">Une formation bureautique <span class="hl">pour travailler vite et bien</span></h2><p class="lead-evc reveal d2">Un courrier propre, un tableau juste, une présentation claire : ce sont les gestes que toute entreprise attend. La formation bureautique et informatique de l’EVC, appelée GIA pour gestion informatique appliquée, part des bases de l’ordinateur et vous mène à l’autonomie sur les outils du bureau.</p></div>
+    <div class="row g-4">
+      <div class="col-md-6 reveal"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">Formation Excel à Abidjan : des tableaux qui servent à décider</h3><p class="mb-2">Vous apprenez à saisir et organiser des données, à écrire des formules, à mettre en forme un tableau et à le transformer en graphique. C’est ce qui permet de suivre des ventes, de tenir une liste de présence, de préparer un budget ou de connaître l’état d’un stock.</p><p class="mb-2">L’objectif n’est pas de connaître toutes les fonctions d’Excel, mais de construire un tableau de suivi fiable, que vos collègues comprennent et peuvent mettre à jour.</p></div></div>
+      <div class="col-md-6 reveal d1"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">Formation Word : des documents professionnels</h3><p class="mb-2">Courriers, rapports, comptes rendus : vous travaillez la structure, les styles, les tableaux et la mise en page. Vous apprenez à produire un document administratif soigné, facile à relire et à corriger.</p></div></div>
+      <div class="col-md-6 reveal"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">PowerPoint et Canva : présenter une idée</h3><p class="mb-2">Vous construisez des présentations lisibles, avec une idée par page et des visuels simples. L’initiation à Canva vous permet de créer rapidement une annonce ou un support interne sans être graphiste.</p></div></div>
+      <div class="col-md-6 reveal d1"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">Google Workspace : travailler à plusieurs</h3><p class="mb-2">Gmail, Drive, Docs, Sheets et les agendas partagés sont présentés en situation : classer ses messages, partager un dossier, modifier un document à plusieurs et organiser une réunion.</p></div></div>
+      <div class="col-md-6 reveal"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">À qui s’adresse cette formation ?</h3><p class="mb-2">Aux futurs assistants, aux agents administratifs, aux entrepreneurs qui gèrent seuls leurs documents et à toute personne qui veut se remettre à niveau. Si vous n’êtes pas à l’aise avec un ordinateur, vous êtes au bon endroit : le premier module y est consacré.</p></div></div>
+      <div class="col-md-6 reveal d1"><div class="card-evc"><h3 class="h5 mb-3 fw-bold" style="color:var(--navy)">RECO 60 : appliquer en situation réelle</h3><p class="mb-2">Pendant 60 jours, vous organisez des documents, construisez des tableaux de suivi, préparez des présentations et améliorez des processus. Vous rédigez ensuite un rapport d’activité documenté. <a href="/studio-creative#reco60">Comprendre le RECO 60</a>.</p></div></div>
+    </div>
+  </div>
 </section>
 
 <section class="section bg-cream pt-5">
@@ -83,7 +100,7 @@
 <section class="pt-4">
   <div class="container">
     <div class="cta-band reveal">
-      <div class="bg"><img decoding="async" src="/assets/site/img/galerie/formations/gestion-informatique.png" alt="Formation bureautique et informatique (GIA) à lEVC Abidjan"></div>
+      <div class="bg"><img decoding="async" src="/assets/site/img/galerie/formations/gestion-informatique.png" alt="Formation bureautique et informatique (GIA) à l’EVC Abidjan"></div>
       <div class="row g-4 align-items-center">
         <div class="col-lg-7">
           <span class="kicker light">Rentrée 2026–2027 · inscriptions ouvertes</span>

@@ -56,6 +56,7 @@ class ProductionReadinessTest extends TestCase
     public function test_les_liens_et_medias_locaux_du_site_public_sont_accessibles(): void
     {
         $this->seedBase();
+        \App\Models\News::firstOrCreate(['slug' => 'comment-devenir-infographiste-en-cote-d-ivoire-en-2026'], ['title' => 'Comment devenir infographiste', 'category' => 'Vie', 'excerpt' => 'x', 'cover' => '', 'body' => 'x', 'published_at' => now()->subDay()]);
         $paths = [];
         foreach (array_merge([''], \App\Http\Controllers\Site\PageController::PAGES) as $page) {
             $dom = new \DOMDocument;

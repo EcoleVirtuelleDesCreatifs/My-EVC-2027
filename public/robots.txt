@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
+Allow: /myevc/connexion
 Disallow: /myevc/
 Disallow: /candidature/
 Disallow: /connexion

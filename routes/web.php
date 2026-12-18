@@ -32,7 +32,7 @@ Route::get('/sitemap.xml', [PageController::class, 'sitemap'])->name('site.sitem
 Route::get('/storage/{path}', function (string $path) {
     abort_if(str_contains($path, '..') || ! Storage::disk('public')->exists($path), 404);
 
-    return response()->file(Storage::disk('public')->path($path), ['Cache-Control' => 'public, max-age=86400']);
+    return response()->file(Storage::disk('public')->path($path), ['Cache-Control' => str_starts_with($path, \App\Support\ResponsiveImages::STORAGE_OUTPUT.'/') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400']);
 })->where('path', '.+')->name('storage.public');
 
 Route::middleware('throttle:10,1')->group(function () {
@@ -55,7 +55,6 @@ foreach ([
     'jury' => '/jury-certification',
     'evenements' => '/actualites',
     'webtv' => '/actualites',
-    'evc-store' => '/',
     'faire-un-don' => '/contact',
     'admissions/calendrier-2027' => '/admissions',
     'parcours-formateur' => '/entreprises',
@@ -66,7 +65,10 @@ foreach ([
 ] as $oldPath => $newPath) {
     Route::get('/'.$oldPath, fn () => redirect($newPath, 301));
 }
-Route::get('/evenement/{slug}', fn () => redirect('/actualites', 301));
+// L'article exact s'il est toujours publié, sinon la liste
+Route::get('/evenement/{slug}', fn (string $slug) => redirect(\App\Models\News::published()->where('slug', $slug)->exists() ? '/actualites/'.$slug : '/actualites', 301));
+// Boutique fermée : 410 pour que Google retire les anciennes fiches
+Route::get('/evc-store/{path?}', fn () => abort(410))->where('path', '.*');
 Route::get('/rejoignez-nous/{slug}', fn () => redirect('/entreprises', 301));
 Route::get('/auth/{path}', fn () => redirect('/myevc/connexion', 301))->where('path', '.*');
 
