@@ -1,6 +1,6 @@
 @extends('layouts.site')
 @section('title', "Pédagogie · EVC — École Virtuelle des Créatifs")
-@section('description', "Le modèle pédagogique ultra-pratique de l'EVC : apprendre, pratiquer, produire, démontrer. Parcours en 8 étapes, plateforme My EVC et politique de certification.")
+@section('description', "Le modèle pédagogique ultra-pratique de l'EVC : apprendre, pratiquer, produire, démontrer. Parcours en 8 étapes et certification par jury.")
 @section('og_image', '/assets/site/img/ceremonie.jpg')
 @section('page', 'pedagogie')
 

@@ -16,14 +16,22 @@ class SiteSeo
         $label = self::text(preg_replace('/ · EVC — École Virtuelle des Créatifs$/u', '', $rawTitle));
         $formation ??= isset(self::COURSES[$page]) ? Formation::where('code', self::COURSES[$page])->first() : null;
         $baseTitle = match ($page) {
-            '' => 'École des métiers du numérique',
             'formation-design' => 'Formation infographie & design graphique',
             'formation-community-management' => 'Formation community management'.($formation ? ' ('.$formation->months.' mois)' : ''),
             'formation-bureautique' => 'Formation bureautique'.($formation ? ' ('.$formation->months.' mois)' : ''),
             'conditions-generales-vente' => 'Conditions d’inscription et de vente',
             default => $label,
         };
-        $title = Str::limit($baseTitle, 45, '…').' | EVC Abidjan';
+        $title = match ($page) {
+            '' => 'École de design graphique et du numérique à Abidjan | EVC',
+            'ecole' => 'L’école de design graphique et du numérique | EVC Abidjan',
+            'contact' => 'Contact : école de design et du numérique à Abidjan | EVC',
+            'pedagogie' => 'Pédagogie par la pratique — école du numérique | EVC Abidjan',
+            'actualites' => 'Actualités de l’école de design à Abidjan | EVC Abidjan',
+            'formations' => 'Formations design graphique, CM, bureautique | EVC Abidjan',
+            'preinscription' => 'Préinscription en ligne aux formations à Abidjan | EVC',
+            default => Str::limit($baseTitle, 45, '…').' | EVC Abidjan',
+        };
         $url = self::absolute(request()->path());
         $organization = self::absolute('/').'#organization';
         $graph = [[
@@ -64,7 +72,13 @@ class SiteSeo
                 'description' => $formation->pitch, 'provider' => ['@id' => $organization], 'inLanguage' => 'fr',
                 'timeRequired' => 'P'.(int) $formation->months.'M',
                 'offers' => ['@type' => 'Offer', 'price' => (int) $formation->price, 'priceCurrency' => 'XOF', 'url' => $url,
-                    'availability' => 'https://schema.org/'.($formation->active ? 'InStock' : 'OutOfStock')]];
+                    'category' => 'Formation professionnelle',
+                    'availability' => 'https://schema.org/'.($formation->active ? 'InStock' : 'OutOfStock')],
+                'hasCourseInstance' => [
+                    ['@type' => 'CourseInstance', 'courseMode' => 'online'],
+                    ['@type' => 'CourseInstance', 'courseMode' => 'onsite',
+                        'location' => ['@type' => 'Place', 'name' => 'EVC — Bloom Square Akwaba, Palmeraie, Carrefour Guiraud, Abidjan']],
+                ]];
         }
         if ($news) {
             $graph[] = ['@type' => 'NewsArticle', '@id' => $url.'#article', 'headline' => $news->title, 'description' => $news->excerpt,

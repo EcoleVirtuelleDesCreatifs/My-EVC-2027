@@ -1,6 +1,6 @@
 @extends('layouts.site')
 @section('title', "Accueil · EVC — École Virtuelle des Créatifs")
-@section('description', "École Virtuelle des Créatifs (EVC), Abidjan : l'école ultra-pratique des métiers du numérique. Design graphique, community management, bureautique. En ligne et en présentiel.")
+@section('description', "École de design graphique et métiers du numérique à Abidjan : formations certifiantes, 100 % pratiques, en ligne ou en présentiel. Préinscrivez-vous.")
 @section('og_image', '/assets/site/img/ceremonie.jpg')
 @section('page', 'accueil')
 
@@ -10,7 +10,7 @@
 <header class="h3 h3-dark">
   <div class="container"><div class="row g-5 align-items-center">
     <div class="col-lg-6">
-      <span class="h2-kicker reveal">École Virtuelle des Créatifs · Abidjan · depuis 2022</span>
+      <span class="h2-kicker reveal">École de design graphique et des métiers du numérique à Abidjan · depuis 2022</span>
       <h1 class="h2-title h3-title reveal d1"><span class="l">Vous avez du talent.</span><span class="l">Nous en faisons</span><span class="l hl3">votre métier.</span></h1>
       <p class="h2-lead reveal d2">L'école ultra-pratique des métiers du numérique : design graphique, réseaux sociaux et bureautique. En ligne ou en présentiel, de 2 à 4 mois.</p>
       <div class="d-flex flex-wrap gap-3 reveal d3">

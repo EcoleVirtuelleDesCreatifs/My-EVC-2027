@@ -33,7 +33,7 @@
       @if ($others->isNotEmpty())
         <div class="nw-side"><h6>À lire aussi</h6>
           @foreach ($others as $o)
-            <a class="nw-side-item" href="{{ route('site.actualite', $o) }}"><img sizes="74px" loading="lazy" decoding="async" src="{{ $o->cover }}" alt="" aria-hidden="true"><span><small>{{ $o->category }}</small>{{ $o->title }}</span></a>
+            <a class="nw-side-item" href="{{ route('site.actualite', $o) }}"><img sizes="74px" loading="lazy" decoding="async" src="{{ $o->cover }}" alt="{{ $o->title }}"><span><small>{{ $o->category }}</small>{{ $o->title }}</span></a>
           @endforeach
         </div>
       @endif

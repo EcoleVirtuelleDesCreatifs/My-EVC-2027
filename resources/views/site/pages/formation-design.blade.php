@@ -7,7 +7,7 @@
 @section('content')
 @verbatim
 <header class="page-head">
-  <div class="bg"><img decoding="async" fetchpriority="high" src="/assets/site/img/galerie/formations/infographie.png" alt="" aria-hidden="true"></div>
+  <div class="bg"><img decoding="async" fetchpriority="high" src="/assets/site/img/galerie/formations/infographie.png" alt="Formation infographie et design graphique à lEVC Abidjan"></div>
   <div class="container">
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><a href="/formations">Formations</a><span>/</span><span>Design graphique</span></nav>
 @endverbatim
@@ -83,7 +83,7 @@
 <section class="pt-4">
   <div class="container">
     <div class="cta-band reveal">
-      <div class="bg"><img decoding="async" src="/assets/site/img/galerie/formations/infographie.png" alt="" aria-hidden="true"></div>
+      <div class="bg"><img decoding="async" src="/assets/site/img/galerie/formations/infographie.png" alt="Formation infographie et design graphique à lEVC Abidjan"></div>
       <div class="row g-4 align-items-center">
         <div class="col-lg-7">
           <span class="kicker light">Rentrée 2026–2027 · inscriptions ouvertes</span>

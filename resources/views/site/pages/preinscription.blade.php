@@ -1,6 +1,6 @@
 @extends('layouts.site')
 @section('title', "Préinscription · EVC — École Virtuelle des Créatifs")
-@section('description', "Préinscription en ligne à l'École Virtuelle des Créatifs : choisissez une ou plusieurs formations, présentez votre projet en 4 étapes, avec votre photo d'identité.")
+@section('description', "Préinscrivez-vous en ligne aux formations de l'EVC à Abidjan : choisissez vos formations et présentez votre projet en 4 étapes. Réponse sous 48 h.")
 @section('og_image', '/assets/site/img/ceremonie.jpg')
 @section('page', 'preinscription')
 
