@@ -27,9 +27,11 @@
 <meta property="og:site_name" content="École Virtuelle des Créatifs">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{{ $canonical ?? \App\Support\SiteSeo::absolute(request()->path()) }}">
-<link rel="icon" type="image/svg+xml" href="/assets/site/img/favicon.svg">
-<link rel="alternate icon" type="image/png" sizes="32x32" href="/assets/site/img/favicon-32.png">
-<link rel="apple-touch-icon" href="/assets/site/img/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/site/img/favicon-32.png?v={{ filemtime(public_path('assets/site/img/favicon-32.png')) }}">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/site/img/favicon-48.png?v={{ filemtime(public_path('assets/site/img/favicon-48.png')) }}">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/site/img/favicon-96.png?v={{ filemtime(public_path('assets/site/img/favicon-96.png')) }}">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/site/img/favicon-192.png?v={{ filemtime(public_path('assets/site/img/favicon-192.png')) }}">
+<link rel="apple-touch-icon" href="/assets/site/img/apple-touch-icon.png?v={{ filemtime(public_path('assets/site/img/apple-touch-icon.png')) }}">
 <script>document.documentElement.classList.add('js');</script>
 <meta name="theme-color" content="#0E1A3C">
 <link rel="stylesheet" href="/assets/site/css/bootstrap.site.css?v={{ filemtime(public_path('assets/site/css/bootstrap.site.css')) }}">

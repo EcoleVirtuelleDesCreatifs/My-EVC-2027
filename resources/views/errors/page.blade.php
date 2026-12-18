@@ -21,7 +21,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>{{ $kicker }} | {{ $myevc ? 'MY EVC' : 'EVC Abidjan' }}</title>
-<link rel="icon" href="/assets/site/img/logo.png">
+<link rel="icon" href="{{ $myevc ? '/assets/app/img/symbole-couleur.svg' : '/assets/site/img/favicon-48.png' }}">
 <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css?v={{ filemtime(public_path('assets/vendor/fontawesome/css/all.min.css')) }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
