@@ -60,9 +60,12 @@ class Convention extends Model
     /** Durée minimale du stage (jours, bornes comprises) : un mois, février compris. */
     public const MIN_DAYS = 28;
 
+    /** Le dépôt du rapport et de la fiche s'ouvre ce nombre de jours avant la fin du stage. */
+    public const DEPOT_AVANCE = 3;
+
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'ends_on' => 'date', 'infos' => 'array', 'notation' => 'array', 'filled_at' => 'datetime', 'submitted_at' => 'datetime', 'validated_at' => 'datetime',
+        return ['starts_on' => 'date', 'ends_on' => 'date', 'infos' => 'array', 'notation' => 'array', 'filled_at' => 'datetime', 'submitted_at' => 'datetime', 'validated_at' => 'datetime', 'report_open_at' => 'datetime',
             'report_submitted_at' => 'datetime', 'completed_at' => 'datetime'];
     }
 
@@ -110,7 +113,19 @@ class Convention extends Model
 
     public function rapportOuvert(): bool
     {
-        return in_array($this->status, self::DEPOT_RAPPORT, true) && $this->stageTermine();
+        return in_array($this->status, self::DEPOT_RAPPORT, true) && ($this->report_open_at !== null || ($this->ends_on !== null && $this->ouvertureDepot()->isPast()));
+    }
+
+    /** Premier jour où l'étudiant peut déposer, hors ouverture anticipée par l'administration. */
+    public function ouvertureDepot(): ?\Illuminate\Support\Carbon
+    {
+        return $this->ends_on?->copy()->startOfDay()->subDays(self::DEPOT_AVANCE);
+    }
+
+    /** Convention validée : le stage est fini, ou l'administration a ouvert le dépôt ; l'étudiant doit déposer. */
+    public function rapportAttendu(): bool
+    {
+        return $this->status === 'validee' && ($this->report_open_at !== null || $this->stageTermine());
     }
 
     /** [libellé, ton] ; une convention validée précise où en est le stage. */
@@ -121,7 +136,7 @@ class Convention extends Model
         }
         if ($c->status === 'validee') {
             return match (true) {
-                $c->stageTermine() => ['Rapport à déposer', 'warn'],
+                $c->rapportAttendu() => ['Rapport à déposer', 'warn'],
                 $c->stageCommence() => ['Stage en cours', 'ok'],
                 default => self::STATUSES['validee'],
             };
@@ -133,7 +148,7 @@ class Convention extends Model
     /** L'étudiant doit agir. */
     public function attendEtudiant(): bool
     {
-        return in_array($this->status, ['a_corriger', 'rejetee', 'rapport_a_reprendre'], true) || ($this->status === 'validee' && $this->stageTermine());
+        return in_array($this->status, ['a_corriger', 'rejetee', 'rapport_a_reprendre'], true) || $this->rapportAttendu();
     }
 
     /**
@@ -147,7 +162,7 @@ class Convention extends Model
             $st === 'brouillon' => 1,
             in_array($st, ['a_signer', 'a_corriger', 'rejetee'], true) => 2,
             in_array($st, ['deposee', 'verification'], true) => 3,
-            $st === 'validee' => $c->stageTermine() ? 5 : 4,
+            $st === 'validee' => $c->rapportAttendu() ? 5 : 4,
             $st === 'rapport_a_reprendre' => 5,
             $st === 'rapport_depose' => 6,
             default => 7,

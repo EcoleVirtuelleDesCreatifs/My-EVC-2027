@@ -54,7 +54,11 @@
           <button class="btn btn-ghost" wire:click="annulerDispense" wire:confirm="Annuler la dispense ? L’étudiant devra effectuer un stage.">Annuler la dispense</button>
         @else
           <p class="mb-0">{{ ['brouillon' => 'L’étudiant a demandé sa convention. Il doit maintenant la remplir.', 'a_signer' => 'La convention est remplie. L’étudiant la fait signer par l’entreprise.', 'a_corriger' => 'L’étudiant doit déposer une version corrigée.', 'rejetee' => 'L’étudiant peut préparer une nouvelle convention.',
-            'rapport_a_reprendre' => 'L’étudiant doit déposer un rapport complété.', 'terminee' => 'Stage validé : la condition est remplie pour la certification.'][$st] ?? ($c->stageTermine() ? 'Le stage est terminé. L’étudiant doit déposer son rapport.' : 'Convention validée. Le rapport sera attendu à partir du '.$c->ends_on->translatedFormat('j F Y').'.') }}</p>
+            'rapport_a_reprendre' => 'L’étudiant doit déposer un rapport complété.', 'terminee' => 'Stage validé : la condition est remplie pour la certification.'][$st] ?? ($c->rapportOuvert() ? 'Le dépôt est ouvert. L’étudiant doit déposer son rapport et sa fiche de notation.' : 'Convention validée. L’étudiant pourra déposer son rapport et sa fiche de notation à partir du '.$c->ouvertureDepot()->translatedFormat('j F Y').'.') }}</p>
+          @if ($st === 'validee' && ! $c->rapportOuvert())
+            <button class="btn btn-primary mt-3" wire:click="ouvrirDepot" wire:confirm="Ouvrir le dépôt maintenant ? L’étudiant sera prévenu qu’il peut déposer son rapport et sa fiche de notation." wire:loading.attr="disabled"><i class="fa-solid fa-lock-open"></i>Ouvrir le dépôt maintenant</button>
+            <p class="small muted mt-2 mb-0">À utiliser si le stage se termine plus tôt que prévu.</p>
+          @endif
           @php($rouvrir = ['validee' => 'rouvrir', 'rejetee' => 'rouvrir', 'a_corriger' => 'rouvrir', 'terminee' => 'rouvrir_rapport'][$st] ?? null)
           @if ($rouvrir)
             <details class="mt-3"><summary class="link-evc" style="cursor:pointer">Revenir sur cette décision</summary>
