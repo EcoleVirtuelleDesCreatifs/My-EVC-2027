@@ -195,7 +195,7 @@ class EConventionTest extends TestCase
         $this->assertSame(['validee', 'EVC-STG-2027-0001', $admin->id], [$c->status, $c->number, $c->validated_by]);
         $this->actingAs($s->user)->get(route('pdf.convention', $c))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $pdf = $this->ajouts($c);
-        $this->assertSame(1, substr_count($pdf, '/SMask'));   // cachet ; la signature s'ajoute avec son fichier
+        $this->assertSame(Convention::signatureConvention() ? 2 : 1, substr_count($pdf, '/SMask'));   // cachet, et signature si son fichier est présent
         foreach (['Amandine Kra', 'Amandine Kra, Directrice pédagogique'] as $t) {
             $this->assertStringContainsString('<FEFF'.strtoupper(bin2hex(mb_convert_encoding($t, 'UTF-16BE'))).'>', $pdf);
         }
