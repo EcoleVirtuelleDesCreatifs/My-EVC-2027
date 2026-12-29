@@ -8,9 +8,12 @@ use App\Models\Formation;
 use App\Models\Student;
 use App\Models\User;
 use App\Notifications\Avis;
+use App\Notifications\ConventionASigner;
 use App\Support\FormulairePdf;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -42,7 +45,7 @@ class ConventionService
     {
         $this->numeroter($c);
 
-        return FormulairePdf::remplir(self::modele(), $c->loadMissing('student.user', 'student.promotion', 'formation', 'validator')->champsPdf(), Convention::CHAMPS_EVC);
+        return FormulairePdf::remplir(self::modele(), $c->loadMissing('student.user', 'student.promotion', 'formation', 'validator')->champsPdf(), Convention::CHAMPS_AUTO);
     }
 
     /** Numéro officiel, attribué une seule fois, au premier aperçu ou téléchargement du PDF. */
@@ -57,11 +60,26 @@ class ConventionService
         $c->refresh();
     }
 
-    /** Enregistre le formulaire (brouillon accepté) ; la convention est créée à la première saisie. */
-    public function enregistrer(Student $student, Formation $formation, array $infos): Convention
+    /** L'étudiant demande sa convention : le dossier s'ouvre et l'administration est prévenue. */
+    public function demander(Student $student, Formation $formation): Convention
     {
         abort_unless($student->formations->contains('id', $formation->id) && $student->stageRequis($formation), 403);
         $c = $student->conventions()->createOrFirst(['formation_id' => $formation->id], ['status' => 'brouillon']);
+        if ($c->wasRecentlyCreated) {   // un double clic ne prévient qu'une fois
+            $c->setRelation('student', $student)->setRelation('formation', $formation);
+            $this->event($c, 'Convention demandée');
+            $this->prevenirEquipe($c, 'Demande de convention de stage', $student->name.' demande une convention de stage.', 'Voir la demande');
+        }
+
+        return $c;
+    }
+
+    /** Enregistre le formulaire (brouillon accepté) d'une convention déjà demandée. */
+    public function enregistrer(Student $student, Formation $formation, array $infos): Convention
+    {
+        abort_unless($student->formations->contains('id', $formation->id) && $student->stageRequis($formation), 403);
+        $c = $student->conventions()->firstWhere('formation_id', $formation->id);
+        abort_unless($c, 422, 'Demandez d’abord votre convention.');
 
         return $this->avecVerrou($c, function (Convention $c) use ($infos) {
             $this->exiger($c, Convention::MODIFIABLE, 'infos', 'Votre convention est en cours de traitement : elle ne peut plus être modifiée.');
@@ -73,10 +91,11 @@ class ConventionService
         });
     }
 
-    /** Formulaire complet : la convention est prête à télécharger et à faire signer. */
+    /** Formulaire complet : la convention est prête à télécharger et à faire signer. L'administration est prévenue la première fois. */
     public function finaliser(Convention $convention): Convention
     {
-        return $this->avecVerrou($convention, function (Convention $c) {
+        $premiere = false;
+        $c = $this->avecVerrou($convention, function (Convention $c) use (&$premiere) {
             $this->exiger($c, Convention::MODIFIABLE, 'infos', 'Votre convention est en cours de traitement : elle ne peut plus être modifiée.');
             $premiere = $c->filled_at === null;
             $c->update(['filled_at' => $c->filled_at ?? now(), 'status' => $c->status === 'brouillon' ? 'a_signer' : $c->status]);
@@ -86,6 +105,35 @@ class ConventionService
 
             return $c;
         });
+        if ($premiere) {
+            $this->prevenirEquipe($c, 'Convention de stage remplie', $c->student->name.' a rempli sa convention de stage avec '.$c->company_name.'. Elle est à faire signer par l’entreprise.', 'Voir la convention');
+        }
+
+        return $c;
+    }
+
+    /** Envoi du PDF à l'entreprise par e-mail ; l'administration le voit dans ses notifications. */
+    public function envoyer(Convention $c): void
+    {
+        $this->exiger($c, Convention::MODIFIABLE, 'envoi', 'Votre convention est en cours de traitement : elle ne peut plus être envoyée.');
+        $adresse = $c->infos['ent_mail'] ?? '';
+        if (! $c->filled_at || ! filter_var($adresse, FILTER_VALIDATE_EMAIL)) {
+            throw ValidationException::withMessages(['envoi' => 'Remplissez et enregistrez votre convention avant de l’envoyer.']);
+        }
+        $cle = 'convention-envoi:'.$c->id;
+        if (RateLimiter::tooManyAttempts($cle, 3)) {
+            throw ValidationException::withMessages(['envoi' => 'Vous avez déjà envoyé votre convention 3 fois aujourd’hui. Réessayez demain ou téléchargez le PDF.']);
+        }
+        $pdf = $this->pdf($c);
+        try {
+            Notification::route('mail', $adresse)->notify(new ConventionASigner($c, $pdf));
+        } catch (\Throwable $e) {
+            report($e);
+            throw ValidationException::withMessages(['envoi' => 'L’e-mail n’est pas parti. Téléchargez le PDF et envoyez-le vous-même, ou réessayez plus tard.']);
+        }
+        RateLimiter::hit($cle, 86400);
+        $this->event($c, 'Convention envoyée à l’entreprise', $adresse);
+        $this->prevenirEquipe($c, 'Convention envoyée à l’entreprise', $c->student->name.' a envoyé sa convention à '.$c->company_name.' pour signature.', 'Voir la convention', false);
     }
 
     /** Dépôt de la convention signée par l'entreprise et l'étudiant (première fois, correction ou nouvelle entreprise). */
@@ -220,9 +268,9 @@ class ConventionService
             'Stage' => $c->starts_on ? 'du '.$c->starts_on->translatedFormat('j F Y').' au '.$c->ends_on->translatedFormat('j F Y') : null]);
     }
 
-    private function prevenirEquipe(Convention $c, string $titre, string $texte, string $action): void
+    private function prevenirEquipe(Convention $c, string $titre, string $texte, string $action, bool $mail = true): void
     {
-        User::permission('admin.certificats')->get()->each->notify(new Avis($titre, $texte, route('admin.convention', $c), 'fa-file-contract', 'info', true, mailData: [
+        User::permission('admin.certificats')->get()->each->notify(new Avis($titre, $texte, route('admin.convention', $c), 'fa-file-contract', 'info', $mail, mailData: [
             'titre' => $titre, 'categorie' => 'E-CONVENTION', 'introduction' => $texte, 'libelleMiseEnAvant' => 'ÉTUDIANT', 'miseEnAvant' => $c->student->name,
             'details' => ['Matricule' => $c->student->matricule, 'Formation' => $c->formation->name] + $this->details($c), 'actionLabel' => $action]));
     }

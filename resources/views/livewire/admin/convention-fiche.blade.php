@@ -44,7 +44,7 @@
         @elseif ($st === 'dispense')
           <button class="btn btn-ghost" wire:click="annulerDispense" wire:confirm="Annuler la dispense ? L’étudiant devra effectuer un stage.">Annuler la dispense</button>
         @else
-          <p class="mb-0">{{ ['brouillon' => 'L’étudiant remplit sa convention.', 'a_signer' => 'La convention est remplie. L’étudiant la fait signer par l’entreprise.', 'a_corriger' => 'L’étudiant doit déposer une version corrigée.', 'rejetee' => 'L’étudiant peut préparer une nouvelle convention.',
+          <p class="mb-0">{{ ['brouillon' => 'L’étudiant a demandé sa convention. Il doit maintenant la remplir.', 'a_signer' => 'La convention est remplie. L’étudiant la fait signer par l’entreprise.', 'a_corriger' => 'L’étudiant doit déposer une version corrigée.', 'rejetee' => 'L’étudiant peut préparer une nouvelle convention.',
             'rapport_a_reprendre' => 'L’étudiant doit déposer un rapport complété.', 'terminee' => 'Stage validé : la condition est remplie pour la certification.'][$st] ?? ($c->stageTermine() ? 'Le stage est terminé. L’étudiant doit déposer son rapport.' : 'Convention validée. Le rapport sera attendu à partir du '.$c->ends_on->translatedFormat('j F Y').'.') }}</p>
           @php($rouvrir = ['validee' => 'rouvrir', 'rejetee' => 'rouvrir', 'a_corriger' => 'rouvrir', 'terminee' => 'rouvrir_rapport'][$st] ?? null)
           @if ($rouvrir)

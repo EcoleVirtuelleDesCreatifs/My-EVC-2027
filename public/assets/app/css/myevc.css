@@ -381,7 +381,15 @@
 .rp-feedback.ok{border-left-color:var(--ok,#1D8A52)}.rp-feedback.bad{border-left-color:#EE5A36}
 .rp-feedback b{display:block;font-size:.76rem;margin-bottom:.2rem}.rp-feedback small{display:block;color:var(--muted);margin-top:.25rem}
 /* ---------- E-convention de stage ---------- */
-.cv-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.cv-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cv-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}
+.cv-opt{display:flex;flex-direction:column;gap:.35rem;padding:1.2rem;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);text-align:left;text-decoration:none;font:inherit;transition:border-color .15s,box-shadow .15s}
+.cv-opt:hover{border-color:var(--accent);box-shadow:var(--shadow);color:var(--fg)}.cv-opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.cv-opt>i{width:44px;height:44px;margin-bottom:.4rem;border-radius:12px;display:grid;place-items:center;font-size:1.15rem;background:var(--brand-soft);color:var(--brand)}
+.cv-opt b{font-size:.98rem}.cv-opt span{font-size:.82rem;color:var(--muted)}
+.cv-opt.off{background:var(--soft);cursor:not-allowed;box-shadow:none}.cv-opt.off:hover{border-color:var(--line);box-shadow:none}.cv-opt.off b{color:var(--muted)}.cv-opt.off>i{background:var(--line);color:var(--muted)}
+.cv-opt.open{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}.cv-ancre{scroll-margin-top:110px}
+.cv-opt.main{background:var(--accent-soft);border-color:var(--accent)}.cv-opt.main>i{background:var(--accent);color:var(--accent-ink)}
 .cv-steps li{position:relative;text-align:center;padding:0 .3rem}
 .cv-steps li+li::before{content:"";position:absolute;top:16px;right:calc(50% + 22px);left:calc(-50% + 22px);height:3px;border-radius:2px;background:var(--line)}
 .cv-steps li.is-done+li::before{background:var(--ok)}
@@ -399,7 +407,7 @@
 .cv-form legend{float:none;width:auto;margin:0 0 .75rem;font-family:var(--f-display);font-size:1.02rem;font-weight:700}
 .cv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.cv-full{grid-column:1/-1}
 .cv-prog{display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem}.cv-prog>:first-child{flex:1}
-.cv-fix{display:flex;flex-wrap:wrap;gap:.35rem 1.25rem;margin-bottom:1rem;padding:.7rem .9rem;border-radius:12px;background:var(--soft);font-size:.86rem;font-weight:600}
+.cv-auto{margin-bottom:1rem}.cv-auto input{background:var(--soft);font-weight:600}
 .cv-file:hover{background:none}.cv-fname{flex:1;min-width:0}.cv-fname b{display:block;font-size:.84rem;overflow-wrap:anywhere}.cv-fname small{display:block;font-size:.74rem;color:var(--muted)}
 .cv-log{list-style:none;margin:0;padding:0}
 .cv-log li{position:relative;padding:0 0 1.1rem 1.4rem;background:none;color:inherit}.cv-log li:last-child{padding-bottom:0}
@@ -410,6 +418,7 @@
 .cv-aide li+li{margin-top:.5rem}
 .cv-h{font-size:.95rem;margin:0 0 .5rem}.cv-dl{margin:0 0 1.25rem}.cv-dl:last-child{margin-bottom:0}
 .cv-dl>div{display:grid;grid-template-columns:170px minmax(0,1fr);gap:1rem;padding:.45rem 0;border-bottom:1px solid var(--line);font-size:.86rem}.cv-dl dt{font-weight:400;color:var(--muted)}.cv-dl dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:575px){.cv-opts{grid-template-columns:minmax(0,1fr);gap:.6rem}.cv-opt{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 .9rem;padding:.85rem 1rem;align-items:center}.cv-opt>i{grid-row:1/3;margin:0}}
 @media(max-width:767px){.cv-steps{grid-template-columns:1fr;gap:.9rem}.cv-steps li{display:flex;align-items:center;gap:.8rem;text-align:left;padding:0}.cv-dot{margin:0;flex:none}.cv-steps li+li::before{left:15px;right:auto;top:-.9rem;width:3px;height:.9rem}
 .cv-grid{grid-template-columns:minmax(0,1fr)}.cv-dl>div{grid-template-columns:minmax(0,1fr);gap:.1rem}.cv-actions .btn{flex:1 1 100%}.cv-row{flex-wrap:wrap}.cv-row .ri-main{flex:1 1 60%}.cv-row .ri-t{white-space:normal}}
 .amend-file{display:flex;align-items:center;gap:.6rem;padding:.45rem .6rem;border:1px solid var(--line);border-radius:10px;font-size:.84rem}
