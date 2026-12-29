@@ -9,7 +9,8 @@
   $formulaire = $f && $c && $modifiable && $panneau === 'remplir';
   $depot = $peutDeposer && $panneau === 'deposer';
   $depotRapport = $rapportOuvert && $panneau === 'rapport';
-  $envoyee = $c?->events->firstWhere('title', 'Convention envoyée à l’entreprise');
+  $enStage = $c?->validated_at !== null && $st !== 'terminee';   // la convention est validée : seule la fiche s'envoie encore
+  $envoyee = $c?->events->firstWhere('title', $enStage ? 'Fiche de notation envoyée à l’entreprise' : 'Convention envoyée à l’entreprise');
   $apres = 'Possible après l’enregistrement de votre convention.';
   $traitement = in_array($st, ['deposee', 'verification'], true) ? 'Convention en cours de vérification.' : 'Convention déjà validée.';
   // Action à mettre en avant
@@ -29,9 +30,10 @@
           ! $c ? 'Possible après votre demande.' : ($modifiable ? $remplis.' champs obligatoires remplis sur '.$total.'.' : $traitement), $c && $modifiable, 'wire', "ouvrir('remplir')"],
       ['apercu', 'fa-eye', $c ? 'Voir l’aperçu' : 'Lire le modèle', $c ? 'Le PDF avec vos réponses.' : 'Les 3 pages de la convention EVC.', true, 'voir', $c ? route('pdf.convention.remplie', ['convention' => $c, 'voir' => 1]) : route('etudiant.convention.modele', ['voir' => 1])],
       ['telecharger', 'fa-file-arrow-down', $c?->validated_at ? 'Télécharger la convention cachetée' : 'Télécharger le PDF', $rempli ? 'Pour l’imprimer ou l’envoyer vous-même.' : $apres, $rempli, 'lien', $c ? route('pdf.convention.remplie', $c) : ''],
-      ['envoyer', 'fa-envelope', 'Envoyer à l’entreprise', ! $rempli ? $apres : (! $modifiable ? $traitement : ($envoyee ? 'Envoyée le '.$envoyee->created_at->translatedFormat('j F à H\hi').'.' : 'PDF joint, à '.($c->infos['ent_mail'] ?? '').'.')), $rempli && $modifiable, 'envoyer', 'envoyer'],
+      ['notation', 'fa-star-half-stroke', 'Fiche de notation', $rempli ? 'À remettre à votre maître de stage.' : $apres, $rempli, 'lien', $c ? route('pdf.convention.fiche', $c) : ''],
+      ['envoyer', 'fa-envelope', $enStage ? 'Envoyer la fiche de notation' : 'Envoyer à l’entreprise', ! $rempli ? $apres : (! $modifiable && ! $enStage ? $traitement : ($envoyee ? 'Envoyée le '.$envoyee->created_at->translatedFormat('j F à H\hi').'.' : ($enStage ? 'À votre maître de stage, à ' : 'Convention et fiche jointes, à ').($c->infos['ent_mail'] ?? '').'.')), $rempli && ($modifiable || $enStage), 'envoyer', 'envoyer'],
       ['deposer', 'fa-cloud-arrow-up', $st === 'deposee' ? 'Remplacer la convention déposée' : 'Déposer la convention signée', ! $rempli ? $apres : ($peutDeposer ? ($st === 'deposee' ? 'Possible tant que la vérification n’a pas commencé.' : 'Signée et cachetée par l’entreprise.') : $traitement), $peutDeposer, 'wire', "ouvrir('deposer')"],
-      ['rapport', 'fa-file-lines', $st === 'rapport_depose' ? 'Remplacer mon rapport' : 'Déposer mon rapport de stage', $rapportOuvert ? 'Avec l’attestation de l’entreprise si vous l’avez.' : ($st === 'terminee' ? 'Rapport validé.' : ($c?->validated_at ? 'À partir du '.$c->ends_on->translatedFormat('j F Y').'.' : 'À la fin de votre stage.')), $rapportOuvert, 'wire', "ouvrir('rapport')"],
+      ['rapport', 'fa-file-lines', $st === 'rapport_depose' ? 'Remplacer mon rapport' : 'Déposer mon rapport et ma fiche', $rapportOuvert ? 'Avec la fiche de notation signée.' : ($st === 'terminee' ? 'Rapport validé.' : ($c?->validated_at ? 'À partir du '.$c->ends_on->translatedFormat('j F Y').'.' : 'À la fin de votre stage.')), $rapportOuvert, 'wire', "ouvrir('rapport')"],
       ['question', 'fa-message', 'Poser une question', 'Écrivez à l’équipe EVC.', true, 'page', route('myevc.messagerie')],
   ];
 @endphp
@@ -67,7 +69,7 @@
             @elseif ($type === 'wire')
               <button type="button" class="{{ $cls }}" wire:click="{{ $cible }}" wire:loading.attr="disabled"><i class="fa-solid {{ $ico }}"></i><b>{{ $titre }}</b><span>{{ $texte }}</span></button>
             @elseif ($type === 'envoyer')
-              <button type="button" class="{{ $cls }}" wire:click="envoyer" wire:confirm="Envoyer la convention à {{ $c->infos['ent_mail'] ?? '' }} ?" wire:loading.attr="disabled" wire:target="envoyer"><i class="fa-solid {{ $ico }}"></i><b>{{ $titre }}</b><span>{{ $texte }}</span></button>
+              <button type="button" class="{{ $cls }}" wire:click="envoyer" wire:confirm="{{ $enStage ? 'Envoyer la fiche de notation' : 'Envoyer la convention et la fiche de notation' }} à {{ $c->infos['ent_mail'] ?? '' }} ?" wire:loading.attr="disabled" wire:target="envoyer"><i class="fa-solid {{ $ico }}"></i><b>{{ $titre }}</b><span>{{ $texte }}</span></button>
             @else
               <a class="{{ $cls }}" href="{{ $cible }}" @if ($type === 'voir') target="_blank" rel="noopener" @elseif ($type === 'page') wire:navigate @endif><i class="fa-solid {{ $ico }}"></i><b>{{ $titre }}</b><span>{{ $texte }}</span></a>
             @endif
@@ -86,9 +88,9 @@
         @elseif ($st === 'deposee')
           <div class="alert-strip as-info"><i class="fa-solid fa-hourglass-half"></i><span><b class="at">Convention bien reçue</b>L’EVC va la vérifier. Le stage commence seulement après la validation.</span></div>
         @elseif ($st === 'validee' && ! $c->stageTermine())
-          <div class="alert-strip as-ok"><i class="fa-solid fa-briefcase"></i><span><b class="at">{{ $c->stageCommence() ? 'Votre stage est en cours' : 'Vous pouvez commencer votre stage le '.$c->starts_on->translatedFormat('j F Y') }}</b>Tenez votre journal de bord : il vous servira pour le rapport, à déposer ici à partir du {{ $c->ends_on->translatedFormat('j F Y') }}.</span></div>
+          <div class="alert-strip as-ok"><i class="fa-solid fa-briefcase"></i><span><b class="at">{{ $c->stageCommence() ? 'Votre stage est en cours' : 'Vous pouvez commencer votre stage le '.$c->starts_on->translatedFormat('j F Y') }}</b>Tenez votre journal de bord et remettez la fiche de notation à votre maître de stage. Rapport et fiche signée à déposer ici à partir du {{ $c->ends_on->translatedFormat('j F Y') }}.</span></div>
         @elseif ($st === 'terminee')
-          <div class="alert-strip as-ok"><i class="fa-solid fa-award"></i><span><b class="at">Stage validé</b>La condition de stage est remplie pour votre certification. <a class="link-evc" href="{{ route('etudiant.certificat') }}" wire:navigate>Voir mes conditions de certification</a></span></div>
+          <div class="alert-strip as-ok"><i class="fa-solid fa-award"></i><span><b class="at">Stage validé{{ $c->note() !== null ? ' : '.$c->note().' / 100' : '' }}</b>La condition de stage est remplie pour votre certification. <a class="link-evc" href="{{ route('etudiant.certificat') }}" wire:navigate>Voir mes conditions de certification</a></span></div>
         @endif
 
         {{-- 1. Remplir --}}
@@ -156,13 +158,15 @@
 
         {{-- 3. Rapport --}}
         @if ($depotRapport)
-          <x-panel wire:key="p-rapport" x-data="" x-init="$el.scrollIntoView({ behavior: 'smooth', block: 'start' })" class="cv-ancre" :title="$st === 'rapport_depose' ? 'Remplacer mon rapport' : 'Déposer mon rapport de stage'" sub="PDF, Word ou OpenDocument · 20 Mo max.">
+          <x-panel wire:key="p-rapport" x-data="" x-init="$el.scrollIntoView({ behavior: 'smooth', block: 'start' })" class="cv-ancre" :title="$st === 'rapport_depose' ? 'Remplacer mon rapport' : 'Déposer mon rapport et ma fiche de notation'" sub="PDF, Word ou OpenDocument · 20 Mo max.">
             <form wire:submit="deposerRapport" class="d-flex flex-column gap-3">
               <div><label class="form-label" for="cvRap">Rapport de stage</label><input type="file" id="cvRap" class="form-control @error('rapport') is-invalid @enderror" wire:model="rapport" accept=".pdf,.doc,.docx,.odt">@error('rapport')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror</div>
+              @php($ficheDeposee = $c->latest('notation'))
+              <div><label class="form-label" for="cvNot">Fiche de notation signée par le maître de stage @if ($ficheDeposee)<span class="small muted">(déjà déposée, à joindre seulement pour la remplacer)</span>@endif</label><input type="file" id="cvNot" class="form-control @error('notation') is-invalid @enderror" wire:model="notation" accept=".pdf,.jpg,.jpeg,.png">@error('notation')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror</div>
               <div><label class="form-label" for="cvAtt">Attestation de fin de stage <span class="small muted">(remise par l’entreprise, facultatif)</span></label><input type="file" id="cvAtt" class="form-control @error('attestation') is-invalid @enderror" wire:model="attestation" accept=".pdf,.jpg,.jpeg,.png">@error('attestation')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror</div>
               <div><label class="form-label" for="cvMsg">Message pour l’EVC <span class="small muted">(facultatif)</span></label><textarea id="cvMsg" class="form-control" rows="2" wire:model="message"></textarea></div>
-              <div wire:loading wire:target="rapport,attestation" class="small muted"><i class="fa-solid fa-spinner fa-spin me-1"></i>Envoi du fichier…</div>
-              <div><button class="btn btn-primary" type="submit" wire:loading.attr="disabled" wire:target="deposerRapport,rapport,attestation"><i class="fa-solid fa-cloud-arrow-up"></i>Déposer mon rapport</button></div>
+              <div wire:loading wire:target="rapport,notation,attestation" class="small muted"><i class="fa-solid fa-spinner fa-spin me-1"></i>Envoi du fichier…</div>
+              <div><button class="btn btn-primary" type="submit" wire:loading.attr="disabled" wire:target="deposerRapport,rapport,notation,attestation"><i class="fa-solid fa-cloud-arrow-up"></i>Déposer</button></div>
             </form>
           </x-panel>
         @endif
@@ -185,8 +189,8 @@
         @else
           <x-panel title="Comment ça marche">
             <ol class="small mb-0 ps-3 cv-aide">
-              <li>Vous demandez votre convention.</li><li>Vous la remplissez et l’enregistrez ici.</li><li>Vous l’envoyez à l’entreprise.</li><li>L’entreprise signe et vous le renvoie.</li>
-              <li>Vous déposez la version signée, l’EVC la vérifie.</li><li>Après validation, le stage commence.</li><li>À la fin, vous déposez votre rapport.</li>
+              <li>Vous demandez votre convention.</li><li>Vous la remplissez et l’enregistrez ici.</li><li>Vous l’envoyez à l’entreprise, avec la fiche de notation.</li><li>L’entreprise signe et vous le renvoie.</li>
+              <li>Vous déposez la version signée, l’EVC la vérifie.</li><li>Après validation, le stage commence.</li><li>À la fin, le maître de stage remplit et signe la fiche de notation.</li><li>Vous la déposez avec votre rapport.</li>
             </ol>
           </x-panel>
         @endif

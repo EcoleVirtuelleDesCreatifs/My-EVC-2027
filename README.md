@@ -149,7 +149,8 @@ La page s'ouvre sur les actions possibles : l'étudiant demande sa convention, l
 (PDF joint) ou la télécharge. L'administration est prévenue à chaque étape (demande, remplissage, envoi, dépôt, rapport). Ses réponses s'inscrivent dans le PDF officiel
 `resources/documents/convention-de-stage-evc.pdf`, il le télécharge, le fait signer puis dépose la version signée. Seule
 l'administration (droit « Certificats ») change l'état : en vérification, ajustements demandés, rejetée, validée. À partir du
-dernier jour du stage, l'étudiant dépose son rapport ; une fois validé, la condition « Stage validé » de la certification est remplie.
+dernier jour du stage, l'étudiant dépose son rapport ; avec la fiche de notation signée par le maître de stage
+(barème sur 100, `Convention::BAREME`), dont l'administration reporte les notes ; une fois validé, la condition « Stage validé » de la certification est remplie.
 
 - Pour changer le modèle PDF : garder les noms des champs, puis `qpdf --object-streams=disable source.pdf resources/documents/convention-de-stage-evc.pdf`.
 - `evc:stages` (chaque jour à 8 h 40) rappelle le rapport le dernier jour du stage et 7 jours après.

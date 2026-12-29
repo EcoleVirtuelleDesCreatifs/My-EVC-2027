@@ -13,15 +13,18 @@ class ConventionFiche extends Page
 
     public string $message = '';
 
+    /** Notes reportées depuis la fiche de notation signée. */
+    public array $notes = [];
+
     public function decider(string $decision, ConventionService $svc): void
     {
         $this->validate(['message' => 'nullable|string|max:2000']);
         try {
-            $svc->decider($this->convention, $decision, $this->message);
+            $svc->decider($this->convention, $decision, $this->message, $this->notes);
         } finally {
             $this->convention->refresh();
         }
-        $this->reset('message');
+        $this->reset('message', 'notes');
         $this->resetErrorBag();
         $this->toast('Étape enregistrée. L’étudiant est prévenu.');
     }

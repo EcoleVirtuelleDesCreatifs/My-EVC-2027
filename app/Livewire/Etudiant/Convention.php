@@ -29,6 +29,8 @@ class Convention extends Page
 
     public $rapport = null;
 
+    public $notation = null;
+
     public $attestation = null;
 
     public string $message = '';
@@ -49,7 +51,7 @@ class Convention extends Page
     public function updatedFormationId(): void
     {
         $this->formation();
-        $this->reset('fichier', 'approuve', 'rapport', 'attestation', 'message', 'enregistre', 'panneau');
+        $this->reset('fichier', 'approuve', 'rapport', 'notation', 'attestation', 'message', 'enregistre', 'panneau');
         $this->resetErrorBag();
         $this->remplir();
     }
@@ -71,7 +73,7 @@ class Convention extends Page
     {
         abort_unless($c = $this->convention(), 422);
         $svc->envoyer($c);
-        $this->toast('Convention envoyée à '.$c->infos['ent_mail'].'. La réponse arrivera dans votre boîte e-mail.');
+        $this->toast(($c->validated_at ? 'Fiche de notation envoyée à ' : 'Convention et fiche de notation envoyées à ').$c->infos['ent_mail'].'. La réponse arrivera dans votre boîte e-mail.');
     }
 
     /** Chaque champ quitté est enregistré : le PDF reprend toujours la dernière saisie. */
@@ -125,12 +127,12 @@ class Convention extends Page
     {
         $c = $this->convention();
         abort_unless($c, 422);
-        $this->validate(['rapport' => 'required|file|max:20480|mimes:pdf,doc,docx,odt', 'attestation' => 'nullable|file|max:20480|mimes:pdf,jpg,jpeg,png', 'message' => 'nullable|string|max:2000'],
-            ['rapport.required' => 'Joignez votre rapport de stage.', 'rapport.mimes' => 'Formats acceptés : PDF, Word ou OpenDocument.', 'attestation.mimes' => 'Formats acceptés : PDF, JPG ou PNG.',
+        $this->validate(['rapport' => 'required|file|max:20480|mimes:pdf,doc,docx,odt', 'notation' => 'nullable|file|max:20480|mimes:pdf,jpg,jpeg,png', 'attestation' => 'nullable|file|max:20480|mimes:pdf,jpg,jpeg,png', 'message' => 'nullable|string|max:2000'],
+            ['rapport.required' => 'Joignez votre rapport de stage.', 'rapport.mimes' => 'Formats acceptés : PDF, Word ou OpenDocument.', 'notation.mimes' => 'Formats acceptés : PDF, JPG ou PNG.', 'notation.max' => 'La fiche ne doit pas dépasser 20 Mo.', 'attestation.mimes' => 'Formats acceptés : PDF, JPG ou PNG.',
                 'rapport.max' => 'Le rapport ne doit pas dépasser 20 Mo.', 'attestation.max' => 'L’attestation ne doit pas dépasser 20 Mo.']);
-        $svc->deposerRapport($c, $this->rapport, $this->attestation, trim($this->message) ?: null);
-        $this->reset('rapport', 'attestation', 'message', 'panneau');
-        $this->toast('Rapport déposé. L’EVC est prévenue et va le relire.');
+        $svc->deposerRapport($c, $this->rapport, $this->notation, $this->attestation, trim($this->message) ?: null);
+        $this->reset('rapport', 'notation', 'attestation', 'message', 'panneau');
+        $this->toast('Rapport et fiche de notation déposés. L’EVC est prévenue.');
     }
 
     public function render()

@@ -48,6 +48,15 @@ class ConventionService
         return FormulairePdf::remplir(self::modele(), $c->loadMissing('student.user', 'student.promotion', 'formation', 'validator')->champsPdf(), Convention::CHAMPS_AUTO);
     }
 
+    /** Fiche de notation du maître de stage, avec les informations du stage. */
+    public function fiche(Convention $c): string
+    {
+        $this->numeroter($c);
+        $champs = $c->loadMissing('student.user', 'student.promotion', 'formation')->champsFiche();
+
+        return FormulairePdf::remplir(resource_path('documents/fiche-de-notation-stage-evc.pdf'), $champs, array_keys($champs));
+    }
+
     /** Numéro officiel, attribué une seule fois, au premier aperçu ou téléchargement du PDF. */
     private function numeroter(Convention $c): void
     {
@@ -112,28 +121,33 @@ class ConventionService
         return $c;
     }
 
-    /** Envoi du PDF à l'entreprise par e-mail ; l'administration le voit dans ses notifications. */
+    /** Envoi à l'entreprise par e-mail (convention et fiche de notation, puis fiche seule une fois la convention validée) ; l'administration le voit dans ses notifications. */
     public function envoyer(Convention $c): void
     {
-        $this->exiger($c, Convention::MODIFIABLE, 'envoi', 'Votre convention est en cours de traitement : elle ne peut plus être envoyée.');
+        $fiche = $c->validated_at !== null && $c->status !== 'terminee';
+        if (! $fiche) {
+            $this->exiger($c, Convention::MODIFIABLE, 'envoi', 'Votre convention est en cours de traitement : elle ne peut plus être envoyée.');
+        }
         $adresse = $c->infos['ent_mail'] ?? '';
         if (! $c->filled_at || ! filter_var($adresse, FILTER_VALIDATE_EMAIL)) {
             throw ValidationException::withMessages(['envoi' => 'Remplissez et enregistrez votre convention avant de l’envoyer.']);
         }
-        $cle = 'convention-envoi:'.$c->id;
+        $cle = 'convention-envoi:'.($fiche ? 'fiche:' : '').$c->id;
         if (RateLimiter::tooManyAttempts($cle, 3)) {
-            throw ValidationException::withMessages(['envoi' => 'Vous avez déjà envoyé votre convention 3 fois aujourd’hui. Réessayez demain ou téléchargez le PDF.']);
+            throw ValidationException::withMessages(['envoi' => 'Vous avez déjà fait 3 envois aujourd’hui. Réessayez demain ou téléchargez le PDF.']);
         }
-        $pdf = $this->pdf($c);
+        $pdf = $fiche ? null : $this->pdf($c);
+        $notation = $this->fiche($c);
         try {
-            Notification::route('mail', $adresse)->notify(new ConventionASigner($c, $pdf));
+            Notification::route('mail', $adresse)->notify(new ConventionASigner($c, $pdf, $notation));
         } catch (\Throwable $e) {
             report($e);
             throw ValidationException::withMessages(['envoi' => 'L’e-mail n’est pas parti. Téléchargez le PDF et envoyez-le vous-même, ou réessayez plus tard.']);
         }
         RateLimiter::hit($cle, 86400);
-        $this->event($c, 'Convention envoyée à l’entreprise', $adresse);
-        $this->prevenirEquipe($c, 'Convention envoyée à l’entreprise', $c->student->name.' a envoyé sa convention à '.$c->company_name.' pour signature.', 'Voir la convention', false);
+        $titre = $fiche ? 'Fiche de notation envoyée à l’entreprise' : 'Convention envoyée à l’entreprise';
+        $this->event($c, $titre, $adresse);
+        $this->prevenirEquipe($c, $titre, $c->student->name.($fiche ? ' a envoyé la fiche de notation à ' : ' a envoyé sa convention et la fiche de notation à ').$c->company_name.'.', 'Voir la convention', false);
     }
 
     /** Dépôt de la convention signée par l'entreprise et l'étudiant (première fois, correction ou nouvelle entreprise). */
@@ -152,14 +166,20 @@ class ConventionService
         return $c;
     }
 
-    public function deposerRapport(Convention $convention, UploadedFile $rapport, ?UploadedFile $attestation, ?string $message): Convention
+    public function deposerRapport(Convention $convention, UploadedFile $rapport, ?UploadedFile $notation, ?UploadedFile $attestation, ?string $message): Convention
     {
-        $c = $this->avecVerrou($convention, function (Convention $c) use ($rapport, $attestation, $message) {
+        $c = $this->avecVerrou($convention, function (Convention $c) use ($rapport, $notation, $attestation, $message) {
             $this->exiger($c, Convention::DEPOT_RAPPORT, 'rapport', 'Le rapport ne peut pas être déposé à cette étape.');
             if (! $c->stageTermine()) {
                 throw ValidationException::withMessages(['rapport' => 'Le rapport se dépose à partir du dernier jour du stage, le '.$c->ends_on->translatedFormat('j F Y').'.']);
             }
+            if (! $notation && ! $c->files()->where('kind', 'notation')->exists()) {
+                throw ValidationException::withMessages(['notation' => 'Joignez la fiche de notation signée par votre maître de stage.']);
+            }
             $f = $this->ajouterFichier($c, 'rapport', $rapport);
+            if ($notation) {
+                $this->ajouterFichier($c, 'notation', $notation);
+            }
             if ($attestation) {
                 $this->ajouterFichier($c, 'attestation', $attestation);
             }
@@ -168,13 +188,13 @@ class ConventionService
 
             return $c;
         });
-        $this->prevenirEquipe($c, 'Rapport de stage déposé', $c->student->name.' a déposé son rapport de stage ('.$c->company_name.').', 'Relire le rapport');
+        $this->prevenirEquipe($c, 'Rapport de stage déposé', $c->student->name.' a déposé son rapport de stage et sa fiche de notation ('.$c->company_name.').', 'Relire le rapport');
 
         return $c;
     }
 
     /** Décision de l'administration : seul chemin qui valide, renvoie ou rejette une convention ou un rapport. */
-    public function decider(Convention $convention, string $decision, ?string $message = null): Convention
+    public function decider(Convention $convention, string $decision, ?string $message = null, array $notes = []): Convention
     {
         abort_unless(auth()->user()?->can('admin.certificats') && isset(self::DECISIONS[$decision]), 403);
         [$from, $to, $title, $required] = self::DECISIONS[$decision];
@@ -182,18 +202,24 @@ class ConventionService
         if ($required && ! $message) {
             throw ValidationException::withMessages(['message' => 'Écrivez un message : l’étudiant doit comprendre votre décision.']);
         }
-        $c = $this->avecVerrou($convention, function (Convention $c) use ($from, $to, $title, $message, $decision) {
+        if ($decision === 'valider_rapport') {
+            $notes = \Illuminate\Support\Facades\Validator::make(['notes' => $notes],
+                collect(Convention::BAREME)->mapWithKeys(fn ($b, $k) => ['notes.'.$k => 'required|integer|min:0|max:'.$b[1]])->all(),
+                ['required' => 'À reporter.', 'integer' => 'Nombre entier.', 'min' => 'Entre 0 et le maximum.', 'max' => ':max au maximum.'])->validate()['notes'];
+            $notes = array_map('intval', array_replace(array_fill_keys(array_keys(Convention::BAREME), 0), $notes));
+        }
+        $c = $this->avecVerrou($convention, function (Convention $c) use ($from, $to, $title, $message, $decision, $notes) {
             $this->exiger($c, $from, 'message', 'L’état de cette convention a changé entre-temps. La page est à jour, vérifiez avant de décider.');
             $data = ['status' => $to, 'feedback' => $message];
             $data += match ($decision) {
                 'valider' => ['validated_at' => now(), 'validated_by' => auth()->id(), 'number' => $c->number ?? Convention::nextNumber()],
                 'rouvrir' => ['validated_at' => null, 'validated_by' => null],
-                'valider_rapport' => ['completed_at' => now()],
+                'valider_rapport' => ['completed_at' => now(), 'notation' => $notes],
                 'rouvrir_rapport' => ['completed_at' => null],
                 default => [],
             };
             $c->update($data);
-            $this->event($c, $title, $message);
+            $this->event($c, $title.($decision === 'valider_rapport' ? ' : '.$c->note().' / 100' : ''), $message);
 
             return $c;
         });
@@ -284,7 +310,7 @@ class ConventionService
             'valider' => ['Convention validée', 'Votre convention de stage avec '.$c->company_name.' est validée, signée et cachetée par l’EVC. Votre stage commence le '.max($c->starts_on, now()->startOfDay())->translatedFormat('j F Y').'.', 'ok', 'Voir ma convention'],
             'rouvrir' => ['Convention remise en vérification', 'L’EVC vérifie à nouveau votre convention de stage.', 'warn', 'Suivre ma convention'],
             'reprendre_rapport' => ['Rapport de stage à compléter', 'L’EVC a relu votre rapport de stage et vous demande de le compléter.', 'warn', 'Compléter mon rapport'],
-            'valider_rapport' => ['Stage validé', 'Votre rapport est validé. La condition de stage est remplie pour votre certification.', 'ok', 'Voir mon certificat'],
+            'valider_rapport' => ['Stage validé', 'Votre rapport est validé, avec la note de '.$c->note().' / 100. La condition de stage est remplie pour votre certification.', 'ok', 'Voir mon certificat'],
             'rouvrir_rapport' => ['Rapport remis en relecture', 'L’EVC relit à nouveau votre rapport de stage.', 'warn', 'Suivre ma convention'],
         };
         $c->student->user->notify(new Avis($titre, $texte.($message ? ' '.$message : ''), route($decision === 'valider_rapport' ? 'etudiant.certificat' : 'etudiant.convention'),
