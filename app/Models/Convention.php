@@ -169,8 +169,16 @@ class Convention extends Model
     /** Remplis automatiquement et non modifiables dans le PDF : identité de l'étudiant et partie de l'EVC. */
     public const CHAMPS_AUTO = ['st_nom', 'st_filiere', 'st_promo', 'numero', 'date_reception', 'dossier', 'evc_nom', 'date_validation', 'cachet_evc'];
 
-    /** Signature du signataire de la convention ; tant que ce fichier n'existe pas, seul le cachet est apposé. */
-    private const SIGNATURE_CONVENTION = 'assets/app/img/signature-pedagogie.png';
+    /**
+     * Signature du signataire de la convention. Elle reste dans le stockage privé du serveur (ni en ligne, ni dans le dépôt Git) ;
+     * tant que le fichier n'existe pas, seul le cachet est apposé.
+     */
+    public static function signatureConvention(): ?string
+    {
+        $f = storage_path('app/private/signature-pedagogie.png');
+
+        return is_file($f) ? $f : null;
+    }
 
     /** « Amandine Kra, Directrice pédagogique » : signe la convention pour l'EVC. */
     public static function signataire(): string
@@ -203,7 +211,7 @@ class Convention extends Model
             // Date, signature et cachet : seulement quand l'EVC a validé la convention
             'date_validation' => $this->validated_at?->format('d/m/Y'),
             'cachet_evc' => $this->validated_at ? array_values(array_filter([
-                is_file(public_path(self::SIGNATURE_CONVENTION)) ? [public_path(self::SIGNATURE_CONVENTION), 10, 62, 112] : null,
+                ($sig = self::signatureConvention()) ? [$sig, 14, 62, 108] : null,
                 [public_path('assets/app/img/cachet.png'), 9, 10, 114],
             ])) : null,
             'sign_stagiaire' => $this->student->user->name, 'sign_entreprise' => $i['ent_rep'] ?? null,

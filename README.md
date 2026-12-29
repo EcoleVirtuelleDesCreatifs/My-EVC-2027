@@ -153,6 +153,7 @@ dernier jour du stage, l'étudiant dépose son rapport ; avec la fiche de notati
 (barème sur 100, `Convention::BAREME`), dont l'administration reporte les notes ; une fois validé, la condition « Stage validé » de la certification est remplie.
 
 - Pour changer le modèle PDF : garder les noms des champs, puis `qpdf --object-streams=disable source.pdf resources/documents/convention-de-stage-evc.pdf`.
+- La signature de la convention est lue dans `storage/app/private/signature-pedagogie.png` (hors dépôt) ; sans ce fichier, seul le cachet est apposé.
 - `evc:stages` (chaque jour à 8 h 40) rappelle le rapport le dernier jour du stage et 7 jours après.
 - **Paramètres** : une date peut exempter les sessions terminées avant elle ; vide, le stage concerne tous les étudiants.
 
