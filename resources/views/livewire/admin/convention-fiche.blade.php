@@ -41,10 +41,10 @@
           <textarea class="form-control" id="cvDec" rows="3" wire:model="message" placeholder="Ex. : le cachet de l’entreprise manque en page 3."></textarea>
           <div class="cv-actions">
             @if ($rapport)
-              <button class="btn btn-primary" wire:click="decider('valider_rapport')" wire:confirm="Valider le rapport et les notes ? Le stage sera validé pour la certification." wire:loading.attr="disabled"><i class="fa-solid fa-circle-check"></i>Valider le rapport</button>
+              <button class="btn btn-primary" wire:click="decider('valider_rapport')" wire:confirm="Valider le rapport et les notes ? La fiche de notation recevra les notes, la signature du Directeur général et le cachet. Le stage sera validé pour la certification." wire:loading.attr="disabled"><i class="fa-solid fa-circle-check"></i>Valider le rapport</button>
               <button class="btn btn-ghost" wire:click="decider('reprendre_rapport')" wire:loading.attr="disabled"><i class="fa-solid fa-rotate"></i>Demander des compléments</button>
             @else
-              <button class="btn btn-primary" wire:click="decider('valider')" wire:confirm="Valider cette convention ? La date, la signature du directeur et le cachet de l’EVC s’inscriront dans le PDF. L’étudiant pourra commencer son stage." wire:loading.attr="disabled"><i class="fa-solid fa-circle-check"></i>Valider la convention</button>
+              <button class="btn btn-primary" wire:click="decider('valider')" wire:confirm="Valider cette convention ? La date et le cachet de l’EVC s’inscriront dans le PDF. L’étudiant pourra commencer son stage." wire:loading.attr="disabled"><i class="fa-solid fa-circle-check"></i>Valider la convention</button>
               @if ($st === 'deposee')<button class="btn btn-ghost" wire:click="decider('verifier')" wire:loading.attr="disabled"><i class="fa-solid fa-magnifying-glass"></i>Mettre en vérification</button>@endif
               <button class="btn btn-ghost" wire:click="decider('corriger')" wire:loading.attr="disabled"><i class="fa-solid fa-rotate"></i>Demander des ajustements</button>
               <button class="btn btn-ghost text-danger" wire:click="decider('rejeter')" wire:confirm="Rejeter cette convention ? L’étudiant devra en préparer une nouvelle." wire:loading.attr="disabled"><i class="fa-solid fa-ban"></i>Rejeter</button>
@@ -77,6 +77,7 @@
 
     <div class="stack">
       @if ($c->validated_at)<a class="btn btn-ghost w-100" href="{{ route('pdf.convention.remplie', ['convention' => $c, 'voir' => 1]) }}" target="_blank" rel="noopener"><i class="fa-solid fa-file-signature"></i>Convention cachetée</a>
+        <a class="btn btn-ghost w-100" href="{{ route('pdf.convention.fiche', ['convention' => $c, 'voir' => 1]) }}" target="_blank" rel="noopener"><i class="fa-solid fa-star-half-stroke"></i>{{ $c->note() !== null && $c->completed_at ? 'Fiche de notation cachetée' : 'Fiche de notation' }}</a>
         <a class="btn btn-ghost w-100" href="{{ route('pdf.convention', $c) }}" target="_blank" rel="noopener"><i class="fa-solid fa-stamp"></i>Avis de validation</a>@endif
       @if ($c->files->isNotEmpty())<x-panel title="Tous les dépôts" sub="Chaque version est conservée."><div class="stack-sm">@foreach ($c->files as $x)<x-convention-fichier :fichier="$x" />@endforeach</div></x-panel>@endif
       @if ($c->events->isNotEmpty())<x-panel title="Suivi"><x-convention-historique :convention="$c" /></x-panel>@endif

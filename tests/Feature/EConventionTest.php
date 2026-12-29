@@ -195,7 +195,14 @@ class EConventionTest extends TestCase
         $this->assertSame(['validee', 'EVC-STG-2027-0001', $admin->id], [$c->status, $c->number, $c->validated_by]);
         $this->actingAs($s->user)->get(route('pdf.convention', $c))->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $pdf = $this->ajouts($c);
-        $this->assertSame(2, substr_count($pdf, '/SMask'));
+        $this->assertSame(1, substr_count($pdf, '/SMask'));   // cachet ; la signature s'ajoute avec son fichier
+        foreach (['Amandine Kra', 'Amandine Kra, Directrice pédagogique'] as $t) {
+            $this->assertStringContainsString('<FEFF'.strtoupper(bin2hex(mb_convert_encoding($t, 'UTF-16BE'))).'>', $pdf);
+        }
+        $fiche = fn () => substr($this->actingAs($s->user)->get(route('pdf.convention.fiche', $c))->assertOk()->getContent(), filesize(resource_path('documents/fiche-de-notation-stage-evc.pdf')) - 1);
+        $dg = '<FEFF'.strtoupper(bin2hex(mb_convert_encoding('Bilé Bossombra, Directeur général', 'UTF-16BE'))).'>';
+        $this->assertStringContainsString($dg, $fiche());
+        $this->assertStringNotContainsString('/SMask', $fiche());   // pas de visa avant la validation des notes
         $this->assertStringContainsString(strtoupper(bin2hex(mb_convert_encoding('03/05/2027', 'UTF-16BE'))), $pdf);
         $this->assertFalse($s->fresh()->certificationChecks($f)[self::CONDITION]);
 
@@ -214,6 +221,8 @@ class EConventionTest extends TestCase
             ->set('notes', ['application' => 31, 'delais' => 16, 'autonomie' => 17, 'collaboration' => 12, 'rapport' => 13])->call('decider', 'valider_rapport')->assertHasErrors('notes.application')
             ->set('notes.application', 25)->call('decider', 'valider_rapport')->assertHasNoErrors()->assertSee('83 / 100');
         $this->assertSame(['terminee', 83], [$c->fresh()->status, $c->fresh()->note()]);
+        $this->assertSame(2, substr_count($fiche(), '/SMask'));   // signature du Directeur général et cachet
+        $this->assertStringContainsString('<FEFF'.strtoupper(bin2hex(mb_convert_encoding('83', 'UTF-16BE'))).'>', $fiche());
         $this->assertTrue($s->fresh()->certificationChecks($f)[self::CONDITION]);
         $this->actingAs($s->user)->get(route('etudiant.certificat'))->assertOk()->assertSee(self::CONDITION);
         $this->actingAs($s->user)->get(route('etudiant.convention'))->assertOk()->assertSee('Stage validé : 83 / 100')->assertSee('Le cachet manque');
