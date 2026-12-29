@@ -18,7 +18,7 @@
           <div class="steps-line mb-3">@foreach ($row['checks'] as $done)<span class="{{ $done ? 'on' : '' }}"></span>@endforeach</div>
           <ul class="list-unstyled d-flex flex-column gap-2 mb-3">
             @foreach ($row['checks'] as $label => $done)
-              <li class="d-flex gap-2 align-items-center small"><i class="fa-solid {{ $done ? 'fa-circle-check text-success' : 'fa-circle muted' }}"></i>{{ $label }}</li>
+              <li class="d-flex gap-2 align-items-center small"><i class="fa-solid {{ $done ? 'fa-circle-check text-success' : 'fa-circle muted' }}"></i>{{ $label }}@if (! $done && str_starts_with($label, 'Stage')) <a class="link-evc ms-auto" href="{{ route('etudiant.convention', ['formation' => $row['f']->id]) }}" wire:navigate>Mon e-convention</a>@endif</li>
             @endforeach
           </ul>
           <x-pill :tone="$ok === count($row['checks']) ? 'ok' : 'mute'" :class="$ok !== count($row['checks']) ? 'text-white' : ''">{{ $ok === count($row['checks']) ? 'Éligible : en attente du jury' : $ok.' / '.count($row['checks']).' conditions remplies' }}</x-pill>

@@ -47,12 +47,20 @@ class Accueil extends Page
             ['Premier cours rejoint', $s->presences()->exists(), 'etudiant.cours'],
             ['Premier projet démarré', $s->assignments()->whereHas('submissions')->exists(), 'etudiant.projets'],
         ];
+        // E-convention : seulement quand l'étudiant a quelque chose à faire
+        $stage = $s->conventions()->get()->first(fn ($c) => $c->attendEtudiant());
+        $stageAction = $stage ? ['tone' => $stage->status === 'validee' ? 'warn' : 'bad', 'k' => 'Mon stage', 't' => match ($stage->status) {
+            'validee' => 'Votre rapport de stage est à déposer', 'rapport_a_reprendre' => 'Votre rapport de stage est à compléter', 'rejetee' => 'Votre convention de stage est rejetée', default => 'Votre convention de stage est à ajuster',
+        }, 's' => $stage->feedback ? str($stage->feedback)->limit(140)->toString() : 'Stage chez '.$stage->company_name.', terminé le '.$stage->ends_on?->translatedFormat('j F').'.',
+            'btn' => ['route' => route('etudiant.convention', ['formation' => $stage->formation_id]), 'l' => 'Ouvrir mon e-convention', 'ic' => 'fa-file-contract']] : null;
         $action = match (true) {
+            $readOnly && $stageAction => $stageAction,
             $readOnly => ['tone' => 'calm', 'k' => 'Formation terminée', 't' => 'Bravo pour votre parcours à l’EVC !', 's' => 'Retrouvez vos réalisations validées dans votre portfolio et téléchargez votre certificat lorsqu’il est délivré.',
                 'btn' => ['route' => route('etudiant.portfolio'), 'l' => 'Voir mon portfolio', 'ic' => 'fa-swatchbook']],
             (bool) $live => ['tone' => 'live', 'k' => 'Aujourd\'hui', 't' => 'Cours en direct : '.$live->title, 's' => $live->hours().' · '.($live->mode === 'virtuel' ? 'en ligne' : 'en salle').' · '.$live->trainer?->name,
                 'btn' => in_array($live->id, $checked) && $live->meet_url ? ['url' => $live->meet_url, 'l' => 'Rejoindre le cours', 'ic' => 'fa-video'] : ['wire' => 'rejoindre('.$live->id.')', 'l' => $live->mode === 'virtuel' ? 'Rejoindre le cours' : 'Je suis présent', 'ic' => $live->mode === 'virtuel' ? 'fa-video' : 'fa-check']],
             (bool) $late => ['tone' => 'bad', 'k' => 'En retard', 't' => $late->project->title, 's' => 'Ce projet était à rendre '.mb_strtolower($late->dueText()).'. Rendez-le dès que possible.', 'btn' => ['route' => route('etudiant.projet', $late), 'l' => 'Rendre mon projet', 'ic' => 'fa-upload']],
+            (bool) $stageAction => $stageAction,
             (bool) $payLate => ['tone' => 'bad', 'k' => 'Paiement en retard', 't' => fcfa($payLate->remaining()).' à régler', 's' => 'Échéance du '.$payLate->due_on->translatedFormat('j F').' dépassée.', 'btn' => ['route' => route('etudiant.paiements'), 'l' => 'Payer maintenant', 'ic' => 'fa-money-bill-wave']],
             (bool) $fresh => ['tone' => 'new', 'k' => 'Nouveau projet', 't' => $fresh->project->title, 's' => 'À rendre '.mb_strtolower($fresh->dueText()).'. Lisez les consignes puis démarrez.', 'btn' => ['route' => route('etudiant.projet', $fresh), 'l' => 'Voir et démarrer', 'ic' => 'fa-play']],
             (bool) $quiz => ['tone' => 'new', 'k' => 'Quiz disponible', 't' => $quiz->title, 's' => $quiz->questions()->count().' questions · '.$quiz->duration_min.' min'.($quiz->closes_at ? ' · jusqu\'au '.$quiz->closes_at->translatedFormat('j F') : '').'.', 'btn' => ['route' => route('etudiant.quiz.passer', $quiz), 'l' => 'Passer le quiz', 'ic' => 'fa-list-check']],

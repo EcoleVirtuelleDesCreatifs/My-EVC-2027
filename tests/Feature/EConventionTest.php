@@ -1,0 +1,235 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Admin\ConventionFiche;
+use App\Livewire\Admin\Conventions;
+use App\Livewire\Etudiant\Accueil;
+use App\Livewire\Etudiant\Convention as Ecran;
+use App\Models\Convention;
+use App\Models\Promotion;
+use App\Notifications\Avis;
+use App\Support\FormulairePdf;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class EConventionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const CONDITION = 'Stage validé (convention et rapport)';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2027-05-03 10:00:00');
+        Storage::fake('local');
+        Notification::fake();
+        $this->seedBase();
+    }
+
+    private function infos(array $plus = []): array
+    {
+        return $plus + ['st_naissance' => '12/03/2002 à Bouaké', 'st_tel' => '0102030405', 'st_mail' => 'aicha@example.com', 'ent_nom' => 'Société Éléphant (SARL)', 'ent_secteur' => 'Communication',
+            'ent_adresse' => 'Cocody, Abidjan', 'ent_tel' => '2722000000', 'ent_mail' => 'rh@example.com', 'ent_rep' => 'M. Koffi', 'ent_fonction' => 'Gérant', 'mode' => 'presentiel', 'lieu' => 'Cocody',
+            'transport' => '25000', 'du' => '2027-05-10', 'au' => '2027-06-09', 'tuteur' => 'Mme Yao', 'missions' => 'Créer des visuels pour les réseaux sociaux'];
+    }
+
+    private function pdf(string $nom = 'signee.pdf'): UploadedFile
+    {
+        return UploadedFile::fake()->create($nom, 200, 'application/pdf');
+    }
+
+    private function remplie($s): Convention
+    {
+        Livewire::actingAs($s->user)->test(Ecran::class)->set('infos', $this->infos())->call('telecharger')->assertHasNoErrors();
+
+        return Convention::sole();
+    }
+
+    private function deposee($s): Convention
+    {
+        $c = $this->remplie($s);
+        Livewire::actingAs($s->user)->test(Ecran::class)->set('fichier', $this->pdf())->set('approuve', true)->call('deposer')->assertHasNoErrors();
+
+        return $c->fresh();
+    }
+
+    public function test_l_etudiant_remplit_sa_convention_dans_son_espace_et_le_pdf_reprend_ses_reponses(): void
+    {
+        $s = $this->makeStudent(['DG']);
+        $this->actingAs($s->user)->get(route('etudiant.convention'))->assertOk()->assertSee('Remplir ma convention')->assertDontSee('Déposer ma convention');
+        $this->assertSame(0, Convention::count());
+
+        // Chaque champ quitté est enregistré ; le dernier jour est proposé un mois après
+        $page = Livewire::actingAs($s->user)->test(Ecran::class)->set('infos.ent_nom', 'Société Éléphant')->assertHasNoErrors()->assertSee('Enregistré à')
+            ->set('infos.du', '2027-05-10')->assertSet('infos.au', '2027-06-09');
+        $c = Convention::sole();
+        $this->assertSame(['brouillon', 'Société Éléphant', '2027-06-09'], [$c->status, $c->company_name, $c->ends_on->toDateString()]);
+
+        // Incomplet : pas de téléchargement
+        $page->call('telecharger')->assertHasErrors(['infos.ent_mail', 'infos.missions', 'infos.mode'])->assertNoRedirect();
+        $page->set('infos', $this->infos(['au' => '2027-05-20']))->call('telecharger')->assertHasErrors('infos.au');
+        $page->set('infos', $this->infos(['transport' => '']))->call('telecharger')->assertHasErrors('infos.transport');
+        $page->set('infos', $this->infos())->call('telecharger')->assertHasNoErrors()->assertRedirect(route('pdf.convention.remplie', $c));
+        $this->assertSame('a_signer', $c->fresh()->status);
+
+        $r = $this->actingAs($s->user)->get(route('pdf.convention.remplie', $c))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $utf16 = fn ($t) => strtoupper(bin2hex(mb_convert_encoding($t, 'UTF-16BE')));
+        foreach (['Société Éléphant (SARL)', $s->user->name, '10/05/2027', '25 000', 'Créer des visuels pour les réseaux sociaux'] as $t) {
+            $this->assertStringContainsString('<FEFF'.$utf16($t).'>', $r->getContent());
+        }
+        $this->assertStringContainsString('/AS /Yes', $r->getContent());
+        $this->actingAs($this->makeStudent(['DG'])->user)->get(route('pdf.convention.remplie', $c))->assertForbidden();
+    }
+
+    public function test_parcours_complet_avec_ajustements_rapport_et_certification(): void
+    {
+        $s = $this->makeStudent(['DG']);
+        $f = $s->formations->first();
+        $admin = $this->makeStaff('Super Administrateur');
+        $this->assertFalse($s->certificationChecks($f)[self::CONDITION]);
+
+        $this->remplie($s);
+        Livewire::actingAs($s->user)->test(Ecran::class)->set('fichier', $this->pdf())->call('deposer')->assertHasErrors('approuve');
+        Livewire::actingAs($s->user)->test(Ecran::class)->set('fichier', UploadedFile::fake()->create('x.exe', 5))->set('approuve', true)->call('deposer')->assertHasErrors('fichier');
+        $c = $this->deposee($s);
+        $this->assertSame('deposee', $c->status);
+        Notification::assertSentTo($admin, Avis::class, fn ($n) => $n->title === 'Convention de stage déposée');
+
+        $this->actingAs($admin)->get(route('admin.conventions'))->assertOk()->assertSee($s->user->name)->assertSee('Société Éléphant');
+        $fiche = Livewire::actingAs($admin)->test(ConventionFiche::class, ['convention' => $c])->assertSee('signee.pdf')->call('decider', 'verifier')->assertHasNoErrors();
+        $this->assertSame('verification', $c->fresh()->status);
+        Livewire::actingAs($s->user)->test(Ecran::class)->set('fichier', $this->pdf())->set('approuve', true)->call('deposer')->assertHasErrors();
+        Livewire::actingAs($s->user)->test(Ecran::class)->set('infos.ent_nom', 'Autre')->assertHasErrors('infos');
+        $this->assertSame('Société Éléphant (SARL)', $c->fresh()->company_name);
+
+        // Plusieurs retours, message obligatoire
+        $this->actingAs($admin);
+        $fiche->call('decider', 'corriger')->assertHasErrors('message');
+        $fiche->set('message', 'Le cachet manque en page 3.')->call('decider', 'corriger')->assertHasNoErrors();
+        Notification::assertSentTo($s->user, Avis::class, fn ($n) => $n->title === 'Convention à ajuster' && str_contains($n->body, 'cachet'));
+        Livewire::actingAs($s->user)->test(Accueil::class)->assertSee('Votre convention de stage est à ajuster')->assertSee('Le cachet manque');
+        Livewire::actingAs($s->user)->test(Ecran::class)->assertSee('Le cachet manque')->set('fichier', $this->pdf('v2.pdf'))->set('approuve', true)->call('deposer')->assertHasNoErrors();
+        $this->assertSame([2, 1], $c->files()->pluck('version')->all());
+
+        $this->actingAs($admin)->get(route('pdf.convention', $c))->assertNotFound();
+        Livewire::actingAs($admin)->test(ConventionFiche::class, ['convention' => $c->fresh()])->call('decider', 'valider')->assertHasNoErrors();
+        $c->refresh();
+        $this->assertSame(['validee', 'EVC-STG-2027-0001', $admin->id], [$c->status, $c->number, $c->validated_by]);
+        $this->actingAs($s->user)->get(route('pdf.convention', $c))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertFalse($s->fresh()->certificationChecks($f)[self::CONDITION]);
+
+        // Rapport : fermé avant la fin du stage
+        Livewire::actingAs($s->user)->test(Ecran::class)->assertDontSee('Déposer mon rapport')->set('rapport', $this->pdf('r.pdf'))->call('deposerRapport')->assertHasErrors('rapport');
+        $this->travelTo('2027-06-09 09:00:00');
+        $this->artisan('evc:stages')->expectsOutputToContain('1 rappel')->assertSuccessful();
+        Notification::assertSentTo($s->user, Avis::class, fn ($n) => $n->title === 'Rapport de stage à déposer');
+        Livewire::actingAs($s->user)->test(Ecran::class)->assertSee('Déposer mon rapport')->set('rapport', $this->pdf('rapport.pdf'))->set('attestation', $this->pdf('attestation.pdf'))->call('deposerRapport')->assertHasNoErrors();
+        $this->assertSame('rapport_depose', $c->fresh()->status);
+        $this->assertSame(4, $c->files()->count());
+
+        Livewire::actingAs($admin)->test(ConventionFiche::class, ['convention' => $c->fresh()])->set('message', 'Ajoutez le bilan.')->call('decider', 'reprendre_rapport')->assertHasNoErrors();
+        Livewire::actingAs($s->user)->test(Ecran::class)->assertSee('Ajoutez le bilan.')->set('rapport', $this->pdf('rapport2.pdf'))->call('deposerRapport')->assertHasNoErrors();
+        Livewire::actingAs($admin)->test(ConventionFiche::class, ['convention' => $c->fresh()])->call('decider', 'valider_rapport')->assertHasNoErrors();
+        $this->assertSame('terminee', $c->fresh()->status);
+        $this->assertTrue($s->fresh()->certificationChecks($f)[self::CONDITION]);
+        $this->actingAs($s->user)->get(route('etudiant.certificat'))->assertOk()->assertSee(self::CONDITION);
+        $this->actingAs($s->user)->get(route('etudiant.convention'))->assertOk()->assertSee('Stage validé')->assertSee('Le cachet manque');
+    }
+
+    public function test_un_rejet_permet_une_nouvelle_convention(): void
+    {
+        $s = $this->makeStudent(['CM']);
+        $c = $this->deposee($s);
+        $admin = $this->makeStaff('Super Administrateur');
+        Livewire::actingAs($admin)->test(ConventionFiche::class, ['convention' => $c])->set('message', 'Entreprise sans lien avec la filière.')->call('decider', 'rejeter')->assertHasNoErrors();
+        Livewire::actingAs($s->user)->test(Ecran::class)->assertSee('Préparer une nouvelle convention')->set('infos.ent_nom', 'Studio Baobab')->set('fichier', $this->pdf())->set('approuve', true)->call('deposer')->assertHasNoErrors();
+        $this->assertSame(['deposee', 'Studio Baobab'], [$c->fresh()->status, $c->fresh()->company_name]);
+        // Une décision déjà prise ne peut pas être rejouée
+        $c->update(['status' => 'validee']);
+        Livewire::actingAs($admin)->test(ConventionFiche::class, ['convention' => $c->fresh()])->call('decider', 'valider')->assertHasErrors('message');
+    }
+
+    public function test_seuls_l_etudiant_et_l_administration_habilitee_accedent_au_dossier(): void
+    {
+        $s = $this->makeStudent(['DG']);
+        $c = $this->deposee($s);
+        $file = $c->files()->first();
+        $this->actingAs($s->user)->get(route('fichier.convention', $file))->assertOk()->assertDownload('signee.pdf');
+        $this->actingAs($s->user)->get(route('admin.convention', $c))->assertForbidden();
+        $this->actingAs($this->makeStudent(['DG'])->user)->get(route('fichier.convention', $file))->assertForbidden();
+        $finance = $this->makeStaff('Responsable financier');
+        $this->actingAs($finance)->get(route('admin.conventions'))->assertForbidden();
+        $this->actingAs($finance)->get(route('fichier.convention', $file))->assertForbidden();
+        $pedago = $this->makeStaff('Responsable pédagogique');
+        $this->actingAs($pedago)->get(route('admin.convention', $c))->assertOk()->assertSee('Valider la convention');
+        $this->actingAs($pedago)->get(route('fichier.convention', ['file' => $file, 'voir' => 1]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_dispense_et_sessions_exemptees(): void
+    {
+        $s = $this->makeStudent(['DG']);
+        $f = $s->formations->first();
+        $admin = $this->makeStaff('Super Administrateur');
+        $page = Livewire::actingAs($admin)->test(Conventions::class)->set('vue', 'sans')->assertSee($s->user->name)->call('ouvrirDispense', $s->id, $f->id);
+        $page->call('confirmerDispense')->assertHasErrors('motif');
+        $page->set('motif', 'Déjà salarié du secteur')->call('confirmerDispense')->assertHasNoErrors()->assertDontSee($s->matricule);
+        $this->assertTrue($s->fresh()->certificationChecks($f)[self::CONDITION]);
+        Livewire::actingAs($admin)->test(ConventionFiche::class, ['convention' => Convention::sole()])->call('annulerDispense');
+        $this->assertFalse($s->fresh()->certificationChecks($f)[self::CONDITION]);
+
+        $ancien = $this->makeStudent(['DG']);
+        $p = Promotion::create(['name' => 'Ancienne', 'starts_on' => '2026-06-01', 'ends_on' => '2026-10-01', 'status' => 'terminee']);
+        $ancien->update(['promotion_id' => $p->id]);
+        $ancien->enrollments()->update(['promotion_id' => $p->id]);
+        $ancien = $ancien->fresh();
+        $this->assertArrayHasKey(self::CONDITION, $ancien->certificationChecks($f));
+        \App\Models\Setting::put('stage_depuis', '2027-01-01');
+        $ancien = $ancien->fresh();
+        $this->assertArrayNotHasKey(self::CONDITION, $ancien->certificationChecks($f));
+        $this->actingAs($ancien->user)->get(route('etudiant.convention'))->assertOk()->assertSee('Aucun stage à effectuer');
+    }
+
+    public function test_le_rapport_reste_possible_quand_la_formation_est_terminee(): void
+    {
+        $s = $this->makeStudent(['DG']);
+        $c = $this->deposee($s);
+        $c->update(['status' => 'validee', 'validated_at' => now(), 'number' => 'EVC-STG-2027-0009']);
+        Promotion::query()->update(['ends_on' => '2027-06-01']);
+        $this->travelTo('2027-06-20 09:00:00');
+        $this->assertTrue($s->fresh()->isReadOnly());
+        Livewire::actingAs($s->user->fresh())->test(Accueil::class)->assertSee('Votre rapport de stage est à déposer');
+        Livewire::actingAs($s->user->fresh())->test(Ecran::class)->set('rapport', $this->pdf('r.pdf'))->call('deposerRapport')->assertHasNoErrors();
+        $this->assertSame('rapport_depose', $c->fresh()->status);
+    }
+
+    public function test_l_e_convention_est_dans_tous_les_espaces_etudiants(): void
+    {
+        foreach (['DG', 'CM', 'GIA'] as $code) {
+            $s = $this->makeStudent([$code]);
+            $this->actingAs($s->user)->get(route('etudiant.accueil'))->assertOk()->assertSee('href="'.route('etudiant.convention').'"', false);
+            $this->actingAs($s->user)->get(route('etudiant.convention'))->assertOk()->assertSee('Remplir ma convention');
+        }
+        // Formation terminée (compte en lecture seule) : visible et utilisable aussi
+        Promotion::query()->update(['ends_on' => '2027-04-01']);
+        $u = $s->user->fresh();
+        $this->assertTrue($u->student->isReadOnly());
+        $this->actingAs($u)->get(route('etudiant.accueil'))->assertOk()->assertSee('href="'.route('etudiant.convention').'"', false);
+        Livewire::actingAs($u)->test(Ecran::class)->set('infos', $this->infos())->call('telecharger')->assertHasNoErrors();
+        $this->assertSame('a_signer', Convention::sole()->status);
+    }
+
+    public function test_le_modele_pdf_contient_tous_les_champs_du_formulaire(): void
+    {
+        $modele = file_get_contents(\App\Services\ConventionService::modele());
+        foreach (array_merge(array_diff(array_keys(Convention::CHAMPS), ['mode']), ['st_nom', 'st_filiere', 'st_promo', 'presentiel', 'en_ligne', 'sign_stagiaire', 'sign_entreprise']) as $k) {
+            $this->assertStringContainsString('/T ('.$k.')', $modele, $k);
+        }
+        $this->assertStringStartsWith(rtrim($modele), FormulairePdf::remplir(\App\Services\ConventionService::modele(), ['st_nom' => 'Test']));
+    }
+}

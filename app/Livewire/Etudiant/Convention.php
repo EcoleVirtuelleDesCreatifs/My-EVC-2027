@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Livewire\Etudiant;
+
+use App\Livewire\Page;
+use App\Models\Convention as Modele;
+use App\Models\Formation;
+use App\Services\ConventionService;
+use Illuminate\Support\Carbon;
+use Livewire\Attributes\Url;
+use Livewire\WithFileUploads;
+
+/**
+ * E-convention de l'étudiant : remplir le formulaire (inscrit au fur et à mesure dans le PDF officiel), télécharger, faire signer,
+ * déposer, suivre la validation, puis déposer le rapport de stage.
+ */
+class Convention extends Page
+{
+    use WithFileUploads;
+
+    #[Url(as: 'formation', except: null)]
+    public ?int $formationId = null;
+
+    public array $infos = [];
+
+    public $fichier = null;
+
+    public bool $approuve = false;
+
+    public $rapport = null;
+
+    public $attestation = null;
+
+    public string $message = '';
+
+    public ?string $enregistre = null;   // heure du dernier enregistrement automatique
+
+    public bool $modifier = false;       // formulaire rouvert après le téléchargement
+
+    public function mount(): void
+    {
+        $f = $this->formationsConcernees();
+        if (! $f->contains('id', $this->formationId)) {
+            $this->formationId = $f->first()?->id;
+        }
+        $this->remplir();
+    }
+
+    public function updatedFormationId(): void
+    {
+        $this->formation();
+        $this->reset('fichier', 'approuve', 'rapport', 'attestation', 'message', 'enregistre', 'modifier');
+        $this->resetErrorBag();
+        $this->remplir();
+    }
+
+    /** Chaque champ quitté est enregistré : le PDF reprend toujours la dernière saisie. */
+    public function updatedInfos(mixed $value, ?string $key, ConventionService $svc): void
+    {
+        // Un mois après le début, sauf si le dernier jour est déjà choisi
+        if ($key === 'du' && ($this->infos['au'] ?? '') === '' && preg_match('/^20\d{2}-\d{2}-\d{2}$/', (string) $value)) {
+            $this->infos['au'] = Carbon::parse($value)->addMonthNoOverflow()->subDay()->toDateString();
+        }
+        if ($key) {
+            $this->resetErrorBag('infos.'.$key);
+        }
+        $this->validate(collect(Modele::CHAMPS)->mapWithKeys(fn ($c, $k) => ['infos.'.$k => 'nullable|string|max:'.$c[1]])->all(), ['max' => 'Texte trop long : :max caractères au maximum.']);
+        $svc->enregistrer($this->student(), $this->formation(), $this->infos);
+        $this->enregistre = now()->format('H\hi');
+    }
+
+    /** Vérifie que tout est rempli, puis lance le téléchargement du PDF. */
+    public function telecharger(ConventionService $svc): void
+    {
+        $c = $this->finaliser($svc);
+        $this->modifier = false;
+        $this->redirect(route('pdf.convention.remplie', $c));
+    }
+
+    public function deposer(ConventionService $svc): void
+    {
+        $this->validate(['fichier' => 'required|file|max:20480|mimes:pdf,jpg,jpeg,png', 'approuve' => 'accepted'],
+            ['fichier.required' => 'Joignez la convention signée.', 'fichier.mimes' => 'Formats acceptés : PDF, JPG ou PNG.', 'fichier.max' => 'Le fichier ne doit pas dépasser 20 Mo.',
+                'approuve.accepted' => 'Confirmez que vous avez lu et approuvé la convention.']);
+        $c = $this->convention();
+        abort_unless($c && $c->filled_at, 422);
+        if ($c->status !== 'deposee') {   // après une correction, les réponses doivent rester complètes
+            $c = $this->finaliser($svc);
+        }
+        $svc->deposer($c, $this->fichier);
+        $this->reset('fichier', 'approuve', 'modifier');
+        $this->toast('Convention déposée. L’EVC est prévenue et va la vérifier.');
+    }
+
+    public function deposerRapport(ConventionService $svc): void
+    {
+        $c = $this->convention();
+        abort_unless($c, 422);
+        $this->validate(['rapport' => 'required|file|max:20480|mimes:pdf,doc,docx,odt', 'attestation' => 'nullable|file|max:20480|mimes:pdf,jpg,jpeg,png', 'message' => 'nullable|string|max:2000'],
+            ['rapport.required' => 'Joignez votre rapport de stage.', 'rapport.mimes' => 'Formats acceptés : PDF, Word ou OpenDocument.', 'attestation.mimes' => 'Formats acceptés : PDF, JPG ou PNG.',
+                'rapport.max' => 'Le rapport ne doit pas dépasser 20 Mo.', 'attestation.max' => 'L’attestation ne doit pas dépasser 20 Mo.']);
+        $svc->deposerRapport($c, $this->rapport, $this->attestation, trim($this->message) ?: null);
+        $this->reset('rapport', 'attestation', 'message');
+        $this->toast('Rapport déposé. L’EVC est prévenue et va le relire.');
+    }
+
+    public function render()
+    {
+        $s = $this->student();
+        $formations = $this->formationsConcernees();
+        $f = $formations->firstWhere('id', $this->formationId);
+        $c = $this->convention()?->load('files', 'events.user');
+        $requis = array_keys(array_filter(Modele::CHAMPS, fn ($x) => $x[2]));
+        $remplis = count(array_filter($requis, fn ($k) => trim((string) ($this->infos[$k] ?? '')) !== ''));
+
+        return $this->page('livewire.etudiant.convention', compact('s', 'formations', 'f', 'c') + ['remplis' => $remplis, 'total' => count($requis)],
+            'E-convention de stage', 'Espace étudiant <span class="sep">›</span> E-convention');
+    }
+
+    private function finaliser(ConventionService $svc): Modele
+    {
+        $presentiel = in_array($this->infos['mode'] ?? '', ['presentiel', 'mixte'], true);
+        $rules = collect(Modele::CHAMPS)->mapWithKeys(fn ($c, $k) => ['infos.'.$k => [$c[2] ? 'required' : 'nullable', 'string', 'max:'.$c[1]]])->all();
+        $rules['infos.st_mail'][] = $rules['infos.ent_mail'][] = 'email';
+        $rules['infos.mode'][] = 'in:'.implode(',', array_keys(Modele::MODES));
+        $rules['infos.lieu'][0] = $rules['infos.transport'][0] = $presentiel ? 'required' : 'nullable';
+        $rules['infos.transport'][] = $rules['infos.indemnite'][] = 'regex:/^\d+$/';
+        $rules['infos.du'][] = $rules['infos.au'][] = 'date_format:Y-m-d';
+        $rules['infos.au'][] = function ($a, $v, $fail) {
+            $du = \DateTime::createFromFormat('!Y-m-d', (string) ($this->infos['du'] ?? ''));
+            $au = \DateTime::createFromFormat('!Y-m-d', (string) $v);
+            if ($du && $au && (int) $du->diff($au)->format('%r%a') + 1 < Modele::MIN_DAYS) {
+                $fail('Le stage dure un mois : choisissez un dernier jour plus éloigné.');
+            }
+        };
+        try {
+            $this->validate($rules, ['required' => 'À remplir.', 'email' => 'Adresse e-mail invalide.', 'max' => 'Texte trop long : :max caractères au maximum.', 'regex' => 'Un nombre, sans espace ni point.',
+                'in' => 'Choisissez une option.', 'date_format' => 'Date invalide.']);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->modifier = true;
+            $this->toast('Il manque des informations : elles sont signalées en rouge.', 'warn');
+            throw $e;
+        }
+
+        return $svc->finaliser($svc->enregistrer($this->student(), $this->formation(), $this->infos));
+    }
+
+    private function formationsConcernees()
+    {
+        $s = $this->student();
+
+        return $s->formations->filter(fn ($f) => $s->stageRequis($f))->values();
+    }
+
+    private function formation(): Formation
+    {
+        return $this->formationsConcernees()->firstWhere('id', $this->formationId) ?? abort(403);
+    }
+
+    private function convention(): ?Modele
+    {
+        return $this->student()->conventions()->firstWhere('formation_id', $this->formationId);
+    }
+
+    private function remplir(): void
+    {
+        $s = $this->student();
+        $infos = $this->convention()?->infos;
+        $defaut = $infos ? [] : ['st_naissance' => $s->birth_date ? $s->birth_date->format('d/m/Y').' à ' : '', 'st_tel' => (string) $s->user->phone, 'st_mail' => $s->user->email];
+        $this->infos = collect(Modele::CHAMPS)->map(fn ($c, $k) => (string) ($infos[$k] ?? $defaut[$k] ?? ''))->all();
+    }
+}

@@ -51,10 +51,13 @@ class Menu
         $reco = $s && RecoProject::ouvertsPour($s->id)->isNotEmpty();   // masqué tant qu'aucune entreprise n'est attribuée
         $rapport = $s ? max(0, $s->formations->count() - $s->finalReports()->whereIn('formation_id', $fids)->whereIn('status', ['depose', 'valide'])->count()) : 0;
 
+        $stage = $s && $s->formations->contains(fn ($f) => $s->stageRequis($f));
+        $stageAFaire = $s ? $s->conventions->filter->attendEtudiant()->count() : 0;
+
         $flat = array_values(array_filter([['etudiant.accueil', 'Accueil', 'fa-house-chimney'], ['etudiant.cours', 'Mes cours', 'fa-calendar-days'], ['etudiant.projets', 'Mes projets', 'fa-pen-nib', $open],
             ['myevc.messagerie', 'Messages', 'fa-message', Conversation::unreadCount($u)], ['etudiant.paiements', 'Paiements', 'fa-credit-card']]));
         $formation = array_values(array_filter([['etudiant.demarrage', 'Outils de démarrage', 'fa-toolbox'], ['etudiant.quiz', 'Quiz', 'fa-list-check', $quiz], ['etudiant.webtv', 'Vidéos des cours', 'fa-tv'],
-            $reco ? ['etudiant.reco', 'RECO 60', 'fa-hourglass-half'] : null, ['etudiant.rapport', 'Rapport de fin', 'fa-file-signature', $rapport], ['etudiant.bibliotheque', 'Bibliothèque', 'fa-book-bookmark', $new]]));
+            $reco ? ['etudiant.reco', 'RECO 60', 'fa-hourglass-half'] : null, $stage ? ['etudiant.convention', 'E-convention', 'fa-file-contract', $stageAFaire] : null, ['etudiant.rapport', 'Rapport de fin', 'fa-file-signature', $rapport], ['etudiant.bibliotheque', 'Bibliothèque', 'fa-book-bookmark', $new]]));
         $vitrine = [['etudiant.portfolio', 'Mon portfolio', 'fa-swatchbook'], ['etudiant.publications', 'Mes publications', 'fa-images'], ['etudiant.dossier', 'Mon dossier pro', 'fa-id-card-clip'], ['etudiant.offres', 'Offres d’emploi', 'fa-briefcase'], ['etudiant.certificat', 'Certificat', 'fa-award']];
 
         if (LectureSeule::applies($u)) {
@@ -122,7 +125,7 @@ class Menu
                 ['admin.quiz', 'Quiz', 'fa-list-check', null, 'qcm'],
                 ['admin.webtv', 'Web TV', 'fa-tv', null, 'webtv'],
             ], true],
-            ['Scolarité', [['admin.formations', 'Formations et sessions', 'fa-book-open', null, 'formations'], ['admin.seances', 'Séances', 'fa-calendar-days', null, 'formations'], ['admin.certificats', 'Certificats', 'fa-award', null, 'certificats']], true],
+            ['Scolarité', [['admin.formations', 'Formations et sessions', 'fa-book-open', null, 'formations'], ['admin.seances', 'Séances', 'fa-calendar-days', null, 'formations'], ['admin.conventions', 'E-conventions', 'fa-file-contract', fn () => \App\Models\Convention::whereIn('status', \App\Models\Convention::A_TRAITER)->count(), 'certificats'], ['admin.certificats', 'Certificats', 'fa-award', null, 'certificats']], true],
             ['Finances', [['admin.finances', 'Finances', 'fa-wallet', null, 'finances']], true],
             ['Contenus', [['admin.bibliotheque', 'Bibliothèque', 'fa-book-bookmark', null, 'bibliotheque'], ['admin.demarrage', 'Démarrage et classes', 'fa-toolbox', null, 'bibliotheque'], ['admin.actualites', 'Actualités', 'fa-newspaper', null, 'actualites'], ['admin.messages', 'Messages du site', 'fa-envelope', fn () => ContactMessage::whereNull('handled_at')->count(), 'messages']], true],
             ['Système', [['admin.utilisateurs', 'Utilisateurs et rôles', 'fa-shield-halved', null, 'utilisateurs'], ['admin.audit', 'Journal d\'audit', 'fa-fingerprint', null, 'audit'], ['admin.parametres', 'Paramètres', 'fa-gear', null, 'parametres']], true],
