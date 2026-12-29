@@ -20,8 +20,11 @@ class FormulairePdf
 
     private const COULEUR = '.1176 .1059 .2941 rg';
 
-    /** @param array<string, string|bool|null> $valeurs nom du champ => texte, ou true pour cocher une case */
-    public static function remplir(string $modele, array $valeurs): string
+    /**
+     * @param array<string, string|bool|array|null> $valeurs nom du champ => texte, true pour cocher une case, ou images à dessiner : [[fichier PNG, x, y, largeur en points], …]
+     * @param list<string> $verrouilles champs en lecture seule dans le PDF
+     */
+    public static function remplir(string $modele, array $valeurs, array $verrouilles = []): string
     {
         $pdf = file_get_contents($modele);
         if ($pdf === false || ! preg_match('/trailer <<(.*?)>>\s*startxref\s+(\d+)\s+%%EOF\s*$/s', $pdf, $fin) || ! preg_match('/\/Size (\d+)/', $fin[1], $size)) {
@@ -37,8 +40,14 @@ class FormulairePdf
             if (! preg_match('/ \/T \((\w+)\)/', $dict, $t) || ! preg_match('/\/Rect \[ ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) \]/', $dict, $r)) {
                 continue;
             }
+            if ($verrou = in_array($t[1], $verrouilles, true)) {
+                $dict = preg_replace_callback('/\/Ff (\d+)/', fn ($m) => '/Ff '.((int) $m[1] | 1), $dict);
+            }
             $v = $valeurs[$t[1]] ?? null;
             if ($v === null || $v === '' || $v === false) {
+                if ($verrou) {
+                    $objets[(int) $id] = $dict;
+                }
                 continue;
             }
             if (str_contains($dict, '/FT /Btn')) {
@@ -47,6 +56,20 @@ class FormulairePdf
                 continue;
             }
             [$w, $h] = [$r[3] - $r[1], $r[4] - $r[2]];
+            if (is_array($v)) {
+                $dessin = $noms = '';
+                foreach ($v as $i => [$png, $x, $y, $large]) {
+                    [$objets[$next], $objets[$next + 1], $ratio] = self::image($png, $next + 1);
+                    $noms .= "/Im$i $next 0 R ";
+                    $dessin .= sprintf("q %.2F 0 0 %.2F %.2F %.2F cm /Im%d Do Q\n", $large, $large * $ratio, $x, $y, $i);
+                    $next += 2;
+                }
+                $ap = $next++;
+                $objets[$ap] = sprintf("<< /Type /XObject /Subtype /Form /BBox [ 0 0 %.2F %.2F ] /Resources << /XObject << %s>> >> /Length %d >>\nstream\n%s\nendstream", $w, $h, $noms, strlen($dessin), $dessin);
+                $objets[(int) $id] = preg_replace('/\/AP << \/N \d+ 0 R >>/', '/AP << /N '.$ap.' 0 R >>', $dict);
+
+                continue;
+            }
             $texte = trim(str_replace(["\r\n", "\r"], "\n", (string) $v));
             $flux = self::apparence($texte, $w, $h, (bool) preg_match('/\/Ff 4096\b/', $dict));
             $ap = $next++;
@@ -67,6 +90,28 @@ class FormulairePdf
         $trailer = preg_replace('/\/Size \d+/', '/Size '.$next, trim($fin[1]));
 
         return $pdf."xref\n".$table.'trailer << '.$trailer.' /Prev '.$fin[2]." >>\nstartxref\n".$xref."\n%%EOF\n";
+    }
+
+    /** PNG transparent en objets PDF : [image, masque de transparence, hauteur / largeur]. */
+    private static function image(string $png, int $masque): array
+    {
+        $src = imagecreatefrompng($png);
+        [$l, $h] = [500, (int) round(500 * imagesy($src) / imagesx($src))];
+        $im = imagecreatetruecolor($l, $h);
+        imagealphablending($im, false);
+        imagecopyresampled($im, $src, 0, 0, 0, 0, $l, $h, imagesx($src), imagesy($src));
+        $rvb = $alpha = '';
+        for ($y = 0; $y < $h; $y++) {
+            for ($x = 0; $x < $l; $x++) {
+                $c = imagecolorat($im, $x, $y);
+                $rvb .= chr($c >> 16 & 255).chr($c >> 8 & 255).chr($c & 255);
+                $alpha .= chr((int) round((127 - ($c >> 24 & 127)) * 255 / 127));
+            }
+        }
+        $objet = fn (string $data, string $plus) => sprintf("<< /Type /XObject /Subtype /Image /Width %d /Height %d /BitsPerComponent 8 /Filter /FlateDecode %s /Length %d >>\nstream\n%s\nendstream",
+            $l, $h, $plus, strlen($z = gzcompress($data, 9)), $z);
+
+        return [$objet($rvb, '/ColorSpace /DeviceRGB /SMask '.$masque.' 0 R'), $objet($alpha, '/ColorSpace /DeviceGray'), $h / $l];
     }
 
     /** Dessin du texte dans le champ : taille réduite si besoin pour que tout tienne. */

@@ -17,6 +17,6 @@
 <p style="font-size:12px">La convention prend effet à la date de cette validation. Cet avis accompagne la convention signée et déposée par le stagiaire sur MY EVC.</p>
 <table style="width:100%;margin-top:24px"><tr>
   <td style="vertical-align:bottom"><img src="{{ public_path('assets/app/img/cachet.png') }}" style="height:100px" alt=""></td>
-  <td class="right" style="vertical-align:bottom"><div class="sign" style="float:none;display:inline-block">Fait à Abidjan, le {{ $c->validated_at->translatedFormat('j F Y') }}<div class="line">{{ $director }}<br>Directeur général</div></div></td>
+  <td class="right" style="vertical-align:bottom"><div class="sign" style="float:none;display:inline-block">Fait à Abidjan, le {{ $c->validated_at->translatedFormat('j F Y') }}<br><img src="{{ public_path('assets/app/img/signature.png') }}" style="height:46px;margin-top:8px" alt=""><div class="line" style="margin-top:0">{{ $director }}<br>Directeur général</div></div></td>
 </tr></table>
 </body></html>

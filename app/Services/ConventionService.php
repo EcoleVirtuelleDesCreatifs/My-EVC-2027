@@ -40,7 +40,21 @@ class ConventionService
     /** Convention officielle avec les réponses de l'étudiant. */
     public function pdf(Convention $c): string
     {
-        return FormulairePdf::remplir(self::modele(), $c->loadMissing('student.user', 'student.promotion', 'formation')->champsPdf());
+        $this->numeroter($c);
+
+        return FormulairePdf::remplir(self::modele(), $c->loadMissing('student.user', 'student.promotion', 'formation', 'validator')->champsPdf(), Convention::CHAMPS_EVC);
+    }
+
+    /** Numéro officiel, attribué une seule fois, au premier aperçu ou téléchargement du PDF. */
+    private function numeroter(Convention $c): void
+    {
+        if ($c->number) {
+            return;
+        }
+        // Deux étudiants au même instant : le second prend le numéro suivant
+        retry(5, fn () => Convention::whereKey($c->id)->whereNull('number')->update(['number' => Convention::nextNumber()]), 50,
+            fn ($e) => $e instanceof \Illuminate\Database\UniqueConstraintViolationException);
+        $c->refresh();
     }
 
     /** Enregistre le formulaire (brouillon accepté) ; la convention est créée à la première saisie. */
@@ -219,7 +233,7 @@ class ConventionService
             'verifier' => ['Convention en vérification', 'L’EVC vérifie votre convention de stage avec '.$c->company_name.'.', 'info', 'Suivre ma convention'],
             'corriger' => ['Convention à ajuster', 'L’EVC vous demande des ajustements avant de valider votre convention de stage.', 'warn', 'Corriger ma convention'],
             'rejeter' => ['Convention rejetée', 'L’EVC n’a pas accepté votre convention de stage avec '.$c->company_name.'. Vous pouvez en déposer une nouvelle.', 'bad', 'Déposer une nouvelle convention'],
-            'valider' => ['Convention validée', 'Votre convention de stage avec '.$c->company_name.' est validée. Votre stage commence le '.max($c->starts_on, now()->startOfDay())->translatedFormat('j F Y').'.', 'ok', 'Voir ma convention'],
+            'valider' => ['Convention validée', 'Votre convention de stage avec '.$c->company_name.' est validée, signée et cachetée par l’EVC. Votre stage commence le '.max($c->starts_on, now()->startOfDay())->translatedFormat('j F Y').'.', 'ok', 'Voir ma convention'],
             'rouvrir' => ['Convention remise en vérification', 'L’EVC vérifie à nouveau votre convention de stage.', 'warn', 'Suivre ma convention'],
             'reprendre_rapport' => ['Rapport de stage à compléter', 'L’EVC a relu votre rapport de stage et vous demande de le compléter.', 'warn', 'Compléter mon rapport'],
             'valider_rapport' => ['Stage validé', 'Votre rapport est validé. La condition de stage est remplie pour votre certification.', 'ok', 'Voir mon certificat'],
