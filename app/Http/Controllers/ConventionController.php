@@ -23,10 +23,11 @@ class ConventionController extends Controller
             'Content-Disposition' => ($request->boolean('voir') ? 'inline' : 'attachment').'; filename="'.$nom.'"']);
     }
 
-    /** Modèle vierge, pour l'administration. */
-    public function modele()
+    /** Modèle vierge (« ?voir=1 » : lecture dans le navigateur). */
+    public function modele(Request $request)
     {
-        return response()->download(ConventionService::modele(), 'convention-de-stage-evc.pdf', ['Content-Type' => 'application/pdf']);
+        return $request->boolean('voir') ? response()->file(ConventionService::modele(), ['Content-Type' => 'application/pdf'])
+            : response()->download(ConventionService::modele(), 'convention-de-stage-evc.pdf', ['Content-Type' => 'application/pdf']);
     }
 
     public function fichier(Request $request, ConventionFile $file)

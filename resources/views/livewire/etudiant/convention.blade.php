@@ -3,8 +3,37 @@
   $st = $c->status ?? 'brouillon';
   [$label, $tone] = M::label($c);
   $modifiable = in_array($st, M::MODIFIABLE, true);
-  $formulaire = $f && $modifiable && ($st === 'brouillon' || $modifier);
-  $depot = $c && $c->filled_at && in_array($st, M::DEPOT_CONVENTION, true) && ! $formulaire;
+  $rempli = (bool) $c?->filled_at;
+  $peutDeposer = $rempli && in_array($st, M::DEPOT_CONVENTION, true);
+  $rapportOuvert = (bool) $c?->rapportOuvert();
+  $formulaire = $f && $c && $modifiable && $panneau === 'remplir';
+  $depot = $peutDeposer && $panneau === 'deposer';
+  $depotRapport = $rapportOuvert && $panneau === 'rapport';
+  $envoyee = $c?->events->firstWhere('title', 'Convention envoyée à l’entreprise');
+  $apres = 'Possible après l’enregistrement de votre convention.';
+  $traitement = in_array($st, ['deposee', 'verification'], true) ? 'Convention en cours de vérification.' : 'Convention déjà validée.';
+  // Action à mettre en avant
+  $suite = match (true) {
+      ! $c => 'demander',
+      $st === 'brouillon' => 'remplir',
+      $st === 'a_signer' => $envoyee ? 'deposer' : 'envoyer',
+      $st === 'a_corriger' => 'deposer',
+      $st === 'rejetee' => 'remplir',
+      $rapportOuvert && $st !== 'rapport_depose' => 'rapport',
+      default => '',
+  };
+  // [clé, icône, titre, texte, possible ?, type, cible]
+  $actions = ! $f || $st === 'dispense' ? [] : [
+      ['demander', 'fa-paper-plane', 'Demander ma convention', $c ? 'Demande envoyée le '.$c->created_at->translatedFormat('j F Y').'.' : 'L’EVC est prévenue et votre dossier s’ouvre.', ! $c, 'wire', 'demander'],
+      ['remplir', 'fa-pen-to-square', $st === 'brouillon' ? ($c?->infos ? 'Continuer ma convention' : 'Remplir ma convention') : 'Modifier ma convention',
+          ! $c ? 'Possible après votre demande.' : ($modifiable ? $remplis.' champs obligatoires remplis sur '.$total.'.' : $traitement), $c && $modifiable, 'wire', "ouvrir('remplir')"],
+      ['apercu', 'fa-eye', $c ? 'Voir l’aperçu' : 'Lire le modèle', $c ? 'Le PDF avec vos réponses.' : 'Les 3 pages de la convention EVC.', true, 'voir', $c ? route('pdf.convention.remplie', ['convention' => $c, 'voir' => 1]) : route('etudiant.convention.modele', ['voir' => 1])],
+      ['telecharger', 'fa-file-arrow-down', $c?->validated_at ? 'Télécharger la convention cachetée' : 'Télécharger le PDF', $rempli ? 'Pour l’imprimer ou l’envoyer vous-même.' : $apres, $rempli, 'lien', $c ? route('pdf.convention.remplie', $c) : ''],
+      ['envoyer', 'fa-envelope', 'Envoyer à l’entreprise', ! $rempli ? $apres : (! $modifiable ? $traitement : ($envoyee ? 'Envoyée le '.$envoyee->created_at->translatedFormat('j F à H\hi').'.' : 'PDF joint, à '.($c->infos['ent_mail'] ?? '').'.')), $rempli && $modifiable, 'envoyer', 'envoyer'],
+      ['deposer', 'fa-cloud-arrow-up', $st === 'deposee' ? 'Remplacer la convention déposée' : 'Déposer la convention signée', ! $rempli ? $apres : ($peutDeposer ? ($st === 'deposee' ? 'Possible tant que la vérification n’a pas commencé.' : 'Signée et cachetée par l’entreprise.') : $traitement), $peutDeposer, 'wire', "ouvrir('deposer')"],
+      ['rapport', 'fa-file-lines', $st === 'rapport_depose' ? 'Remplacer mon rapport' : 'Déposer mon rapport de stage', $rapportOuvert ? 'Avec l’attestation de l’entreprise si vous l’avez.' : ($st === 'terminee' ? 'Rapport validé.' : ($c?->validated_at ? 'À partir du '.$c->ends_on->translatedFormat('j F Y').'.' : 'À la fin de votre stage.')), $rapportOuvert, 'wire', "ouvrir('rapport')"],
+      ['question', 'fa-message', 'Poser une question', 'Écrivez à l’équipe EVC.', true, 'page', route('myevc.messagerie')],
+  ];
 @endphp
 <div class="stack">
   @if (! $f)
@@ -28,8 +57,29 @@
       @endif
     </x-panel>
 
-    <div class="u-grid u-2-1 align-items-start">
-      <div class="stack">
+    @if ($actions)
+      <x-panel title="Mes actions">
+        <div class="cv-opts">
+          @foreach ($actions as [$k, $ico, $titre, $texte, $ok, $type, $cible])
+            @php($cls = 'cv-opt'.($k === $suite ? ' main' : '').(! $ok ? ' off' : '').($panneau !== '' && $panneau === $k ? ' open' : ''))
+            @if (! $ok)
+              <div class="{{ $cls }}" aria-disabled="true"><i class="fa-solid {{ $k === 'demander' || ($k === 'rapport' && $st === 'terminee') ? 'fa-check' : 'fa-lock' }}"></i><b>{{ $titre }}</b><span>{{ $texte }}</span></div>
+            @elseif ($type === 'wire')
+              <button type="button" class="{{ $cls }}" wire:click="{{ $cible }}" wire:loading.attr="disabled"><i class="fa-solid {{ $ico }}"></i><b>{{ $titre }}</b><span>{{ $texte }}</span></button>
+            @elseif ($type === 'envoyer')
+              <button type="button" class="{{ $cls }}" wire:click="envoyer" wire:confirm="Envoyer la convention à {{ $c->infos['ent_mail'] ?? '' }} ?" wire:loading.attr="disabled" wire:target="envoyer"><i class="fa-solid {{ $ico }}"></i><b>{{ $titre }}</b><span>{{ $texte }}</span></button>
+            @else
+              <a class="{{ $cls }}" href="{{ $cible }}" @if ($type === 'voir') target="_blank" rel="noopener" @elseif ($type === 'page') wire:navigate @endif><i class="fa-solid {{ $ico }}"></i><b>{{ $titre }}</b><span>{{ $texte }}</span></a>
+            @endif
+          @endforeach
+        </div>
+        @error('envoi')<div class="alert-strip as-warn mt-3" role="alert">{{ $message }}</div>@enderror
+      </x-panel>
+    @endif
+
+    @php($gauche = $formulaire || $depot || $depotRapport || in_array($st, ['deposee', 'verification', 'terminee'], true) || ($st === 'validee' && ! $c->stageTermine()) || $errors->has('infos'))
+    <div class="u-grid {{ $gauche ? 'u-2-1' : '' }} align-items-start">
+      <div class="stack {{ $gauche ? '' : 'd-none' }}">
         {{-- Où en est la convention --}}
         @if ($st === 'verification')
           <div class="alert-strip as-info"><i class="fa-solid fa-magnifying-glass"></i><span><b class="at">L’EVC vérifie votre convention</b>Vous serez prévenu par e-mail dès la décision. Attendez la validation avant de commencer votre stage.</span></div>
@@ -43,12 +93,16 @@
 
         {{-- 1. Remplir --}}
         @if ($formulaire)
-          <x-panel title="Remplir ma convention" sub="Vos réponses s’inscrivent directement dans le PDF officiel.">
+          <x-panel wire:key="p-remplir" x-data="" x-init="$el.scrollIntoView({ behavior: 'smooth', block: 'start' })" class="cv-ancre" title="Remplir ma convention" sub="Vos réponses s’inscrivent directement dans le PDF officiel.">
             <x-slot:tools><span class="small muted" aria-live="polite"><span wire:loading wire:target="infos"><i class="fa-solid fa-spinner fa-spin me-1"></i>Enregistrement…</span><span wire:loading.remove wire:target="infos">@if ($enregistre)<i class="fa-solid fa-circle-check text-success me-1"></i>Enregistré à {{ $enregistre }}@endif</span></span></x-slot:tools>
-            <form wire:submit="telecharger" class="cv-form" novalidate>
+            <form wire:submit="enregistrer" class="cv-form" novalidate>
               <div class="cv-prog"><x-bar :pct="$total ? $remplis / $total * 100 : 0" tone="ok" /><span class="small muted">{{ $remplis }} / {{ $total }} champs obligatoires</span></div>
               <fieldset><legend>Vous</legend>
-                <div class="cv-fix"><span>{{ $s->user->name }}</span><span>{{ $f->name }}</span>@if ($s->promotion)<span>{{ $s->promotion->name }}</span>@endif</div>
+                <div class="cv-grid cv-auto">
+                  @foreach (['Nom et prénoms' => $s->user->name, 'Filière' => $f->name, 'Promotion' => $c->promotion()?->name ?? 'À compléter par l’EVC'] as $l => $v)
+                    <div class="{{ $loop->first ? 'cv-full' : '' }}"><label class="form-label" for="cvA{{ $loop->index }}">{{ $l }} <span class="small muted"><i class="fa-solid fa-lock ms-1"></i> automatique</span></label><input class="form-control" id="cvA{{ $loop->index }}" value="{{ $v }}" readonly></div>
+                  @endforeach
+                </div>
                 <div class="cv-grid">
                   <x-convention-champ k="st_naissance" /><x-convention-champ k="st_tel" type="tel" mode="tel" /><x-convention-champ k="st_mail" type="email" mode="email" /><x-convention-champ k="representant" />
                 </div>
@@ -76,29 +130,18 @@
                 </div>
               </fieldset>
               <div class="cv-actions">
-                <button class="btn btn-primary" type="submit" wire:loading.attr="disabled" wire:target="telecharger"><i class="fa-solid fa-file-arrow-down"></i>Télécharger ma convention</button>
-                @if ($c)<a class="btn btn-ghost" href="{{ route('pdf.convention.remplie', ['convention' => $c, 'voir' => 1]) }}" target="_blank" rel="noopener"><i class="fa-solid fa-eye"></i>Aperçu du PDF</a>@endif
-                @if ($modifier)<button type="button" class="btn btn-quiet" wire:click="$set('modifier', false)">Fermer</button>@endif
+                <button class="btn btn-primary" type="submit" wire:loading.attr="disabled" wire:target="enregistrer"><i class="fa-solid fa-floppy-disk"></i>Enregistrer</button>
+                <a class="btn btn-ghost" href="{{ route('pdf.convention.remplie', ['convention' => $c, 'voir' => 1]) }}" target="_blank" rel="noopener"><i class="fa-solid fa-eye"></i>Aperçu</a>
+                <button type="button" class="btn btn-ghost" wire:click="telecharger" wire:loading.attr="disabled" wire:target="telecharger"><i class="fa-solid fa-file-arrow-down"></i>Télécharger</button>
+                <button type="button" class="btn btn-quiet" wire:click="ouvrir('')">Fermer</button>
               </div>
             </form>
           </x-panel>
         @endif
 
-        {{-- 2. Faire signer, puis déposer --}}
+        {{-- 2. Déposer --}}
         @if ($depot)
-          @if ($st !== 'deposee')
-            <x-panel :title="$st === 'rejetee' ? 'Préparer une nouvelle convention' : 'Faire signer ma convention'">
-              <p class="small muted">Téléchargez le PDF, envoyez-le à l’entreprise pour signature et cachet, puis déposez ici la version signée.</p>
-              @php($mail = 'mailto:'.($c->infos['ent_mail'] ?? '').'?subject='.rawurlencode('Convention de stage EVC : '.$s->user->name).'&body='.rawurlencode("Bonjour,\n\nJe vous envoie ma convention de stage de l’École Virtuelle des Créatifs (EVC), du ".$c->starts_on?->format('d/m/Y').' au '.$c->ends_on?->format('d/m/Y').". Le document est en pièce jointe.\n\nMerci de vérifier les informations, de signer et cacheter la page 3, puis de me renvoyer le PDF. L’EVC validera ensuite la convention avant le début du stage.\n\nCordialement,\n".$s->user->name))
-              <div class="cv-actions">
-                <a class="btn {{ $st === 'a_signer' ? 'btn-primary' : 'btn-ghost' }}" href="{{ route('pdf.convention.remplie', $c) }}"><i class="fa-solid fa-file-arrow-down"></i>Télécharger le PDF</a>
-                <a class="btn btn-ghost" href="{{ $mail }}"><i class="fa-solid fa-envelope"></i>Écrire à l’entreprise</a>
-                <button type="button" class="btn btn-ghost" wire:click="$set('modifier', true)"><i class="fa-solid fa-pen"></i>Modifier mes réponses</button>
-              </div>
-              <p class="small muted mb-0 mt-2">Joignez le PDF à votre e-mail. Si vous modifiez vos réponses, téléchargez-le à nouveau et refaites-le signer.</p>
-            </x-panel>
-          @endif
-          <x-panel :title="$st === 'deposee' ? 'Remplacer le fichier déposé' : 'Déposer la convention signée'" sub="PDF, JPG ou PNG · 20 Mo max.">
+          <x-panel wire:key="p-deposer" x-data="" x-init="$el.scrollIntoView({ behavior: 'smooth', block: 'start' })" class="cv-ancre" :title="$st === 'deposee' ? 'Remplacer le fichier déposé' : 'Déposer la convention signée'" sub="PDF, JPG ou PNG · 20 Mo max.">
             <form wire:submit="deposer" class="d-flex flex-column gap-3">
               <div><label class="form-label" for="cvFile">Convention signée par l’entreprise et par vous</label>
                 <input type="file" id="cvFile" class="form-control @error('fichier') is-invalid @enderror" wire:model="fichier" accept=".pdf,.jpg,.jpeg,.png">
@@ -106,14 +149,14 @@
                 @error('fichier')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror</div>
               <div><div class="form-check"><input class="form-check-input" type="checkbox" id="cvLu" wire:model="approuve"><label class="form-check-label small" for="cvLu">J’ai lu et j’approuve cette convention. Mon dépôt vaut lecture, approbation et signature.</label></div>
                 @error('approuve')<div class="small text-danger">{{ $message }}</div>@enderror</div>
-              <div><button class="btn {{ in_array($st, ['a_signer', 'deposee'], true) ? 'btn-ghost' : 'btn-primary' }}" type="submit" wire:loading.attr="disabled" wire:target="deposer,fichier"><i class="fa-solid fa-cloud-arrow-up"></i>Déposer ma convention</button></div>
+              <div><button class="btn btn-primary" type="submit" wire:loading.attr="disabled" wire:target="deposer,fichier"><i class="fa-solid fa-cloud-arrow-up"></i>Déposer ma convention</button></div>
             </form>
           </x-panel>
         @endif
 
         {{-- 3. Rapport --}}
-        @if ($c?->rapportOuvert())
-          <x-panel :title="$st === 'rapport_depose' ? 'Remplacer mon rapport' : 'Déposer mon rapport de stage'" sub="PDF, Word ou OpenDocument · 20 Mo max.">
+        @if ($depotRapport)
+          <x-panel wire:key="p-rapport" x-data="" x-init="$el.scrollIntoView({ behavior: 'smooth', block: 'start' })" class="cv-ancre" :title="$st === 'rapport_depose' ? 'Remplacer mon rapport' : 'Déposer mon rapport de stage'" sub="PDF, Word ou OpenDocument · 20 Mo max.">
             <form wire:submit="deposerRapport" class="d-flex flex-column gap-3">
               <div><label class="form-label" for="cvRap">Rapport de stage</label><input type="file" id="cvRap" class="form-control @error('rapport') is-invalid @enderror" wire:model="rapport" accept=".pdf,.doc,.docx,.odt">@error('rapport')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror</div>
               <div><label class="form-label" for="cvAtt">Attestation de fin de stage <span class="small muted">(remise par l’entreprise, facultatif)</span></label><input type="file" id="cvAtt" class="form-control @error('attestation') is-invalid @enderror" wire:model="attestation" accept=".pdf,.jpg,.jpeg,.png">@error('attestation')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror</div>
@@ -142,8 +185,8 @@
         @else
           <x-panel title="Comment ça marche">
             <ol class="small mb-0 ps-3 cv-aide">
-              <li>Vous remplissez la convention ici.</li><li>Vous téléchargez le PDF et l’envoyez à l’entreprise.</li><li>L’entreprise signe et vous le renvoie.</li>
-              <li>Vous le déposez, l’EVC le vérifie.</li><li>Après validation, le stage commence.</li><li>À la fin, vous déposez votre rapport.</li>
+              <li>Vous demandez votre convention.</li><li>Vous la remplissez et l’enregistrez ici.</li><li>Vous l’envoyez à l’entreprise.</li><li>L’entreprise signe et vous le renvoie.</li>
+              <li>Vous déposez la version signée, l’EVC la vérifie.</li><li>Après validation, le stage commence.</li><li>À la fin, vous déposez votre rapport.</li>
             </ol>
           </x-panel>
         @endif

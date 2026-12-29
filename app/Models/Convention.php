@@ -13,7 +13,7 @@ class Convention extends Model
 
     /** État => [libellé, ton]. */
     public const STATUSES = [
-        'brouillon' => ['À remplir', 'warn'],
+        'brouillon' => ['Demandée, à remplir', 'warn'],
         'a_signer' => ['À faire signer', 'warn'],
         'deposee' => ['Déposée, à vérifier', 'info'],
         'verification' => ['En vérification', 'info'],
@@ -114,7 +114,7 @@ class Convention extends Model
     public static function label(?self $c): array
     {
         if (! $c) {
-            return ['À commencer', 'mute'];
+            return ['À demander', 'mute'];
         }
         if ($c->status === 'validee') {
             return match (true) {
@@ -140,16 +140,18 @@ class Convention extends Model
     {
         $st = $c->status ?? null;
         $at = match (true) {
-            ! $c || $st === 'brouillon' => 0,
-            in_array($st, ['a_signer', 'a_corriger', 'rejetee'], true) => 1,
-            in_array($st, ['deposee', 'verification'], true) => 2,
-            $st === 'validee' => $c->stageTermine() ? 4 : 3,
-            $st === 'rapport_a_reprendre' => 4,
-            $st === 'rapport_depose' => 5,
-            default => 6,
+            ! $c => 0,
+            $st === 'brouillon' => 1,
+            in_array($st, ['a_signer', 'a_corriger', 'rejetee'], true) => 2,
+            in_array($st, ['deposee', 'verification'], true) => 3,
+            $st === 'validee' => $c->stageTermine() ? 5 : 4,
+            $st === 'rapport_a_reprendre' => 5,
+            $st === 'rapport_depose' => 6,
+            default => 7,
         };
         $d = fn ($x) => $x?->translatedFormat('j M Y');
         $steps = [
+            ['Demande envoyée', $c ? $d($c->created_at) : 'À faire'],
             ['Convention remplie', $c?->filled_at ? $d($c->filled_at) : 'Dans votre espace'],
             ['Signée puis déposée', $c?->submitted_at ? $d($c->submitted_at) : 'Vous et l’entreprise'],
             ['Vérifiée par l’EVC', $c?->validated_at ? $d($c->validated_at) : 'Validation'],
@@ -161,8 +163,14 @@ class Convention extends Model
         return array_map(fn ($s, $i) => [$s[0], $s[1], $i < $at ? 'done' : ($i > $at ? 'todo' : (in_array($st, ['a_corriger', 'rejetee', 'rapport_a_reprendre'], true) ? 'bad' : 'now'))], $steps, array_keys($steps));
     }
 
-    /** Champs réservés à l'EVC : remplis automatiquement et non modifiables dans le PDF. */
-    public const CHAMPS_EVC = ['numero', 'date_reception', 'dossier', 'date_validation', 'cachet_evc'];
+    /** Remplis automatiquement et non modifiables dans le PDF : identité de l'étudiant et partie de l'EVC. */
+    public const CHAMPS_AUTO = ['st_nom', 'st_filiere', 'st_promo', 'numero', 'date_reception', 'dossier', 'date_validation', 'cachet_evc'];
+
+    /** Session suivie pour cette formation. */
+    public function promotion(): ?Promotion
+    {
+        return $this->student->enrollments->firstWhere('formation_id', $this->formation_id)?->promotion ?? $this->student->promotion;
+    }
 
     /** Valeurs écrites dans le PDF officiel, à partir des réponses de l'étudiant et de son compte. */
     public function champsPdf(): array
@@ -173,7 +181,7 @@ class Convention extends Model
         $mode = $i['mode'] ?? '';
 
         return array_merge(array_diff_key($i, ['mode' => 1]), [
-            'st_nom' => $this->student->user->name, 'st_filiere' => $this->formation->name, 'st_promo' => $this->student->promotion?->name,
+            'st_nom' => $this->student->user->name, 'st_filiere' => $this->formation->name, 'st_promo' => $this->promotion()?->name,
             'du' => $date($i['du'] ?? null), 'au' => $date($i['au'] ?? null), 'transport' => $somme($i['transport'] ?? null), 'indemnite' => $somme($i['indemnite'] ?? null),
             'presentiel' => in_array($mode, ['presentiel', 'mixte'], true), 'en_ligne' => in_array($mode, ['en_ligne', 'mixte'], true),
             'numero' => $this->number, 'date_reception' => ($this->submitted_at ?? $this->filled_at ?? now())->format('d/m/Y'),

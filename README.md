@@ -145,7 +145,8 @@ Ensuite, dans l'administration : **Paramètres** (e-mail, numéros WhatsApp, dir
 
 ## E-convention de stage
 
-L'étudiant remplit sa convention dans son espace (enregistrement automatique), ses réponses s'inscrivent dans le PDF officiel
+La page s'ouvre sur les actions possibles : l'étudiant demande sa convention, la remplit dans son espace, puis l'envoie à l'entreprise
+(PDF joint) ou la télécharge. L'administration est prévenue à chaque étape (demande, remplissage, envoi, dépôt, rapport). Ses réponses s'inscrivent dans le PDF officiel
 `resources/documents/convention-de-stage-evc.pdf`, il le télécharge, le fait signer puis dépose la version signée. Seule
 l'administration (droit « Certificats ») change l'état : en vérification, ajustements demandés, rejetée, validée. À partir du
 dernier jour du stage, l'étudiant dépose son rapport ; une fois validé, la condition « Stage validé » de la certification est remplie.

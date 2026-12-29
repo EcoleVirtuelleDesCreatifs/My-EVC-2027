@@ -94,6 +94,7 @@ Route::prefix('myevc')->group(function () {
             Route::get('/dossier-pro', Etudiant\DossierPro::class)->name('dossier');
             Route::get('/offres', Etudiant\Offres::class)->name('offres');
             Route::get('/rapport-fin-formation', Etudiant\Rapport::class)->name('rapport');
+            Route::get('/e-convention/modele', [\App\Http\Controllers\ConventionController::class, 'modele'])->name('convention.modele');
             Route::get('/e-convention', Etudiant\Convention::class)->name('convention');
             Route::get('/outils-de-demarrage', Etudiant\Demarrage::class)->middleware('formation.active')->name('demarrage');
             Route::get('/bibliotheque', Etudiant\Bibliotheque::class)->middleware('formation.active')->name('bibliotheque');

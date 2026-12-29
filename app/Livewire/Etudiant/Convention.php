@@ -11,7 +11,7 @@ use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
 
 /**
- * E-convention de l'étudiant : remplir le formulaire (inscrit au fur et à mesure dans le PDF officiel), télécharger, faire signer,
+ * E-convention de l'étudiant : demander la convention, remplir le formulaire (inscrit au fur et à mesure dans le PDF officiel), télécharger, faire signer,
  * déposer, suivre la validation, puis déposer le rapport de stage.
  */
 class Convention extends Page
@@ -35,7 +35,7 @@ class Convention extends Page
 
     public ?string $enregistre = null;   // heure du dernier enregistrement automatique
 
-    public bool $modifier = false;       // formulaire rouvert après le téléchargement
+    public string $panneau = '';         // remplir | deposer | rapport ; vide : seulement les actions
 
     public function mount(): void
     {
@@ -49,9 +49,29 @@ class Convention extends Page
     public function updatedFormationId(): void
     {
         $this->formation();
-        $this->reset('fichier', 'approuve', 'rapport', 'attestation', 'message', 'enregistre', 'modifier');
+        $this->reset('fichier', 'approuve', 'rapport', 'attestation', 'message', 'enregistre', 'panneau');
         $this->resetErrorBag();
         $this->remplir();
+    }
+
+    /** Demande de convention : l'administration reçoit une notification. */
+    public function demander(ConventionService $svc): void
+    {
+        $svc->demander($this->student(), $this->formation());
+        $this->toast('Demande envoyée. L’EVC est prévenue, vous pouvez remplir votre convention.');
+    }
+
+    public function ouvrir(string $panneau): void
+    {
+        $this->resetErrorBag();
+        $this->panneau = in_array($panneau, ['remplir', 'deposer', 'rapport'], true) && $panneau !== $this->panneau ? $panneau : '';
+    }
+
+    public function envoyer(ConventionService $svc): void
+    {
+        abort_unless($c = $this->convention(), 422);
+        $svc->envoyer($c);
+        $this->toast('Convention envoyée à '.$c->infos['ent_mail'].'. La réponse arrivera dans votre boîte e-mail.');
     }
 
     /** Chaque champ quitté est enregistré : le PDF reprend toujours la dernière saisie. */
@@ -69,11 +89,20 @@ class Convention extends Page
         $this->enregistre = now()->format('H\hi');
     }
 
+    /** Valide le remplissage : la première fois, l'administration reçoit une notification. */
+    public function enregistrer(ConventionService $svc): void
+    {
+        $premiere = $this->convention()?->filled_at === null;
+        $this->finaliser($svc);
+        $this->panneau = '';
+        $this->toast($premiere ? 'Convention enregistrée. L’EVC est prévenue.' : 'Convention enregistrée.');
+    }
+
     /** Vérifie que tout est rempli, puis lance le téléchargement du PDF. */
     public function telecharger(ConventionService $svc): void
     {
         $c = $this->finaliser($svc);
-        $this->modifier = false;
+        $this->panneau = '';
         $this->redirect(route('pdf.convention.remplie', $c));
     }
 
@@ -88,7 +117,7 @@ class Convention extends Page
             $c = $this->finaliser($svc);
         }
         $svc->deposer($c, $this->fichier);
-        $this->reset('fichier', 'approuve', 'modifier');
+        $this->reset('fichier', 'approuve', 'panneau');
         $this->toast('Convention déposée. L’EVC est prévenue et va la vérifier.');
     }
 
@@ -100,7 +129,7 @@ class Convention extends Page
             ['rapport.required' => 'Joignez votre rapport de stage.', 'rapport.mimes' => 'Formats acceptés : PDF, Word ou OpenDocument.', 'attestation.mimes' => 'Formats acceptés : PDF, JPG ou PNG.',
                 'rapport.max' => 'Le rapport ne doit pas dépasser 20 Mo.', 'attestation.max' => 'L’attestation ne doit pas dépasser 20 Mo.']);
         $svc->deposerRapport($c, $this->rapport, $this->attestation, trim($this->message) ?: null);
-        $this->reset('rapport', 'attestation', 'message');
+        $this->reset('rapport', 'attestation', 'message', 'panneau');
         $this->toast('Rapport déposé. L’EVC est prévenue et va le relire.');
     }
 
@@ -137,8 +166,9 @@ class Convention extends Page
             $this->validate($rules, ['required' => 'À remplir.', 'email' => 'Adresse e-mail invalide.', 'max' => 'Texte trop long : :max caractères au maximum.', 'regex' => 'Un nombre, sans espace ni point.',
                 'in' => 'Choisissez une option.', 'date_format' => 'Date invalide.']);
         } catch (\Illuminate\Validation\ValidationException $e) {
-            $this->modifier = true;
-            $this->toast('Il manque des informations : elles sont signalées en rouge.', 'warn');
+            $this->panneau = 'remplir';
+            $n = count($e->errors());
+            $this->toast('Brouillon enregistré. '.$n.' champ'.($n > 1 ? 's sont' : ' est').' à compléter ou à corriger.', 'warn');
             throw $e;
         }
 
