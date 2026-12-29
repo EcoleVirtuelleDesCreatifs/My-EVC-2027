@@ -10,7 +10,7 @@ class ConventionFile extends Model
 {
     protected $guarded = ['id'];
 
-    public const KINDS = ['signee' => 'Convention signée', 'rapport' => 'Rapport de stage', 'attestation' => 'Attestation de fin de stage'];
+    public const KINDS = ['signee' => 'Convention signée', 'rapport' => 'Rapport de stage', 'notation' => 'Fiche de notation', 'attestation' => 'Attestation de fin de stage'];
 
     public function convention(): BelongsTo
     {

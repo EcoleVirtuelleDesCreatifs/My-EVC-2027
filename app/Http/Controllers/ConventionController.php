@@ -23,6 +23,16 @@ class ConventionController extends Controller
             'Content-Disposition' => ($request->boolean('voir') ? 'inline' : 'attachment').'; filename="'.$nom.'"']);
     }
 
+    /** Fiche de notation à remettre au maître de stage. */
+    public function fiche(Request $request, Convention $convention, ConventionService $svc)
+    {
+        $this->autoriser($request, $convention);
+        abort_unless($convention->filled_at, 404, 'Enregistrez d’abord votre convention.');
+
+        return response($svc->fiche($convention), 200, ['Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store',
+            'Content-Disposition' => ($request->boolean('voir') ? 'inline' : 'attachment').'; filename="fiche-de-notation-'.$convention->student->matricule.'.pdf"']);
+    }
+
     /** Modèle vierge (« ?voir=1 » : lecture dans le navigateur). */
     public function modele(Request $request)
     {

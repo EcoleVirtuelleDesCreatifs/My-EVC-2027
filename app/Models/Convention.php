@@ -42,6 +42,9 @@ class Convention extends Model
     /** Le formulaire est modifiable par l'étudiant. */
     public const MODIFIABLE = ['brouillon', 'a_signer', 'a_corriger', 'rejetee'];
 
+    /** Barème de la fiche de notation (article 10 de la convention) : critère => [libellé, maximum]. */
+    public const BAREME = ['application' => ['Application', 30], 'delais' => ['Respect des délais', 20], 'autonomie' => ['Autonomie', 20], 'collaboration' => ['Collaboration', 15], 'rapport' => ['Rapport', 15]];
+
     /** L'étudiant peut déposer (ou remplacer) la convention signée. */
     public const DEPOT_CONVENTION = ['a_signer', 'deposee', 'a_corriger', 'rejetee'];
 
@@ -59,7 +62,7 @@ class Convention extends Model
 
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'ends_on' => 'date', 'infos' => 'array', 'filled_at' => 'datetime', 'submitted_at' => 'datetime', 'validated_at' => 'datetime',
+        return ['starts_on' => 'date', 'ends_on' => 'date', 'infos' => 'array', 'notation' => 'array', 'filled_at' => 'datetime', 'submitted_at' => 'datetime', 'validated_at' => 'datetime',
             'report_submitted_at' => 'datetime', 'completed_at' => 'datetime'];
     }
 
@@ -193,6 +196,19 @@ class Convention extends Model
             'cachet_evc' => $this->validated_at ? [[public_path('assets/app/img/signature.png'), 10, 62, 112], [public_path('assets/app/img/cachet.png'), 9, 10, 114]] : null,
             'sign_stagiaire' => $this->student->user->name, 'sign_entreprise' => $i['ent_rep'] ?? null,
         ]);
+    }
+
+    /** Fiche de notation : la partie « Le stage » est remplie automatiquement et verrouillée. */
+    public function champsFiche(): array
+    {
+        return ['fn_stagiaire' => $this->student->user->name, 'fn_numero' => $this->number, 'fn_filiere' => $this->formation->name, 'fn_promo' => $this->promotion()?->name,
+            'fn_entreprise' => $this->company_name, 'fn_tuteur' => $this->infos['tuteur'] ?? null, 'fn_du' => $this->starts_on?->format('d/m/Y'), 'fn_au' => $this->ends_on?->format('d/m/Y')];
+    }
+
+    /** Note du stage sur 100, une fois reportée par l'administration. */
+    public function note(): ?int
+    {
+        return $this->notation ? (int) array_sum($this->notation) : null;
     }
 
     public static function nextNumber(): string

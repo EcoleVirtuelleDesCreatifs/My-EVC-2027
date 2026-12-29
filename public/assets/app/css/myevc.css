@@ -284,6 +284,7 @@
 .rp-feedback b{display:block;font-size:.76rem;margin-bottom:.2rem}.rp-feedback small{display:block;color:var(--muted);margin-top:.25rem}
 /* ---------- E-convention de stage ---------- */
 .cv-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cv-notes{margin:1rem 0 0;padding:0;border:0}.cv-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem 1rem;padding:.45rem 0;border-bottom:1px solid var(--line);font-size:.88rem}.cv-note input{display:inline-block;width:84px}.cv-note small{flex:1 0 100%;text-align:right}.cv-note.tot{border:0;font-size:1rem}
 .cv-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem}
 .cv-opt{display:flex;flex-direction:column;gap:.35rem;padding:1.2rem;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);text-align:left;text-decoration:none;font:inherit;transition:border-color .15s,box-shadow .15s}
 .cv-opt:hover{border-color:var(--accent);box-shadow:var(--shadow);color:var(--fg)}.cv-opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}

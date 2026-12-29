@@ -17,6 +17,7 @@
         <div class="small muted"><span class="mono">{{ $c->student->matricule }}</span> · {{ $c->formation->name }}@if ($c->number) · <span class="mono">{{ $c->number }}</span>@endif</div></div>
       <x-pill :tone="$tone">{{ $label }}</x-pill>
     </div>
+    @if ($c->note() !== null)<p class="mb-3"><b>Note du stage : {{ $c->note() }} / 100</b> <span class="small muted">@foreach (M::BAREME as $k => [$l, $max]){{ $loop->first ? '' : ' · ' }}{{ $l }} {{ $c->notation[$k] ?? 0 }}/{{ $max }}@endforeach</span></p>@endif
     @if ($st !== 'dispense')<x-convention-etapes :convention="$c" />@else<p class="mb-0">Motif de la dispense : {{ $c->feedback }}</p>@endif
   </x-panel>
 
@@ -26,13 +27,21 @@
         @if (in_array($st, ['deposee', 'verification', 'rapport_depose'], true))
           @php($rapport = $st === 'rapport_depose')
           @if (! $rapport && $c->starts_on?->isPast() && ! $c->starts_on->isToday())<div class="alert-strip as-warn mb-3"><i class="fa-solid fa-triangle-exclamation"></i><span>Le premier jour prévu ({{ $c->starts_on->translatedFormat('j F Y') }}) est déjà passé. La convention interdit de commencer avant votre validation : demandez de nouvelles dates si besoin.</span></div>@endif
-          <p class="small muted">{{ $rapport ? 'Relisez le rapport, puis décidez.' : 'Ouvrez la convention signée, comparez-la aux informations ci-dessous, puis décidez.' }}</p>
-          @foreach ($rapport ? ['rapport', 'attestation'] : ['signee'] as $k)@if ($x = $c->latest($k))<div class="mb-2"><x-convention-fichier :fichier="$x" /></div>@endif @endforeach
+          <p class="small muted">{{ $rapport ? 'Relisez le rapport, reportez les notes de la fiche signée, puis décidez.' : 'Ouvrez la convention signée, comparez-la aux informations ci-dessous, puis décidez.' }}</p>
+          @foreach ($rapport ? ['rapport', 'notation', 'attestation'] : ['signee'] as $k)@if ($x = $c->latest($k))<div class="mb-2"><x-convention-fichier :fichier="$x" /></div>@endif @endforeach
+          @if ($rapport)
+            <fieldset class="cv-notes" x-data="{ total: 0, calculer() { this.total = [...this.$root.querySelectorAll('input')].reduce((t, i) => t + (parseInt(i.value) || 0), 0) } }" x-on:input="calculer()"><legend class="form-label">Notes de la fiche signée</legend>
+              @foreach (M::BAREME as $k => [$l, $max])
+                <div class="cv-note"><label for="cvN-{{ $k }}">{{ $l }}</label><span><input class="form-control @error('notes.'.$k) is-invalid @enderror" id="cvN-{{ $k }}" type="number" min="0" max="{{ $max }}" inputmode="numeric" wire:model="notes.{{ $k }}"> / {{ $max }}</span>@error('notes.'.$k)<small class="text-danger">{{ $message }}</small>@enderror</div>
+              @endforeach
+              <div class="cv-note tot"><b>Total</b><b><span x-text="total">0</span> / 100</b></div>
+            </fieldset>
+          @endif
           <label class="form-label mt-2" for="cvDec">Message à l’étudiant <span class="small muted">(obligatoire pour demander des ajustements{{ $rapport ? '' : ' ou rejeter' }})</span></label>
           <textarea class="form-control" id="cvDec" rows="3" wire:model="message" placeholder="Ex. : le cachet de l’entreprise manque en page 3."></textarea>
           <div class="cv-actions">
             @if ($rapport)
-              <button class="btn btn-primary" wire:click="decider('valider_rapport')" wire:confirm="Valider le rapport ? Le stage sera validé pour la certification." wire:loading.attr="disabled"><i class="fa-solid fa-circle-check"></i>Valider le rapport</button>
+              <button class="btn btn-primary" wire:click="decider('valider_rapport')" wire:confirm="Valider le rapport et les notes ? Le stage sera validé pour la certification." wire:loading.attr="disabled"><i class="fa-solid fa-circle-check"></i>Valider le rapport</button>
               <button class="btn btn-ghost" wire:click="decider('reprendre_rapport')" wire:loading.attr="disabled"><i class="fa-solid fa-rotate"></i>Demander des compléments</button>
             @else
               <button class="btn btn-primary" wire:click="decider('valider')" wire:confirm="Valider cette convention ? La date, la signature du directeur et le cachet de l’EVC s’inscriront dans le PDF. L’étudiant pourra commencer son stage." wire:loading.attr="disabled"><i class="fa-solid fa-circle-check"></i>Valider la convention</button>

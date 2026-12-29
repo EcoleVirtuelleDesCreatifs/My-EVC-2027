@@ -174,6 +174,7 @@ Route::prefix('myevc')->group(function () {
         Route::get('/certificats/{certificate}.pdf', [PdfController::class, 'certificate'])->name('pdf.certificat');
         Route::get('/attestation/{student}.pdf', [PdfController::class, 'attestation'])->name('pdf.attestation');
         Route::get('/e-convention/{convention}/convention.pdf', [\App\Http\Controllers\ConventionController::class, 'pdf'])->name('pdf.convention.remplie');
+        Route::get('/e-convention/{convention}/fiche-de-notation.pdf', [\App\Http\Controllers\ConventionController::class, 'fiche'])->name('pdf.convention.fiche');
         Route::get('/e-convention/{convention}/validation.pdf', [\App\Http\Controllers\ConventionController::class, 'validation'])->name('pdf.convention');
         Route::get('/portfolio/{student}.pdf', [PdfController::class, 'portfolio'])->name('pdf.portfolio');
     });

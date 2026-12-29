@@ -135,7 +135,8 @@ class EConventionTest extends TestCase
             $m = $n->toMail($dest);
             $this->assertStringContainsString($s->user->name, view('mail-avis', $m->viewData)->render());
             $this->assertSame('aicha@example.com', $m->replyTo[0][0]);
-            $this->assertStringStartsWith('%PDF', $m->rawAttachments[0]['data']);
+            $this->assertSame(['convention-de-stage-'.$s->matricule.'.pdf', 'fiche-de-notation-'.$s->matricule.'.pdf'], array_column($m->rawAttachments, 'name'));
+            $this->assertStringStartsWith('%PDF', $m->rawAttachments[1]['data']);
 
             return $dest->routes['mail'] === 'rh@example.com';
         });
@@ -144,6 +145,17 @@ class EConventionTest extends TestCase
         $page->call('envoyer')->assertHasErrors('envoi');
         Notification::assertSentOnDemandTimes(ConventionASigner::class, 3);
         $page->call('ouvrir', 'deposer')->assertSee('cvFile');
+
+        // Convention validée : la fiche de notation part seule
+        $c = Convention::sole();
+        $c->update(['status' => 'validee', 'validated_at' => now()]);
+        Livewire::actingAs($s->user)->test(Ecran::class)->assertSee('Envoyer la fiche de notation')->call('envoyer')->assertHasNoErrors();
+        Notification::assertSentOnDemand(ConventionASigner::class, fn ($n, $canaux, $dest) => array_column($n->toMail($dest)->rawAttachments, 'name') === ['fiche-de-notation-'.$s->matricule.'.pdf']);
+        $r = $this->actingAs($s->user)->get(route('pdf.convention.fiche', $c))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        foreach (['Société Éléphant (SARL)', 'Mme Yao', '10/05/2027', $c->number] as $t) {
+            $this->assertStringContainsString(strtoupper(bin2hex(mb_convert_encoding($t, 'UTF-16BE'))), $r->getContent());
+        }
+        $this->actingAs($this->makeStudent(['DG'])->user)->get(route('pdf.convention.fiche', $c))->assertForbidden();
     }
 
     public function test_parcours_complet_avec_ajustements_rapport_et_certification(): void
@@ -192,17 +204,19 @@ class EConventionTest extends TestCase
         $this->travelTo('2027-06-09 09:00:00');
         $this->artisan('evc:stages')->expectsOutputToContain('1 rappel')->assertSuccessful();
         Notification::assertSentTo($s->user, Avis::class, fn ($n) => $n->title === 'Rapport de stage à déposer');
-        Livewire::actingAs($s->user)->test(Ecran::class)->call('ouvrir', 'rapport')->assertSee('cvRap')->set('rapport', $this->pdf('rapport.pdf'))->set('attestation', $this->pdf('attestation.pdf'))->call('deposerRapport')->assertHasNoErrors();
+        Livewire::actingAs($s->user)->test(Ecran::class)->call('ouvrir', 'rapport')->assertSee('cvRap')->set('rapport', $this->pdf('rapport.pdf'))->call('deposerRapport')->assertHasErrors('notation')->set('notation', $this->pdf('fiche.pdf'))->set('attestation', $this->pdf('attestation.pdf'))->call('deposerRapport')->assertHasNoErrors();
         $this->assertSame('rapport_depose', $c->fresh()->status);
-        $this->assertSame(4, $c->files()->count());
+        $this->assertSame(5, $c->files()->count());
 
         Livewire::actingAs($admin)->test(ConventionFiche::class, ['convention' => $c->fresh()])->set('message', 'Ajoutez le bilan.')->call('decider', 'reprendre_rapport')->assertHasNoErrors();
         Livewire::actingAs($s->user)->test(Ecran::class)->assertSee('Ajoutez le bilan.')->set('rapport', $this->pdf('rapport2.pdf'))->call('deposerRapport')->assertHasNoErrors();
-        Livewire::actingAs($admin)->test(ConventionFiche::class, ['convention' => $c->fresh()])->call('decider', 'valider_rapport')->assertHasNoErrors();
-        $this->assertSame('terminee', $c->fresh()->status);
+        Livewire::actingAs($admin)->test(ConventionFiche::class, ['convention' => $c->fresh()])->call('decider', 'valider_rapport')->assertHasErrors('notes.application')
+            ->set('notes', ['application' => 31, 'delais' => 16, 'autonomie' => 17, 'collaboration' => 12, 'rapport' => 13])->call('decider', 'valider_rapport')->assertHasErrors('notes.application')
+            ->set('notes.application', 25)->call('decider', 'valider_rapport')->assertHasNoErrors()->assertSee('83 / 100');
+        $this->assertSame(['terminee', 83], [$c->fresh()->status, $c->fresh()->note()]);
         $this->assertTrue($s->fresh()->certificationChecks($f)[self::CONDITION]);
         $this->actingAs($s->user)->get(route('etudiant.certificat'))->assertOk()->assertSee(self::CONDITION);
-        $this->actingAs($s->user)->get(route('etudiant.convention'))->assertOk()->assertSee('Stage validé')->assertSee('Le cachet manque');
+        $this->actingAs($s->user)->get(route('etudiant.convention'))->assertOk()->assertSee('Stage validé : 83 / 100')->assertSee('Le cachet manque');
     }
 
     public function test_un_rejet_permet_une_nouvelle_convention(): void
@@ -267,7 +281,7 @@ class EConventionTest extends TestCase
         $this->travelTo('2027-06-20 09:00:00');
         $this->assertTrue($s->fresh()->isReadOnly());
         Livewire::actingAs($s->user->fresh())->test(Accueil::class)->assertSee('Votre rapport de stage est à déposer');
-        Livewire::actingAs($s->user->fresh())->test(Ecran::class)->set('rapport', $this->pdf('r.pdf'))->call('deposerRapport')->assertHasNoErrors();
+        Livewire::actingAs($s->user->fresh())->test(Ecran::class)->set('rapport', $this->pdf('r.pdf'))->set('notation', $this->pdf('n.pdf'))->call('deposerRapport')->assertHasNoErrors();
         $this->assertSame('rapport_depose', $c->fresh()->status);
     }
 

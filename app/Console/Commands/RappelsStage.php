@@ -20,7 +20,7 @@ class RappelsStage extends Command
         foreach ($rows as $c) {
             $this->line($c->student->user->name.' — '.$c->company_name);
             if (! $this->option('dry-run')) {
-                $c->student->user->notify(new Avis('Rapport de stage à déposer', 'Votre stage chez '.$c->company_name.' s’est terminé le '.$c->ends_on->translatedFormat('j F Y').'. Déposez votre rapport dans votre e-convention pour valider votre stage.',
+                $c->student->user->notify(new Avis('Rapport de stage à déposer', 'Votre stage chez '.$c->company_name.' s’est terminé le '.$c->ends_on->translatedFormat('j F Y').'. Faites remplir et signer la fiche de notation par votre maître de stage, puis déposez-la avec votre rapport dans votre e-convention.',
                     route('etudiant.convention'), 'fa-file-contract', 'warn', true));
             }
         }
