@@ -307,7 +307,7 @@ class ConventionService
             'verifier' => ['Convention en vérification', 'L’EVC vérifie votre convention de stage avec '.$c->company_name.'.', 'info', 'Suivre ma convention'],
             'corriger' => ['Convention à ajuster', 'L’EVC vous demande des ajustements avant de valider votre convention de stage.', 'warn', 'Corriger ma convention'],
             'rejeter' => ['Convention rejetée', 'L’EVC n’a pas accepté votre convention de stage avec '.$c->company_name.'. Vous pouvez en déposer une nouvelle.', 'bad', 'Déposer une nouvelle convention'],
-            'valider' => ['Convention validée', 'Votre convention de stage avec '.$c->company_name.' est validée, signée et cachetée par l’EVC. Votre stage commence le '.max($c->starts_on, now()->startOfDay())->translatedFormat('j F Y').'.', 'ok', 'Voir ma convention'],
+            'valider' => ['Convention validée', 'Votre convention de stage avec '.$c->company_name.' est validée et cachetée par l’EVC. Votre stage commence le '.max($c->starts_on, now()->startOfDay())->translatedFormat('j F Y').'.', 'ok', 'Voir ma convention'],
             'rouvrir' => ['Convention remise en vérification', 'L’EVC vérifie à nouveau votre convention de stage.', 'warn', 'Suivre ma convention'],
             'reprendre_rapport' => ['Rapport de stage à compléter', 'L’EVC a relu votre rapport de stage et vous demande de le compléter.', 'warn', 'Compléter mon rapport'],
             'valider_rapport' => ['Stage validé', 'Votre rapport est validé, avec la note de '.$c->note().' / 100. La condition de stage est remplie pour votre certification.', 'ok', 'Voir mon certificat'],

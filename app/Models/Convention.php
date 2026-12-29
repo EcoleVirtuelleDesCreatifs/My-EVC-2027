@@ -167,7 +167,16 @@ class Convention extends Model
     }
 
     /** Remplis automatiquement et non modifiables dans le PDF : identité de l'étudiant et partie de l'EVC. */
-    public const CHAMPS_AUTO = ['st_nom', 'st_filiere', 'st_promo', 'numero', 'date_reception', 'dossier', 'date_validation', 'cachet_evc'];
+    public const CHAMPS_AUTO = ['st_nom', 'st_filiere', 'st_promo', 'numero', 'date_reception', 'dossier', 'evc_nom', 'date_validation', 'cachet_evc'];
+
+    /** Signature du signataire de la convention ; tant que ce fichier n'existe pas, seul le cachet est apposé. */
+    private const SIGNATURE_CONVENTION = 'assets/app/img/signature-pedagogie.png';
+
+    /** « Amandine Kra, Directrice pédagogique » : signe la convention pour l'EVC. */
+    public static function signataire(): string
+    {
+        return Setting::get('convention_responsable').', '.Setting::get('convention_fonction');
+    }
 
     /** Session suivie pour cette formation. */
     public function promotion(): ?Promotion
@@ -188,20 +197,31 @@ class Convention extends Model
             'du' => $date($i['du'] ?? null), 'au' => $date($i['au'] ?? null), 'transport' => $somme($i['transport'] ?? null), 'indemnite' => $somme($i['indemnite'] ?? null),
             'presentiel' => in_array($mode, ['presentiel', 'mixte'], true), 'en_ligne' => in_array($mode, ['en_ligne', 'mixte'], true),
             'numero' => $this->number, 'date_reception' => ($this->submitted_at ?? $this->filled_at ?? now())->format('d/m/Y'),
-            'dossier' => $this->validator?->name ?? Setting::get('convention_responsable'),
+            'dossier' => Setting::get('convention_responsable'), 'evc_nom' => self::signataire(),
             // Dépôt en ligne : vaut lecture et approbation par le stagiaire
             'lu_stagiaire' => $this->submitted_at !== null, 'date_depot' => $this->submitted_at?->format('d/m/Y'),
-            // Signature et cachet : seulement quand l'EVC a validé la convention
+            // Date, signature et cachet : seulement quand l'EVC a validé la convention
             'date_validation' => $this->validated_at?->format('d/m/Y'),
-            'cachet_evc' => $this->validated_at ? [[public_path('assets/app/img/signature.png'), 10, 62, 112], [public_path('assets/app/img/cachet.png'), 9, 10, 114]] : null,
+            'cachet_evc' => $this->validated_at ? array_values(array_filter([
+                is_file(public_path(self::SIGNATURE_CONVENTION)) ? [public_path(self::SIGNATURE_CONVENTION), 10, 62, 112] : null,
+                [public_path('assets/app/img/cachet.png'), 9, 10, 114],
+            ])) : null,
             'sign_stagiaire' => $this->student->user->name, 'sign_entreprise' => $i['ent_rep'] ?? null,
         ]);
     }
 
-    /** Fiche de notation : la partie « Le stage » est remplie automatiquement et verrouillée. */
+    /**
+     * Fiche de notation : la partie « Le stage » est remplie automatiquement et verrouillée. Quand l'administration a validé les notes,
+     * elles s'inscrivent dans la fiche avec le visa du Directeur général (date, signature et cachet).
+     */
     public function champsFiche(): array
     {
-        return ['fn_stagiaire' => $this->student->user->name, 'fn_numero' => $this->number, 'fn_filiere' => $this->formation->name, 'fn_promo' => $this->promotion()?->name,
+        $valide = $this->completed_at !== null && $this->notation;
+        $notes = $valide ? collect($this->notation)->mapWithKeys(fn ($n, $k) => ['note_'.$k => (string) $n])->all() + ['note_total' => (string) $this->note()] : [];
+
+        return $notes + ['evc_visa_nom' => Setting::get('director').', Directeur général', 'evc_visa_date' => $valide ? $this->completed_at->format('d/m/Y') : null,
+            'evc_visa' => $valide ? [[public_path('assets/app/img/cachet.png'), 4, 2, 92], [public_path('assets/app/img/signature.png'), 66, 6, 84]] : null,
+            'fn_stagiaire' => $this->student->user->name, 'fn_numero' => $this->number, 'fn_filiere' => $this->formation->name, 'fn_promo' => $this->promotion()?->name,
             'fn_entreprise' => $this->company_name, 'fn_tuteur' => $this->infos['tuteur'] ?? null, 'fn_du' => $this->starts_on?->format('d/m/Y'), 'fn_au' => $this->ends_on?->format('d/m/Y')];
     }
 
