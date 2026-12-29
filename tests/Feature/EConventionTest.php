@@ -44,6 +44,12 @@ class EConventionTest extends TestCase
         return UploadedFile::fake()->create($nom, 200, 'application/pdf');
     }
 
+    /** Ce que la plateforme ajoute au modèle officiel. */
+    private function ajouts(Convention $c): string
+    {
+        return substr(app(\App\Services\ConventionService::class)->pdf($c->fresh()), filesize(\App\Services\ConventionService::modele()) - 1);
+    }
+
     private function remplie($s): Convention
     {
         Livewire::actingAs($s->user)->test(Ecran::class)->set('infos', $this->infos())->call('telecharger')->assertHasNoErrors();
@@ -83,6 +89,12 @@ class EConventionTest extends TestCase
         foreach (['Société Éléphant (SARL)', $s->user->name, '10/05/2027', '25 000', 'Créer des visuels pour les réseaux sociaux'] as $t) {
             $this->assertStringContainsString('<FEFF'.$utf16($t).'>', $r->getContent());
         }
+        // Partie C de l'EVC : remplie automatiquement et verrouillée
+        foreach (['numero' => 'EVC-STG-2027-0001', 'date_reception' => '03/05/2027', 'dossier' => 'Amandine Kra'] as $k => $t) {
+            $this->assertMatchesRegularExpression('/\/Ff 1 .*\/T \('.$k.'\).*<FEFF'.$utf16($t).'>/', $r->getContent());
+        }
+        $this->actingAs($s->user)->get(route('pdf.convention.remplie', $c))->assertOk();
+        $this->assertSame('EVC-STG-2027-0001', $c->fresh()->number);
         $this->assertStringContainsString('/AS /Yes', $r->getContent());
         $this->actingAs($this->makeStudent(['DG'])->user)->get(route('pdf.convention.remplie', $c))->assertForbidden();
     }
@@ -118,10 +130,14 @@ class EConventionTest extends TestCase
         $this->assertSame([2, 1], $c->files()->pluck('version')->all());
 
         $this->actingAs($admin)->get(route('pdf.convention', $c))->assertNotFound();
+        $this->assertStringNotContainsString('/SMask', $this->ajouts($c));   // ni signature ni cachet avant la validation
         Livewire::actingAs($admin)->test(ConventionFiche::class, ['convention' => $c->fresh()])->call('decider', 'valider')->assertHasNoErrors();
         $c->refresh();
         $this->assertSame(['validee', 'EVC-STG-2027-0001', $admin->id], [$c->status, $c->number, $c->validated_by]);
         $this->actingAs($s->user)->get(route('pdf.convention', $c))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $pdf = $this->ajouts($c);
+        $this->assertSame(2, substr_count($pdf, '/SMask'));
+        $this->assertStringContainsString(strtoupper(bin2hex(mb_convert_encoding('03/05/2027', 'UTF-16BE'))), $pdf);
         $this->assertFalse($s->fresh()->certificationChecks($f)[self::CONDITION]);
 
         // Rapport : fermé avant la fin du stage
@@ -227,7 +243,7 @@ class EConventionTest extends TestCase
     public function test_le_modele_pdf_contient_tous_les_champs_du_formulaire(): void
     {
         $modele = file_get_contents(\App\Services\ConventionService::modele());
-        foreach (array_merge(array_diff(array_keys(Convention::CHAMPS), ['mode']), ['st_nom', 'st_filiere', 'st_promo', 'presentiel', 'en_ligne', 'sign_stagiaire', 'sign_entreprise']) as $k) {
+        foreach (array_merge(array_diff(array_keys(Convention::CHAMPS), ['mode']), ['st_nom', 'st_filiere', 'st_promo', 'presentiel', 'en_ligne', 'sign_stagiaire', 'sign_entreprise', 'lu_stagiaire', 'date_depot', ...Convention::CHAMPS_EVC]) as $k) {
             $this->assertStringContainsString('/T ('.$k.')', $modele, $k);
         }
         $this->assertStringStartsWith(rtrim($modele), FormulairePdf::remplir(\App\Services\ConventionService::modele(), ['st_nom' => 'Test']));

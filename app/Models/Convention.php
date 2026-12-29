@@ -161,6 +161,9 @@ class Convention extends Model
         return array_map(fn ($s, $i) => [$s[0], $s[1], $i < $at ? 'done' : ($i > $at ? 'todo' : (in_array($st, ['a_corriger', 'rejetee', 'rapport_a_reprendre'], true) ? 'bad' : 'now'))], $steps, array_keys($steps));
     }
 
+    /** Champs réservés à l'EVC : remplis automatiquement et non modifiables dans le PDF. */
+    public const CHAMPS_EVC = ['numero', 'date_reception', 'dossier', 'date_validation', 'cachet_evc'];
+
     /** Valeurs écrites dans le PDF officiel, à partir des réponses de l'étudiant et de son compte. */
     public function champsPdf(): array
     {
@@ -173,6 +176,13 @@ class Convention extends Model
             'st_nom' => $this->student->user->name, 'st_filiere' => $this->formation->name, 'st_promo' => $this->student->promotion?->name,
             'du' => $date($i['du'] ?? null), 'au' => $date($i['au'] ?? null), 'transport' => $somme($i['transport'] ?? null), 'indemnite' => $somme($i['indemnite'] ?? null),
             'presentiel' => in_array($mode, ['presentiel', 'mixte'], true), 'en_ligne' => in_array($mode, ['en_ligne', 'mixte'], true),
+            'numero' => $this->number, 'date_reception' => ($this->submitted_at ?? $this->filled_at ?? now())->format('d/m/Y'),
+            'dossier' => $this->validator?->name ?? Setting::get('convention_responsable'),
+            // Dépôt en ligne : vaut lecture et approbation par le stagiaire
+            'lu_stagiaire' => $this->submitted_at !== null, 'date_depot' => $this->submitted_at?->format('d/m/Y'),
+            // Signature et cachet : seulement quand l'EVC a validé la convention
+            'date_validation' => $this->validated_at?->format('d/m/Y'),
+            'cachet_evc' => $this->validated_at ? [[public_path('assets/app/img/signature.png'), 10, 62, 112], [public_path('assets/app/img/cachet.png'), 9, 10, 114]] : null,
             'sign_stagiaire' => $this->student->user->name, 'sign_entreprise' => $i['ent_rep'] ?? null,
         ]);
     }

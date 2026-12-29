@@ -131,7 +131,8 @@
         @if ($c && ($c->files->isNotEmpty() || $c->validated_at))
           <x-panel title="Mes documents">
             <div class="stack-sm">
-              @if ($c->validated_at)<a class="btn btn-ghost w-100" href="{{ route('pdf.convention', $c) }}" target="_blank" rel="noopener"><i class="fa-solid fa-stamp"></i>Avis de validation de l’EVC</a>@endif
+              @if ($c->validated_at)<a class="btn btn-ghost w-100" href="{{ route('pdf.convention.remplie', $c) }}"><i class="fa-solid fa-file-signature"></i>Convention cachetée</a>
+                <a class="btn btn-ghost w-100" href="{{ route('pdf.convention', $c) }}" target="_blank" rel="noopener"><i class="fa-solid fa-stamp"></i>Avis de validation de l’EVC</a>@endif
               @foreach (array_keys(\App\Models\ConventionFile::KINDS) as $k)@if ($x = $c->latest($k))<x-convention-fichier :fichier="$x" />@endif @endforeach
             </div>
           </x-panel>
