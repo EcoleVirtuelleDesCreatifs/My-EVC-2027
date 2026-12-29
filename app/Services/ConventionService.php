@@ -170,8 +170,8 @@ class ConventionService
     {
         $c = $this->avecVerrou($convention, function (Convention $c) use ($rapport, $notation, $attestation, $message) {
             $this->exiger($c, Convention::DEPOT_RAPPORT, 'rapport', 'Le rapport ne peut pas être déposé à cette étape.');
-            if (! $c->stageTermine()) {
-                throw ValidationException::withMessages(['rapport' => 'Le rapport se dépose à partir du dernier jour du stage, le '.$c->ends_on->translatedFormat('j F Y').'.']);
+            if (! $c->rapportOuvert()) {
+                throw ValidationException::withMessages(['rapport' => 'Le dépôt s’ouvre le '.$c->ouvertureDepot()->translatedFormat('j F Y').'.']);
             }
             if (! $notation && ! $c->files()->where('kind', 'notation')->exists()) {
                 throw ValidationException::withMessages(['notation' => 'Joignez la fiche de notation signée par votre maître de stage.']);
@@ -213,7 +213,7 @@ class ConventionService
             $data = ['status' => $to, 'feedback' => $message];
             $data += match ($decision) {
                 'valider' => ['validated_at' => now(), 'validated_by' => auth()->id(), 'number' => $c->number ?? Convention::nextNumber()],
-                'rouvrir' => ['validated_at' => null, 'validated_by' => null],
+                'rouvrir' => ['validated_at' => null, 'validated_by' => null, 'report_open_at' => null],
                 'valider_rapport' => ['completed_at' => now(), 'notation' => $notes],
                 'rouvrir_rapport' => ['completed_at' => null],
                 default => [],
@@ -225,6 +225,27 @@ class ConventionService
         });
         AuditLog::record('E-convention : '.mb_strtolower($title), $c->student->matricule.' — '.$c->formation->code.($c->number ? ' — '.$c->number : ''));
         $this->prevenirEtudiant($c, $decision, $message);
+
+        return $c;
+    }
+
+    /** Stage terminé plus tôt : l'administration ouvre le dépôt du rapport et de la fiche sans attendre la date prévue. */
+    public function ouvrirDepot(Convention $convention): Convention
+    {
+        abort_unless(auth()->user()?->can('admin.certificats'), 403);
+        $c = $this->avecVerrou($convention, function (Convention $c) {
+            $this->exiger($c, ['validee'], 'message', 'L’état de cette convention a changé entre-temps. La page est à jour, vérifiez avant de décider.');
+            if ($c->report_open_at === null) {
+                $c->update(['report_open_at' => now()]);
+                $this->event($c, 'Dépôt du rapport et de la fiche ouvert');
+            }
+
+            return $c;
+        });
+        if ($c->wasChanged('report_open_at')) {
+            AuditLog::record('E-convention : dépôt du rapport ouvert', $c->student->matricule.' — '.$c->formation->code.' — '.$c->number);
+            $c->student->user->notify(new Avis('Déposez votre rapport de stage', 'L’EVC a ouvert le dépôt : vous pouvez déposer votre rapport et votre fiche de notation signée.', route('etudiant.convention'), 'fa-file-contract', 'warn', true));
+        }
 
         return $c;
     }

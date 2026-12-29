@@ -310,6 +310,33 @@ class EConventionTest extends TestCase
         $this->assertSame('a_signer', Convention::sole()->status);
     }
 
+    public function test_le_depot_s_ouvre_trois_jours_avant_ou_sur_decision_de_l_administration(): void
+    {
+        $s = $this->makeStudent(['DG']);
+        $c = $this->deposee($s);
+        $admin = $this->makeStaff('Super Administrateur');
+        Livewire::actingAs($admin)->test(ConventionFiche::class, ['convention' => $c])->call('decider', 'valider');
+        $ecran = fn () => Livewire::actingAs($s->user->fresh())->test(Ecran::class)->call('ouvrir', 'rapport');
+
+        $this->travelTo('2027-06-05 23:00:00');
+        $ecran()->assertDontSee('cvRap')->assertSee('À partir du 6 juin 2027');
+        $this->travelTo('2027-06-06 08:00:00');
+        $this->artisan('evc:stages')->expectsOutputToContain('1 rappel')->assertSuccessful();
+        Notification::assertSentTo($s->user, Avis::class, fn ($n) => $n->title === 'Votre stage se termine bientôt');
+        $ecran()->assertSee('cvRap')->assertSee('Votre stage est en cours');
+
+        // Stage terminé plus tôt : l'administration ouvre le dépôt
+        $this->travelTo('2027-05-20 10:00:00');
+        $ecran()->assertDontSee('cvRap');
+        $page = Livewire::actingAs($admin)->test(ConventionFiche::class, ['convention' => $c->fresh()])->assertSee('Ouvrir le dépôt maintenant')->call('ouvrirDepot')->assertHasNoErrors()->assertDontSee('Ouvrir le dépôt maintenant');
+        $page->call('ouvrirDepot');
+        $this->assertCount(1, Notification::sent($s->user, Avis::class, fn ($n) => $n->title === 'Déposez votre rapport de stage'));
+        $this->assertSame('Rapport à déposer', Convention::label($c->fresh())[0]);
+        $ecran()->assertSee('cvRap')->set('rapport', $this->pdf('r.pdf'))->set('notation', $this->pdf('n.pdf'))->call('deposerRapport')->assertHasNoErrors();
+        $this->assertSame('rapport_depose', $c->fresh()->status);
+        Livewire::actingAs($admin)->test(ConventionFiche::class, ['convention' => $c->fresh()])->call('ouvrirDepot')->assertHasErrors('message');
+    }
+
     public function test_le_modele_pdf_contient_tous_les_champs_du_formulaire(): void
     {
         $modele = file_get_contents(\App\Services\ConventionService::modele());

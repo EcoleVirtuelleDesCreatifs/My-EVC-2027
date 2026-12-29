@@ -51,7 +51,7 @@ class Accueil extends Page
         $stage = $s->conventions()->get()->first(fn ($c) => $c->attendEtudiant());
         $stageAction = $stage ? ['tone' => $stage->status === 'validee' ? 'warn' : 'bad', 'k' => 'Mon stage', 't' => match ($stage->status) {
             'validee' => 'Votre rapport de stage est à déposer', 'rapport_a_reprendre' => 'Votre rapport de stage est à compléter', 'rejetee' => 'Votre convention de stage est rejetée', default => 'Votre convention de stage est à ajuster',
-        }, 's' => $stage->feedback ? str($stage->feedback)->limit(140)->toString() : 'Stage chez '.$stage->company_name.', terminé le '.$stage->ends_on?->translatedFormat('j F').'.',
+        }, 's' => $stage->feedback ? str($stage->feedback)->limit(140)->toString() : 'Stage chez '.$stage->company_name.'. Le dépôt du rapport et de la fiche de notation est ouvert.',
             'btn' => ['route' => route('etudiant.convention', ['formation' => $stage->formation_id]), 'l' => 'Ouvrir mon e-convention', 'ic' => 'fa-file-contract']] : null;
         $action = match (true) {
             $readOnly && $stageAction => $stageAction,

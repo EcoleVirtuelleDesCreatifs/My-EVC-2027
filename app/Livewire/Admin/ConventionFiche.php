@@ -29,6 +29,16 @@ class ConventionFiche extends Page
         $this->toast('Étape enregistrée. L’étudiant est prévenu.');
     }
 
+    public function ouvrirDepot(ConventionService $svc): void
+    {
+        try {
+            $svc->ouvrirDepot($this->convention);
+        } finally {
+            $this->convention->refresh();
+        }
+        $this->toast('Dépôt ouvert. L’étudiant est prévenu.');
+    }
+
     public function annulerDispense(ConventionService $svc): void
     {
         $svc->annulerDispense($this->convention);

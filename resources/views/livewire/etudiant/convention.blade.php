@@ -33,7 +33,7 @@
       ['notation', 'fa-star-half-stroke', $st === 'terminee' ? 'Fiche de notation cachetée' : 'Fiche de notation', $st === 'terminee' ? 'Avec vos notes et le visa de l’EVC.' : ($rempli ? 'À remettre à votre maître de stage.' : $apres), $rempli, 'lien', $c ? route('pdf.convention.fiche', $c) : ''],
       ['envoyer', 'fa-envelope', $enStage ? 'Envoyer la fiche de notation' : 'Envoyer à l’entreprise', ! $rempli ? $apres : (! $modifiable && ! $enStage ? $traitement : ($envoyee ? 'Envoyée le '.$envoyee->created_at->translatedFormat('j F à H\hi').'.' : ($enStage ? 'À votre maître de stage, à ' : 'Convention et fiche jointes, à ').($c->infos['ent_mail'] ?? '').'.')), $rempli && ($modifiable || $enStage), 'envoyer', 'envoyer'],
       ['deposer', 'fa-cloud-arrow-up', $st === 'deposee' ? 'Remplacer la convention déposée' : 'Déposer la convention signée', ! $rempli ? $apres : ($peutDeposer ? ($st === 'deposee' ? 'Possible tant que la vérification n’a pas commencé.' : 'Signée et cachetée par l’entreprise.') : $traitement), $peutDeposer, 'wire', "ouvrir('deposer')"],
-      ['rapport', 'fa-file-lines', $st === 'rapport_depose' ? 'Remplacer mon rapport' : 'Déposer mon rapport et ma fiche', $rapportOuvert ? 'Avec la fiche de notation signée.' : ($st === 'terminee' ? 'Rapport validé.' : ($c?->validated_at ? 'À partir du '.$c->ends_on->translatedFormat('j F Y').'.' : 'À la fin de votre stage.')), $rapportOuvert, 'wire', "ouvrir('rapport')"],
+      ['rapport', 'fa-file-lines', $st === 'rapport_depose' ? 'Remplacer mon rapport' : 'Déposer mon rapport et ma fiche', $rapportOuvert ? 'Avec la fiche de notation signée.' : ($st === 'terminee' ? 'Rapport validé.' : ($c?->validated_at ? 'À partir du '.$c->ouvertureDepot()->translatedFormat('j F Y').'.' : 'À la fin de votre stage.')), $rapportOuvert, 'wire', "ouvrir('rapport')"],
       ['question', 'fa-message', 'Poser une question', 'Écrivez à l’équipe EVC.', true, 'page', route('myevc.messagerie')],
   ];
 @endphp
@@ -79,7 +79,7 @@
       </x-panel>
     @endif
 
-    @php($gauche = $formulaire || $depot || $depotRapport || in_array($st, ['deposee', 'verification', 'terminee'], true) || ($st === 'validee' && ! $c->stageTermine()) || $errors->has('infos'))
+    @php($gauche = $formulaire || $depot || $depotRapport || in_array($st, ['deposee', 'verification', 'terminee'], true) || ($st === 'validee' && ! $c->rapportAttendu()) || $errors->has('infos'))
     <div class="u-grid {{ $gauche ? 'u-2-1' : '' }} align-items-start">
       <div class="stack {{ $gauche ? '' : 'd-none' }}">
         {{-- Où en est la convention --}}
@@ -87,8 +87,8 @@
           <div class="alert-strip as-info"><i class="fa-solid fa-magnifying-glass"></i><span><b class="at">L’EVC vérifie votre convention</b>Vous serez prévenu par e-mail dès la décision. Attendez la validation avant de commencer votre stage.</span></div>
         @elseif ($st === 'deposee')
           <div class="alert-strip as-info"><i class="fa-solid fa-hourglass-half"></i><span><b class="at">Convention bien reçue</b>L’EVC va la vérifier. Le stage commence seulement après la validation.</span></div>
-        @elseif ($st === 'validee' && ! $c->stageTermine())
-          <div class="alert-strip as-ok"><i class="fa-solid fa-briefcase"></i><span><b class="at">{{ $c->stageCommence() ? 'Votre stage est en cours' : 'Vous pouvez commencer votre stage le '.$c->starts_on->translatedFormat('j F Y') }}</b>Tenez votre journal de bord et remettez la fiche de notation à votre maître de stage. Rapport et fiche signée à déposer ici à partir du {{ $c->ends_on->translatedFormat('j F Y') }}.</span></div>
+        @elseif ($st === 'validee' && ! $c->rapportAttendu())
+          <div class="alert-strip as-ok"><i class="fa-solid fa-briefcase"></i><span><b class="at">{{ $c->stageCommence() ? 'Votre stage est en cours' : 'Vous pouvez commencer votre stage le '.$c->starts_on->translatedFormat('j F Y') }}</b>Tenez votre journal de bord et remettez la fiche de notation à votre maître de stage. Rapport et fiche signée à déposer ici à partir du {{ $c->ouvertureDepot()->translatedFormat('j F Y') }}.</span></div>
         @elseif ($st === 'terminee')
           <div class="alert-strip as-ok"><i class="fa-solid fa-award"></i><span><b class="at">Stage validé{{ $c->note() !== null ? ' : '.$c->note().' / 100' : '' }}</b>La condition de stage est remplie pour votre certification. <a class="link-evc" href="{{ route('etudiant.certificat') }}" wire:navigate>Voir mes conditions de certification</a></span></div>
         @endif
