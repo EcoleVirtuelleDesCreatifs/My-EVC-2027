@@ -1,0 +1,187 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/** E-convention de stage : de la convention remplie en ligne jusqu'au rapport de stage validé (une par formation). */
+class Convention extends Model
+{
+    protected $guarded = ['id'];
+
+    /** État => [libellé, ton]. */
+    public const STATUSES = [
+        'brouillon' => ['À remplir', 'warn'],
+        'a_signer' => ['À faire signer', 'warn'],
+        'deposee' => ['Déposée, à vérifier', 'info'],
+        'verification' => ['En vérification', 'info'],
+        'a_corriger' => ['Ajustements demandés', 'bad'],
+        'rejetee' => ['Rejetée', 'bad'],
+        'validee' => ['Convention validée', 'ok'],
+        'rapport_depose' => ['Rapport à relire', 'info'],
+        'rapport_a_reprendre' => ['Rapport à compléter', 'bad'],
+        'terminee' => ['Stage validé', 'ok'],
+        'dispense' => ['Dispensé de stage', 'ok'],
+    ];
+
+    public const MODES = ['presentiel' => 'En présentiel', 'en_ligne' => 'En ligne', 'mixte' => 'Les deux'];
+
+    /** Champs remplis dans l'espace étudiant, portant le nom du champ correspondant dans le PDF : [libellé, longueur maximale, obligatoire ?]. */
+    public const CHAMPS = [
+        'st_naissance' => ['Date et lieu de naissance', 90, true], 'st_tel' => ['Téléphone', 40, true], 'st_mail' => ['E-mail', 120, true], 'representant' => ['Représentant légal, si vous êtes mineur', 60, false],
+        'ent_nom' => ['Raison sociale', 100, true], 'ent_secteur' => ['Secteur d’activité', 80, true], 'ent_rc' => ['N° de registre du commerce', 60, false], 'ent_adresse' => ['Adresse', 120, true],
+        'ent_tel' => ['Téléphone', 40, true], 'ent_mail' => ['E-mail', 120, true], 'ent_rep' => ['Représentée par', 80, true], 'ent_fonction' => ['En qualité de', 80, true],
+        'du' => ['Premier jour', 10, true], 'au' => ['Dernier jour', 10, true], 'jours' => ['Jours de présence', 40, false], 'horaires' => ['Horaires', 40, false],
+        'tuteur' => ['Tuteur en entreprise', 60, true], 'tut_fonction' => ['Fonction du tuteur', 60, false], 'tut_tel' => ['Téléphone et e-mail du tuteur', 90, false],
+        'missions' => ['Missions confiées, en lien avec votre filière', 330, true], 'mode' => ['Le stage se fait', 20, true], 'lieu' => ['Lieu du stage', 80, false],
+        'transport' => ['Transport payé (FCFA par mois)', 9, false], 'indemnite' => ['Indemnité de stage (FCFA)', 9, false], 'assurance' => ['Assurance accidents et n° de contrat', 90, false],
+    ];
+
+    /** Le formulaire est modifiable par l'étudiant. */
+    public const MODIFIABLE = ['brouillon', 'a_signer', 'a_corriger', 'rejetee'];
+
+    /** L'étudiant peut déposer (ou remplacer) la convention signée. */
+    public const DEPOT_CONVENTION = ['a_signer', 'deposee', 'a_corriger', 'rejetee'];
+
+    /** L'étudiant peut déposer (ou remplacer) le rapport, une fois le stage terminé. */
+    public const DEPOT_RAPPORT = ['validee', 'rapport_depose', 'rapport_a_reprendre'];
+
+    /** En attente d'une décision de l'EVC. */
+    public const A_TRAITER = ['deposee', 'verification', 'rapport_depose'];
+
+    /** Condition de certification remplie. */
+    public const ACQUIS = ['terminee', 'dispense'];
+
+    /** Durée minimale du stage (jours, bornes comprises) : un mois, février compris. */
+    public const MIN_DAYS = 28;
+
+    protected function casts(): array
+    {
+        return ['starts_on' => 'date', 'ends_on' => 'date', 'infos' => 'array', 'filled_at' => 'datetime', 'submitted_at' => 'datetime', 'validated_at' => 'datetime',
+            'report_submitted_at' => 'datetime', 'completed_at' => 'datetime'];
+    }
+
+    public function student(): BelongsTo
+    {
+        return $this->belongsTo(Student::class);
+    }
+
+    public function formation(): BelongsTo
+    {
+        return $this->belongsTo(Formation::class);
+    }
+
+    public function validator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'validated_by');
+    }
+
+    public function files(): HasMany
+    {
+        return $this->hasMany(ConventionFile::class)->orderByDesc('id');
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(ConventionEvent::class)->orderByDesc('id');
+    }
+
+    /** Dernière version d'un type de fichier. */
+    public function latest(string $kind): ?ConventionFile
+    {
+        return $this->files->firstWhere('kind', $kind);
+    }
+
+    public function stageCommence(): bool
+    {
+        return $this->starts_on !== null && $this->starts_on->copy()->startOfDay()->isPast();
+    }
+
+    /** Le dernier jour du stage est atteint. */
+    public function stageTermine(): bool
+    {
+        return $this->ends_on !== null && $this->ends_on->copy()->startOfDay()->isPast();
+    }
+
+    public function rapportOuvert(): bool
+    {
+        return in_array($this->status, self::DEPOT_RAPPORT, true) && $this->stageTermine();
+    }
+
+    /** [libellé, ton] ; une convention validée précise où en est le stage. */
+    public static function label(?self $c): array
+    {
+        if (! $c) {
+            return ['À commencer', 'mute'];
+        }
+        if ($c->status === 'validee') {
+            return match (true) {
+                $c->stageTermine() => ['Rapport à déposer', 'warn'],
+                $c->stageCommence() => ['Stage en cours', 'ok'],
+                default => self::STATUSES['validee'],
+            };
+        }
+
+        return self::STATUSES[$c->status] ?? [$c->status, 'mute'];
+    }
+
+    /** L'étudiant doit agir. */
+    public function attendEtudiant(): bool
+    {
+        return in_array($this->status, ['a_corriger', 'rejetee', 'rapport_a_reprendre'], true) || ($this->status === 'validee' && $this->stageTermine());
+    }
+
+    /**
+     * Parcours affiché : [libellé, précision, état] avec état = done | now | bad | todo.
+     */
+    public static function etapes(?self $c): array
+    {
+        $st = $c->status ?? null;
+        $at = match (true) {
+            ! $c || $st === 'brouillon' => 0,
+            in_array($st, ['a_signer', 'a_corriger', 'rejetee'], true) => 1,
+            in_array($st, ['deposee', 'verification'], true) => 2,
+            $st === 'validee' => $c->stageTermine() ? 4 : 3,
+            $st === 'rapport_a_reprendre' => 4,
+            $st === 'rapport_depose' => 5,
+            default => 6,
+        };
+        $d = fn ($x) => $x?->translatedFormat('j M Y');
+        $steps = [
+            ['Convention remplie', $c?->filled_at ? $d($c->filled_at) : 'Dans votre espace'],
+            ['Signée puis déposée', $c?->submitted_at ? $d($c->submitted_at) : 'Vous et l’entreprise'],
+            ['Vérifiée par l’EVC', $c?->validated_at ? $d($c->validated_at) : 'Validation'],
+            ['Stage d’un mois', $c?->starts_on ? $c->starts_on->translatedFormat('j M').' – '.$c->ends_on->translatedFormat('j M') : 'Après validation'],
+            ['Rapport déposé', $c?->report_submitted_at ? $d($c->report_submitted_at) : 'Fin du stage'],
+            ['Stage validé', $c?->completed_at ? $d($c->completed_at) : 'Certification'],
+        ];
+
+        return array_map(fn ($s, $i) => [$s[0], $s[1], $i < $at ? 'done' : ($i > $at ? 'todo' : (in_array($st, ['a_corriger', 'rejetee', 'rapport_a_reprendre'], true) ? 'bad' : 'now'))], $steps, array_keys($steps));
+    }
+
+    /** Valeurs écrites dans le PDF officiel, à partir des réponses de l'étudiant et de son compte. */
+    public function champsPdf(): array
+    {
+        $i = $this->infos ?? [];
+        $date = fn ($v) => preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string) $v, $m) ? "$m[3]/$m[2]/$m[1]" : null;
+        $somme = fn ($v) => ($v ?? '') === '' ? null : number_format((int) $v, 0, ',', ' ');
+        $mode = $i['mode'] ?? '';
+
+        return array_merge(array_diff_key($i, ['mode' => 1]), [
+            'st_nom' => $this->student->user->name, 'st_filiere' => $this->formation->name, 'st_promo' => $this->student->promotion?->name,
+            'du' => $date($i['du'] ?? null), 'au' => $date($i['au'] ?? null), 'transport' => $somme($i['transport'] ?? null), 'indemnite' => $somme($i['indemnite'] ?? null),
+            'presentiel' => in_array($mode, ['presentiel', 'mixte'], true), 'en_ligne' => in_array($mode, ['en_ligne', 'mixte'], true),
+            'sign_stagiaire' => $this->student->user->name, 'sign_entreprise' => $i['ent_rep'] ?? null,
+        ]);
+    }
+
+    public static function nextNumber(): string
+    {
+        $prefix = 'EVC-STG-'.now()->year.'-';
+        $last = static::where('number', 'like', $prefix.'%')->orderByDesc('number')->value('number');
+
+        return $prefix.str_pad((string) ((int) substr((string) $last, -4) + 1), 4, '0', STR_PAD_LEFT);
+    }
+}

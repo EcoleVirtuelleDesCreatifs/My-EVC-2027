@@ -105,6 +105,24 @@ class Student extends Model
         return $this->hasMany(FinalReport::class);
     }
 
+    /** E-conventions de stage (une par formation). */
+    public function conventions(): HasMany
+    {
+        return $this->hasMany(Convention::class);
+    }
+
+    /** Stage exigé de tous les étudiants, sauf sessions terminées avant la date fixée dans Paramètres (« stage_depuis », vide par défaut). */
+    public function stageRequis(Formation $f): bool
+    {
+        if (! $depuis = Setting::get('stage_depuis')) {
+            return true;
+        }
+        $e = $this->enrollments->firstWhere('formation_id', $f->id);
+        $end = ($e?->promotion ?? $this->promotion)?->ends_on;
+
+        return ! $end || $end->toDateString() >= $depuis || $this->conventions->contains('formation_id', $f->id);
+    }
+
     public function schedules(): HasMany
     {
         return $this->hasMany(PaymentSchedule::class)->orderBy('due_on');
@@ -292,6 +310,9 @@ class Student extends Model
         }
         if ($f->has_reco) {
             $checks['RECO 60 évalué'] = $this->recoProjects()->where('formation_id', $f->id)->where('status', 'evalue')->exists();
+        }
+        if ($this->stageRequis($f)) {
+            $checks['Stage validé (convention et rapport)'] = $this->conventions()->where('formation_id', $f->id)->whereIn('status', Convention::ACQUIS)->exists();
         }
 
         return $checks;

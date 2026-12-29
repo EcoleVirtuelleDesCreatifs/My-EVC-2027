@@ -71,6 +71,7 @@ Route::prefix('myevc')->group(function () {
         Route::get('/fichiers/outil/{tool}', [FileController::class, 'starterTool'])->name('fichier.outil');
         Route::get('/fichiers/depense/{expense}', [FileController::class, 'expenseReceipt'])->name('fichier.depense');
         Route::get('/fichiers/rapport/{report}', [FileController::class, 'finalReport'])->name('fichier.rapport');
+        Route::get('/fichiers/convention/{file}', [\App\Http\Controllers\ConventionController::class, 'fichier'])->name('fichier.convention');
         Route::get('/fichiers/dossier/{student}/{kind}', [FileController::class, 'dossier'])->name('fichier.dossier');
         Route::get('/fichiers/candidature-offre/{application}', [FileController::class, 'offre'])->name('fichier.candidature.offre');
         Route::get('/fichiers/photo/{student}', [FileController::class, 'photo'])->name('fichier.photo');
@@ -93,6 +94,7 @@ Route::prefix('myevc')->group(function () {
             Route::get('/dossier-pro', Etudiant\DossierPro::class)->name('dossier');
             Route::get('/offres', Etudiant\Offres::class)->name('offres');
             Route::get('/rapport-fin-formation', Etudiant\Rapport::class)->name('rapport');
+            Route::get('/e-convention', Etudiant\Convention::class)->name('convention');
             Route::get('/outils-de-demarrage', Etudiant\Demarrage::class)->middleware('formation.active')->name('demarrage');
             Route::get('/bibliotheque', Etudiant\Bibliotheque::class)->middleware('formation.active')->name('bibliotheque');
             Route::get('/bibliotheque/{resource}/telecharger', [FileController::class, 'resource'])->middleware('formation.active')->name('ressource');
@@ -153,6 +155,9 @@ Route::prefix('myevc')->group(function () {
             Route::get('/actualites', Admin\Actualites::class)->middleware('can:admin.actualites')->name('actualites');
             Route::get('/messages', Admin\Messages::class)->middleware('can:admin.messages')->name('messages');
             Route::get('/certificats', Admin\Certificats::class)->middleware('can:admin.certificats')->name('certificats');
+            Route::get('/e-conventions', Admin\Conventions::class)->middleware('can:admin.certificats')->name('conventions');
+            Route::get('/e-conventions/modele', [\App\Http\Controllers\ConventionController::class, 'modele'])->middleware('can:admin.certificats')->name('convention.modele');
+            Route::get('/e-conventions/{convention}', Admin\ConventionFiche::class)->whereNumber('convention')->middleware('can:admin.certificats')->name('convention');
             Route::get('/utilisateurs', Admin\Utilisateurs::class)->middleware('can:admin.utilisateurs')->name('utilisateurs');
             Route::get('/audit', Admin\Audit::class)->middleware('can:admin.audit')->name('audit');
             Route::get('/parametres', Admin\Parametres::class)->middleware('can:admin.parametres')->name('parametres');
@@ -167,6 +172,8 @@ Route::prefix('myevc')->group(function () {
         Route::get('/recus/{payment}.pdf', [PdfController::class, 'receipt'])->name('pdf.recu');
         Route::get('/certificats/{certificate}.pdf', [PdfController::class, 'certificate'])->name('pdf.certificat');
         Route::get('/attestation/{student}.pdf', [PdfController::class, 'attestation'])->name('pdf.attestation');
+        Route::get('/e-convention/{convention}/convention.pdf', [\App\Http\Controllers\ConventionController::class, 'pdf'])->name('pdf.convention.remplie');
+        Route::get('/e-convention/{convention}/validation.pdf', [\App\Http\Controllers\ConventionController::class, 'validation'])->name('pdf.convention');
         Route::get('/portfolio/{student}.pdf', [PdfController::class, 'portfolio'])->name('pdf.portfolio');
     });
 });

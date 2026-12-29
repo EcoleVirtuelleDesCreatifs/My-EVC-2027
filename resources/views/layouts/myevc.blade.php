@@ -2,7 +2,7 @@
   $u = auth()->user();
   $groups = \App\Support\Menu::groups($u);
   $current = request()->route()?->getName();
-  $parents = ['etudiant.projet' => 'etudiant.projets', 'admin.candidature' => 'admin.candidatures', 'admin.etudiant' => 'admin.etudiants', 'admin.portfolio' => 'admin.portfolios', 'formateur.appel' => 'formateur.seances',
+  $parents = ['etudiant.projet' => 'etudiant.projets', 'admin.candidature' => 'admin.candidatures', 'admin.convention' => 'admin.conventions', 'admin.etudiant' => 'admin.etudiants', 'admin.portfolio' => 'admin.portfolios', 'formateur.appel' => 'formateur.seances',
     'etudiant.video' => 'etudiant.webtv', 'etudiant.quiz.passer' => 'etudiant.quiz', 'formateur.reco.fiche' => 'formateur.reco', 'admin.reco.fiche' => 'admin.reco',
     'formateur.quiz.editeur' => 'formateur.quiz', 'admin.quiz.editeur' => 'admin.quiz', 'admin.projet.nouveau' => 'admin.projets', 'admin.projet.modifier' => 'admin.projets',
     'admin.ressource.nouvelle' => 'admin.bibliotheque', 'admin.ressource.modifier' => 'admin.bibliotheque',

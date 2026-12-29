@@ -26,6 +26,7 @@ class Setting extends Model
         'address' => ['Adresse', 'Abidjan, Côte d\'Ivoire'],
         'director' => ['Directeur général (signature des documents)', 'Bilé Bossombra'],
         'rccm' => ['Numéro RCCM', ''],
+        'stage_depuis' => ['E-convention : stage exigé pour les sessions qui se terminent à partir du (AAAA-MM-JJ, vide = tous les étudiants)', ''],
         'ga4_measurement_id' => ['ID de mesure Google Analytics 4 (G-XXXXXXX, vide = désactivé)', ''],
         'meta_pixel_id' => ['ID Meta Pixel (chiffres, vide = désactivé)', ''],
     ];

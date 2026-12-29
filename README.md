@@ -143,6 +143,17 @@ manquantes avec la direction. Cet audit ne remplace pas une validation juridique
 Ensuite, dans l'administration : **Paramètres** (e-mail, numéros WhatsApp, directeur, RCCM),
 **Formations et sessions** (tarifs, dates), puis **Utilisateurs et rôles** (équipe et formateurs).
 
+## E-convention de stage
+
+L'étudiant remplit sa convention dans son espace (enregistrement automatique), ses réponses s'inscrivent dans le PDF officiel
+`resources/documents/convention-de-stage-evc.pdf`, il le télécharge, le fait signer puis dépose la version signée. Seule
+l'administration (droit « Certificats ») change l'état : en vérification, ajustements demandés, rejetée, validée. À partir du
+dernier jour du stage, l'étudiant dépose son rapport ; une fois validé, la condition « Stage validé » de la certification est remplie.
+
+- Pour changer le modèle PDF : garder les noms des champs, puis `qpdf --object-streams=disable source.pdf resources/documents/convention-de-stage-evc.pdf`.
+- `evc:stages` (chaque jour à 8 h 40) rappelle le rapport le dernier jour du stage et 7 jours après.
+- **Paramètres** : une date peut exempter les sessions terminées avant elle ; vide, le stage concerne tous les étudiants.
+
 ## Organisation du code
 
 ```
