@@ -18,7 +18,7 @@
   <tr><td>Enregistré par</td><td>{{ $p->recorder?->name ?? 'Service financier' }}</td></tr>
   @if ($p->note)<tr><td>Note</td><td>{{ $p->note }}</td></tr>@endif
 </table>
-<div class="box">Total de la formation : <b>{{ fcfa($s->totalDue()) }}</b> · Total réglé à ce jour : <b>{{ fcfa($s->totalPaid()) }}</b> · Reste à payer : <b>{{ fcfa($s->balance()) }}</b></div>
+<div class="box">Total de la formation : <b>{{ fcfa($s->totalDue() - $s->penalties()) }}</b>@if ($s->penalties()) · Pénalité de retard : <b>{{ fcfa($s->penalties()) }}</b>@endif · Total réglé à ce jour : <b>{{ fcfa($s->totalPaid()) }}</b> · Reste à payer : <b>{{ fcfa($s->balance()) }}</b></div>
 <table style="width:100%;margin-top:30px"><tr>
   <td style="vertical-align:bottom"><img src="{{ public_path('assets/app/img/cachet.png') }}" style="height:96px" alt=""></td>
   <td class="right" style="vertical-align:bottom">

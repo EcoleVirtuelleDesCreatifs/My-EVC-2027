@@ -13,6 +13,7 @@ class PaymentService
 {
     public function record(Student $student, int $amount, string $method, ?string $reference = null, ?Carbon $paidOn = null, ?string $note = null, ?int $scheduleId = null): Payment
     {
+        $avant = $student->allocation();
         $payment = DB::transaction(function () use ($student, $amount, $method, $reference, $paidOn, $note, $scheduleId) {
             $schedule = $scheduleId ? $student->schedules->firstWhere('id', $scheduleId) : $student->nextSchedule();
 
@@ -25,6 +26,7 @@ class PaymentService
         });
 
         $student->refreshAllocation();
+        $this->fixerSoldes($student, $avant, $payment);
         AuditLog::record('Paiement enregistré', $payment->receipt_number.' — '.$student->name.' — '.number_format($amount, 0, ',', ' ').' FCFA');
         DB::afterCommit(fn () => $student->user->notify(new Avis('Paiement reçu', number_format($amount, 0, ',', ' ').' FCFA reçus par '.$method.'. Reçu '.$payment->receipt_number.' disponible.',
             route('etudiant.paiements'), 'fa-receipt', 'ok', true, mailData: [
@@ -42,5 +44,18 @@ class PaymentService
             ])));
 
         return $payment;
+    }
+
+    /** Premier versement d'une formation : il fixe la date limite du solde. */
+    private function fixerSoldes(Student $student, array $avant, Payment $payment): void
+    {
+        $apres = $student->allocation();
+        foreach ($student->schedules->groupBy('formation_id') as $formation => $lignes) {
+            $somme = fn (array $a) => $lignes->sum(fn ($s) => $a[$s->id] ?? 0);
+            if ($somme($avant) === 0 && $somme($apres) > 0) {
+                app(PenaltyService::class)->fixerSolde($student, (int) $formation, $payment->paid_on);
+            }
+        }
+        $student->refreshAllocation();
     }
 }

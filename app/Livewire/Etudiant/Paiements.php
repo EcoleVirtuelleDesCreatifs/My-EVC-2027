@@ -27,6 +27,6 @@ class Paiements extends Page
         $enLigne = $svc->disponiblePour($s);
         $tranche = $enLigne ? $svc->tranche($s) : null;
 
-        return $this->page('livewire.etudiant.paiements', compact('s', 'schedules', 'wa', 'enLigne', 'tranche') + ['total' => $tranche ? $svc->total($tranche->remaining()) : 0, 'historique' => AchatsLivres::pour($s)->where('paye', '>', 0)], 'Paiements', 'Espace étudiant <span class="sep">›</span> Paiements');
+        return $this->page('livewire.etudiant.paiements', compact('s', 'schedules', 'wa', 'enLigne', 'tranche') + ['total' => $tranche ? $svc->total($tranche->remaining() + $tranche->penaltyDue()) : 0, 'penalite' => $tranche?->penaltyDue() ?? 0, 'historique' => AchatsLivres::pour($s)->where('paye', '>', 0)], 'Paiements', 'Espace étudiant <span class="sep">›</span> Paiements');
     }
 }

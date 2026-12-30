@@ -4,8 +4,10 @@ namespace App\Console\Commands;
 
 use App\Models\PaymentSchedule;
 use App\Models\Seance;
+use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\Avis;
+use App\Services\PenaltyService;
 use Illuminate\Console\Command;
 
 /**
@@ -30,11 +32,16 @@ class Relances extends Command
         foreach ($schedules as $s) {
             $s->setRelation('student', $s->student);
             $reste = $s->remaining();
-            if ($reste <= 0) {
+            if ($reste <= 0 || ($s->isPenalty() && $s->student->scheduleRows()->firstWhere('id', $s->penalty_for_id)?->remaining() > 0)) {   // la pénalité est rappelée avec son solde
                 continue;
             }
             $late = $s->due_on->endOfDay()->isPast();
             $msg = ($late ? 'Échéance dépassée : ' : 'Échéance le '.$s->due_on->translatedFormat('j F').' : ').fcfa($reste).' à régler ('.$s->label.').';
+            if ($p = $s->penaltyDue()) {
+                $msg .= ' Pénalité de retard en plus : '.fcfa($p).'.';
+            } elseif (! $late && $s->isSolde() && PenaltyService::montant() && Setting::get('penalite_depuis')) {
+                $msg .= ' Passé cette date, une pénalité de '.fcfa(PenaltyService::montant()).' s’ajoute.';
+            }
             $this->line(($dry ? '[test] ' : '').$s->student->user->name.' — '.$msg);
             if (! $dry) {
                 $s->student->user->notify(new Avis($late ? 'Paiement en retard' : 'Paiement à venir', $msg, route('etudiant.paiements'), 'fa-wallet', $late ? 'bad' : 'warn', true));

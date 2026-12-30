@@ -266,6 +266,12 @@ class Student extends Model
         return (int) $this->schedules->sum('amount');
     }
 
+    /** Part des pénalités de retard dans le total dû. */
+    public function penalties(): int
+    {
+        return (int) $this->schedules->whereNotNull('penalty_for_id')->sum('amount');
+    }
+
     public function totalPaid(): int
     {
         return (int) $this->payments->sum('amount');
@@ -291,8 +297,9 @@ class Student extends Model
             $amt = $p->amount;
             $order = $lines;
             if ($p->payment_schedule_id && ($rest[$p->payment_schedule_id] ?? 0) > 0) {
-                $order = collect([$lines->firstWhere('id', $p->payment_schedule_id)])
-                    ->merge($lines->reject(fn ($s) => $s->id === $p->payment_schedule_id));
+                // L'échéance visée, puis sa pénalité de retard, puis les autres.
+                $rang = fn ($s) => $s->id === $p->payment_schedule_id ? 0 : ($s->penalty_for_id === $p->payment_schedule_id ? 1 : 2);
+                $order = $lines->sortBy($rang)->values();
             }
             foreach ($order as $s) {
                 if ($amt <= 0) {

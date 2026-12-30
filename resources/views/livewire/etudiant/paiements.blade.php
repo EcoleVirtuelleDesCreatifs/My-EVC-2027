@@ -2,7 +2,7 @@
 @php($paid = $s->totalPaid())
 <div wire:poll.15s.visible>
   <div class="stat-grid mb-4">
-    <x-kpi label="Montant de la formation" :value="fcfa($due)" icon="fa-graduation-cap" tone="lav" :sub="$s->formations->pluck('code')->implode(' + ')" />
+    <x-kpi label="Montant de la formation" :value="fcfa($due - $s->penalties())" icon="fa-graduation-cap" tone="lav" :sub="$s->formations->pluck('code')->implode(' + ')" />
     <x-kpi label="Déjà payé" :value="fcfa($paid)" icon="fa-circle-check" tone="ok" :sub="$due ? round($paid / $due * 100).' % réglé' : ''" />
     <x-kpi label="Reste à payer" :value="fcfa($s->balance())" icon="fa-hourglass-half" :tone="$s->balance() ? 'cor' : 'ok'" :sub="$s->nextSchedule() ? 'Prochaine échéance : '.$s->nextSchedule()->due_on->translatedFormat('j F') : 'Formation soldée'" />
     <x-kpi label="Versements" :value="$s->payments->count()" icon="fa-receipt" tone="info" sub="Reçus disponibles" />
@@ -14,7 +14,8 @@
       <p class="mb-0"><x-fchip :code="$tranche->formation->code" /> <b>{{ $tranche->label }}</b> · échéance du {{ $tranche->due_on->translatedFormat('j F Y') }}</p></div>
     <div class="lib-dl">
       <div class="lib-dl-row"><span>Montant de la tranche</span><b>{{ fcfa($tranche->remaining()) }}</b></div>
-      @if ($total > $tranche->remaining())<div class="lib-dl-row"><span>Frais de paiement en ligne</span><b>{{ fcfa($total - $tranche->remaining()) }}</b></div>@endif
+      @if ($penalite)<div class="lib-dl-row"><span>Pénalité de retard</span><b class="text-danger">{{ fcfa($penalite) }}</b></div>@endif
+      @if ($total > $tranche->remaining() + $penalite)<div class="lib-dl-row"><span>Frais de paiement en ligne</span><b>{{ fcfa($total - $tranche->remaining() - $penalite) }}</b></div>@endif
       <div class="lib-dl-row"><span>Total à payer</span><b>{{ fcfa($total) }}</b></div>
     </div>
     <div class="pay-tranche-act"><button type="button" class="btn btn-primary btn-lg" wire:click="payerTranche" wire:loading.attr="disabled" wire:target="payerTranche"><i class="fa-solid fa-lock"></i><span wire:loading.remove wire:target="payerTranche">Payer en ligne · {{ fcfa($total) }}</span><span wire:loading wire:target="payerTranche">Ouverture…</span></button>
@@ -27,11 +28,13 @@
 
   <x-panel title="Mon solde après versements">
     <div class="lib-dl mb-3">
-      <div class="lib-dl-row"><span>Montant total des formations</span><b>{{ fcfa($due) }}</b></div>
+      <div class="lib-dl-row"><span>Montant total des formations</span><b>{{ fcfa($due - $s->penalties()) }}</b></div>
+      @if ($s->penalties())<div class="lib-dl-row"><span>Pénalité de retard</span><b class="text-danger">+ {{ fcfa($s->penalties()) }}</b></div>@endif
       <div class="lib-dl-row"><span>Versements déduits, premier versement inclus</span><b>− {{ fcfa($paid) }}</b></div>
       <div class="lib-dl-row"><span>Reste à solder</span><b>{{ fcfa($s->balance()) }}</b></div>
     </div>
     <p class="small muted mb-0">Le premier versement est inclus dans le prix total, ce n’est pas un supplément. Chaque paiement enregistré par l’administration diminue le reste à solder.</p>
+    @if ($s->balance() && ($pr = \App\Services\PenaltyService::montant()))<p class="small muted mt-2 mb-0">Un solde réglé après sa date limite entraîne une pénalité unique de <b>{{ fcfa($pr) }}</b> (<a href="{{ url('/reglement-interieur') }}" target="_blank" rel="noopener">règlement intérieur, article 5.4</a>).</p>@endif
     @if ($paid > $due)<p class="small mt-2 mb-0">Avoir : <b>{{ fcfa($paid - $due) }}</b></p>@endif
   </x-panel>
 

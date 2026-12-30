@@ -29,7 +29,7 @@ class DiscountService
         abort_unless($value > 0, 422);
 
         $student->loadMissing('schedules');
-        $schedules = $student->schedules->where('formation_id', $formation->id)->sortBy([['due_on', 'desc'], ['id', 'desc']]);
+        $schedules = $student->schedules->where('formation_id', $formation->id)->whereNull('penalty_for_id')->sortBy([['due_on', 'desc'], ['id', 'desc']]);
 
         if ($schedules->isEmpty()) {
             throw ValidationException::withMessages(['remiseFormation' => 'Aucune échéance pour cette formation sur l’échéancier de l’étudiant.']);
@@ -52,7 +52,7 @@ class DiscountService
 
             // Imputation de la remise de l'échéance la plus tardive vers la plus ancienne.
             $reste = $amount;
-            foreach ($student->schedules->where('formation_id', $formation->id)->sortBy([['due_on', 'desc'], ['id', 'desc']]) as $s) {
+            foreach ($student->schedules->where('formation_id', $formation->id)->whereNull('penalty_for_id')->sortBy([['due_on', 'desc'], ['id', 'desc']]) as $s) {
                 $cut = min($reste, $s->amount);
                 if ($cut > 0) {
                     $s->decrement('amount', $cut);

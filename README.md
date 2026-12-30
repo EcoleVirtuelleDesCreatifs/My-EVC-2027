@@ -245,3 +245,8 @@ Livrés : **Web TV**, **RECO 60**, **Quiz (QCM)** et **messagerie**, dans les tr
 À venir : Studio Creative, créneaux et rendez-vous, stages et alumni, support, paiement en ligne
 (CinetPay ou autre agrégateur), communiqués multicanal. Voir
 [`docs/PLAN-LARAVEL.md`](docs/PLAN-LARAVEL.md).
+
+### Pénalité de retard
+
+`evc:penalites` (chaque jour à 6 h) ajoute une ligne « Pénalité de retard » à l'échéancier quand le solde d'un étudiant actif n'est pas réglé
+à sa date. Montant et date de départ : Paramètres. Le premier versement fixe la date du solde (délai de la formation : 1 mois CM, 2 mois DG).

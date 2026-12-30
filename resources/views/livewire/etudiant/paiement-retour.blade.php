@@ -13,7 +13,8 @@
     <h2>{{ $titre }}</h2><p>{{ $texte }}</p>
     <div class="lib-dl text-start">
       <div class="lib-dl-row"><span>Objet</span><b>{{ $x->objet() }}</b></div>
-      @if ($x->amount > $x->prix())<div class="lib-dl-row"><span>{{ $x->kind === 'formation' ? 'Montant de la tranche' : 'Prix du livre' }}</span><b>{{ fcfa($x->prix()) }}</b></div>
+      @if ($x->amount > $x->prix() || $x->penalty)<div class="lib-dl-row"><span>{{ $x->kind === 'formation' ? 'Montant de la tranche' : 'Prix du livre' }}</span><b>{{ fcfa($x->prix() - $x->penalty) }}</b></div>
+      @if ($x->penalty)<div class="lib-dl-row"><span>Pénalité de retard</span><b>{{ fcfa($x->penalty) }}</b></div>@endif
       <div class="lib-dl-row"><span>Frais de paiement en ligne</span><b>{{ fcfa($x->amount - $x->prix()) }}</b></div>@endif
       <div class="lib-dl-row"><span>Total</span><b>{{ fcfa($x->amount) }}</b></div>
       @if ($x->method)<div class="lib-dl-row"><span>Moyen</span><b>{{ $x->moyen() }}</b></div>@endif

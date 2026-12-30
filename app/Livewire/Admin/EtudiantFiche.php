@@ -10,6 +10,7 @@ use App\Models\Project;
 use App\Models\Student;
 use App\Services\AvailabilityService;
 use App\Services\PaymentService;
+use App\Services\PenaltyService;
 use App\Services\ProjectService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Arr;
@@ -285,6 +286,26 @@ class EtudiantFiche extends Page
         $this->toast('Versement enregistré : reçu '.$p->receipt_number.'.');
     }
 
+    public function appliquerPenalite(int $id, PenaltyService $svc): void
+    {
+        abort_unless(auth()->user()->can('admin.finances'), 403);
+        $x = $this->student->scheduleRows()->firstWhere('id', $id);
+        abort_unless($x, 404);
+        $p = $svc->appliquer($x);
+        $this->student->refresh()->refreshAllocation();
+        $this->toast($p ? 'Pénalité de '.fcfa($p->amount).' ajoutée. L’étudiant est prévenu.' : 'Cette échéance n’appelle pas de pénalité.', $p ? 'ok' : 'warn');
+    }
+
+    public function annulerPenalite(int $id, PenaltyService $svc): void
+    {
+        abort_unless(auth()->user()->can('admin.finances'), 403);
+        $x = $this->student->scheduleRows()->firstWhere('id', $id);
+        abort_unless($x, 404);
+        $svc->annuler($x);
+        $this->student->refresh()->refreshAllocation();
+        $this->toast('Pénalité annulée. L’étudiant est prévenu.');
+    }
+
     public function ouvrirEcheance(int $id): void
     {
         abort_unless(auth()->user()->can('admin.finances'), 403);
@@ -305,7 +326,7 @@ class EtudiantFiche extends Page
         abort_unless(auth()->user()->can('admin.finances'), 403);
         $x = $this->student->schedules->firstWhere('id', $this->echEditId);
         abort_unless($x, 404);
-        $siblings = $this->student->schedules->where('formation_id', $x->formation_id)->where('id', '!=', $x->id);
+        $siblings = $this->student->schedules->where('formation_id', $x->formation_id)->where('id', '!=', $x->id)->filter(fn ($s) => ! $s->isPenalty() && ! $x->isPenalty());
         $max = $siblings->isEmpty() ? 100_000_000 : (int) $siblings->sum('amount') + $x->amount;
         $this->validate([
             'echMontant' => 'required|integer|min:0|max:'.$max,
@@ -408,7 +429,7 @@ class EtudiantFiche extends Page
             $simulation = app(\App\Services\EnrollmentService::class)->preview($s, $add, $remove) + ['add' => $add, 'remove' => $remove];
         }
         $alloc = $s->allocation();
-        $parFormation = $s->formations->map(fn ($f) => ['f' => $f, 'due' => (int) $s->schedules->where('formation_id', $f->id)->sum('amount'),
+        $parFormation = $s->formations->map(fn ($f) => ['f' => $f, 'due' => (int) $s->schedules->where('formation_id', $f->id)->sum('amount'), 'penalite' => (int) $s->schedules->where('formation_id', $f->id)->whereNotNull('penalty_for_id')->sum('amount'),
             'paid' => (int) $s->schedules->where('formation_id', $f->id)->sum(fn ($x) => $alloc[$x->id] ?? 0)]);
 
         return $this->page('livewire.admin.etudiant', ['s' => $s, 'etat' => $dispo->row($s), 'presences' => $presences, 'projects' => $projects, 'pubs' => $pubs, 'schedules' => $s->scheduleRows(),

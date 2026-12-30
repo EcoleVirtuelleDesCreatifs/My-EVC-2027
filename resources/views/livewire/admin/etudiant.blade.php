@@ -70,7 +70,7 @@
         @foreach ($parFormation as $row)
           <tr><td><x-fchip :code="$row['f']->code" /> <b>{{ $row['f']->name }}</b></td>
             <td class="small">{{ \App\Models\Promotion::find($row['f']->pivot->promotion_id)?->name ?? '—' }} · {{ $row['f']->pivot->mode }}</td>
-            <td class="text-end text-nowrap">{{ fcfa($row['due']) }}</td><td class="text-end text-nowrap text-success">{{ fcfa($row['paid']) }}</td>
+            <td class="text-end text-nowrap">{{ fcfa($row['due'] - $row['penalite']) }}@if ($row['penalite'])<div class="small text-danger">+ pénalité {{ fcfa($row['penalite']) }}</div>@endif</td><td class="text-end text-nowrap text-success">{{ fcfa($row['paid']) }}</td>
             <td class="text-end text-nowrap fw-sb {{ $row['due'] - $row['paid'] > 0 ? 'text-danger' : '' }}">{{ fcfa(max(0, $row['due'] - $row['paid'])) }}</td>
             <td class="table-actions text-nowrap">@can('admin.etudiants')
               <button class="btn btn-quiet btn-sm" wire:click="gererFormations('remplacer', {{ $row['f']->id }})"><i class="fa-solid fa-right-left me-1"></i>Remplacer</button>
@@ -86,8 +86,8 @@
           <button class="btn btn-primary btn-sm" wire:click="ouvrirVersement"><i class="fa-solid fa-plus"></i>Enregistrer un versement</button>
         @endcan</x-slot:tools>
         <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Échéance</th><th>Date</th><th class="text-end">Montant</th><th>État</th><th></th></tr></thead><tbody>
-          @foreach ($schedules as $x)@php([$l, $t] = $x->state())<tr><td><x-fchip :code="$x->formation->code" /> {{ $x->label }}</td><td>{{ $x->due_on->translatedFormat('j M Y') }}</td><td class="text-end">{{ fcfa($x->amount) }}<div class="small muted">réglé {{ fcfa($x->paid()) }}</div></td><td><x-pill :tone="$t">{{ $l }}</x-pill></td>
-            <td class="table-actions">@can('admin.finances')<button class="btn btn-quiet btn-sm" wire:click="ouvrirEcheance({{ $x->id }})"><i class="fa-solid fa-pen"></i></button>@endcan</td></tr>@endforeach
+          @foreach ($schedules as $x)@php([$l, $t] = $x->state())<tr><td><x-fchip :code="$x->formation->code" /> {{ $x->label }}@can('admin.finances')@if ($x->isPenalty())<button class="btn btn-quiet btn-sm d-block mt-1" wire:click="annulerPenalite({{ $x->id }})" wire:confirm="Annuler cette pénalité ? L’étudiant sera prévenu.">Annuler la pénalité</button>@elseif (app(\App\Services\PenaltyService::class)->applicable($x))<button class="btn btn-quiet btn-sm d-block mt-1" wire:click="appliquerPenalite({{ $x->id }})" wire:confirm="Ajouter la pénalité de retard ? L’étudiant sera prévenu.">Appliquer la pénalité</button>@endif@endcan</td><td>{{ $x->due_on->translatedFormat('j M Y') }}</td><td class="text-end">{{ fcfa($x->amount) }}<div class="small muted">réglé {{ fcfa($x->paid()) }}</div></td><td><x-pill :tone="$t">{{ $l }}</x-pill></td>
+            <td class="table-actions">@can('admin.finances')<button class="btn btn-quiet btn-sm" wire:click="ouvrirEcheance({{ $x->id }})" aria-label="Modifier"><i class="fa-solid fa-pen"></i></button>@endcan</td></tr>@endforeach
         </tbody></table></div>
         @if ($s->discounts->isNotEmpty())
           <div class="p-3 border-top small muted">

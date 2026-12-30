@@ -71,7 +71,7 @@ class OnlinePaymentService
 
     /**
      * Échéance payable en ligne : la prochaine non soldée, une fois le premier versement enregistré par l'administration.
-     * Le montant est ce qui reste dû sur cette échéance ; l'étudiant ne le choisit pas.
+     * Le montant est ce qui reste dû sur cette échéance, pénalité de retard comprise ; l'étudiant ne le choisit pas.
      */
     public function tranche(Student $student): ?PaymentSchedule
     {
@@ -86,14 +86,14 @@ class OnlinePaymentService
             throw ValidationException::withMessages(['xpaye' => $student->balance() ? 'Le premier versement se règle auprès de l’EVC. Les tranches suivantes se paient ici.' : 'Votre formation est déjà soldée.']);
         }
 
-        return $this->ouvrir($student, ['kind' => 'formation', 'payment_schedule_id' => $e->id, 'price' => $e->remaining()], 'Formation EVC '.$e->formation->code.' '.$e->label.' '.$student->matricule);
+        return $this->ouvrir($student, ['kind' => 'formation', 'payment_schedule_id' => $e->id, 'price' => $e->remaining() + $e->penaltyDue(), 'penalty' => $e->penaltyDue()], 'Formation EVC '.$e->formation->code.' '.$e->label.' '.$student->matricule);
     }
 
     /** Adresse de la page de paiement ; reprend celle déjà ouverte pour le même objet au même prix. */
     private function ouvrir(Student $student, array $objet, string $libelle): string
     {
         $montant = self::total($objet['price']);
-        $objet += ['resource_id' => null, 'payment_schedule_id' => null];
+        $objet += ['resource_id' => null, 'payment_schedule_id' => null, 'penalty' => 0];
         if (! $this->disponiblePour($student)) {
             throw ValidationException::withMessages(['xpaye' => 'Le paiement en ligne n’est pas disponible pour le moment.']);
         }
@@ -221,7 +221,7 @@ class OnlinePaymentService
         $surplus = max(0, $x->prix() - $s->balance());
         $echeance = $x->schedule && $s->schedules->contains('id', $x->payment_schedule_id) ? $x->payment_schedule_id : null;
         $versement = app(PaymentService::class)->record($s, $x->prix(), 'XPaye', $ref, null,
-            'Payé en ligne par '.$x->moyen().' ('.$x->reference.')'.($x->amount > $x->prix() ? ', frais de '.number_format($x->amount - $x->prix(), 0, ',', ' ').' FCFA en plus' : ''), $echeance);
+            'Payé en ligne par '.$x->moyen().' ('.$x->reference.')'.($x->penalty ? ', dont pénalité de retard '.number_format($x->penalty, 0, ',', ' ').' FCFA' : '').($x->amount > $x->prix() ? ', frais de '.number_format($x->amount - $x->prix(), 0, ',', ' ').' FCFA en plus' : ''), $echeance);
         $versement->update(['recorded_by' => null]);
         $x->payment_id = $versement->id;
         if ($surplus) {

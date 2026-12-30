@@ -29,6 +29,8 @@ class Setting extends Model
         'convention_responsable' => ['E-convention : signataire de la convention et « Dossier traité par »', 'Amandine Kra'],
         'convention_fonction' => ['E-convention : fonction du signataire', 'Directrice pédagogique'],
         'stage_depuis' => ['E-convention : stage exigé pour les sessions qui se terminent à partir du (AAAA-MM-JJ, vide = tous les étudiants)', ''],
+        'penalite_retard' => ['Pénalité de retard de paiement, en FCFA (0 = aucune ; le règlement intérieur publié indique 5 350)', '5350'],
+        'penalite_depuis' => ['Pénalité automatique : soldes dont l’échéance tombe à partir du (AAAA-MM-JJ, vide = pas d’application automatique)', ''],
         'ga4_measurement_id' => ['ID de mesure Google Analytics 4 (G-XXXXXXX, vide = désactivé)', ''],
         'meta_pixel_id' => ['ID Meta Pixel (chiffres, vide = désactivé)', ''],
     ];
