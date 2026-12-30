@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\Resource;
 use App\Models\Setting;
 use App\Services\LibrairieService;
+use App\Services\OnlinePaymentService;
 use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
 
@@ -52,6 +53,14 @@ class Bibliotheque extends Page
     public function acheter(): void
     {
         $this->achat = true;
+    }
+
+    public function payerEnLigne(OnlinePaymentService $svc): void
+    {
+        $s = $this->student();
+        $livre = Resource::visibleFor($s->formations->pluck('id')->all())->findOrFail((int) $this->ficheId);
+        abort_unless($livre->isPaid(), 404);
+        $this->redirect($svc->payerLivre($s, $livre));
     }
 
     public function envoyerAchat(LibrairieService $svc): void
@@ -109,7 +118,7 @@ class Bibliotheque extends Page
         $vitrine = $sort($all->where('category', 'ebooks'))->take(4);
         $lastUpdate = $all->max('created_at');
 
-        return $this->page('livewire.etudiant.bibliotheque', compact('s', 'all', 'got', 'view', 'shelves', 'counts', 'fiche', 'vitrine', 'lastUpdate', 'achats', 'payes', 'wa'),
+        return $this->page('livewire.etudiant.bibliotheque', compact('s', 'all', 'got', 'view', 'shelves', 'counts', 'fiche', 'vitrine', 'lastUpdate', 'achats', 'payes', 'wa') + ['enLigne' => app(OnlinePaymentService::class)->disponiblePour($s)],
             'Bibliothèque', 'Espace étudiant <span class="sep">›</span> Bibliothèque');
     }
 }

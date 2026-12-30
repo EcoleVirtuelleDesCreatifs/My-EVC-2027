@@ -7,5 +7,6 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('evc:relances')->dailyAt('08:30')->timezone('Africa/Abidjan')->withoutOverlapping();
 Schedule::command('evc:stages')->dailyAt('08:40')->timezone('Africa/Abidjan')->withoutOverlapping();
 Schedule::command('evc:projets-auto')->everyMinute()->withoutOverlapping();
+Schedule::command('evc:paiements')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('queue:prune-failed')->weekly();
 Schedule::command('registre:sync')->everyMinute()->withoutOverlapping();

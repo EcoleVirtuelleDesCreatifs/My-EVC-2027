@@ -5,16 +5,26 @@ namespace App\Livewire\Admin;
 use App\Livewire\Page;
 use App\Models\AuditLog;
 use App\Models\Setting;
+use App\Models\Student;
+use App\Services\OnlinePaymentService;
+use App\Services\XpayeClient;
 
 class Parametres extends Page
 {
     public array $values = [];
+
+    public string $xpCle = '';
+
+    public string $xpSecret = '';
+
+    public string $xpMatricule = '';
 
     public function mount(): void
     {
         foreach (array_keys(Setting::DEFAULTS) as $k) {
             $this->values[$k] = (string) Setting::get($k);
         }
+        $this->xpMatricule = (string) Setting::get('xpaye_matricule_test');
     }
 
     public function enregistrer(): void
@@ -28,8 +38,56 @@ class Parametres extends Page
         $this->toast('Paramètres enregistrés.');
     }
 
+    /** Les secrets saisis ne repartent jamais vers le navigateur : ils sont vidés dans tous les cas. */
+    public function connecterXpaye(OnlinePaymentService $svc): void
+    {
+        abort_unless(auth()->user()->can('admin.parametres'), 403);
+        [$cle, $secret, $matricule] = [trim($this->xpCle), trim($this->xpSecret), strtoupper(trim($this->xpMatricule))];
+        $this->reset('xpCle', 'xpSecret');
+        $this->resetErrorBag();
+        if ($cle !== '' && ! preg_match(XpayeClient::FORMAT_CLE, $cle)) {
+            $this->addError('xpCle', str_contains($cle, '_pk_') ? 'C’est la clé publique. Collez la clé secrète, qui commence par xp_live_sk_ ou xp_test_sk_.' : 'La clé secrète commence par xp_live_sk_ ou xp_test_sk_.');
+
+            return;
+        }
+        if ($secret !== '' && ! preg_match('/\Awhsec_[A-Za-z0-9_\-+\/=]{8,200}\z/', $secret)) {
+            $this->addError('xpSecret', 'Ce secret commence par whsec_.');
+
+            return;
+        }
+        if ($matricule !== '' && ! Student::where('matricule', $matricule)->exists()) {
+            $this->addError('xpMatricule', 'Aucun étudiant ne porte ce matricule.');
+
+            return;
+        }
+        Setting::put('xpaye_matricule_test', $matricule ?: null);
+        if ($cle !== '') {
+            try {
+                $svc->connecter($cle);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                $this->addError('xpCle', $e->getMessage());
+
+                return;
+            }
+        }
+        if ($secret !== '') {
+            XpayeClient::ranger('xpaye_webhook', $secret);
+        }
+        AuditLog::record('Paiement en ligne : réglages modifiés');
+        $this->toast('Réglages XPaye enregistrés.');
+    }
+
+    public function deconnecterXpaye(): void
+    {
+        abort_unless(auth()->user()->can('admin.parametres'), 403);
+        XpayeClient::ranger('xpaye_cle', null);
+        XpayeClient::ranger('xpaye_webhook', null);
+        AuditLog::record('Paiement en ligne désactivé');
+        $this->toast('Paiement en ligne désactivé.', 'info');
+    }
+
     public function render()
     {
-        return $this->page('livewire.admin.parametres', ['labels' => Setting::DEFAULTS], 'Paramètres', 'Administration <span class="sep">›</span> Système');
+        return $this->page('livewire.admin.parametres', ['labels' => Setting::DEFAULTS, 'xp' => ['cle' => XpayeClient::secret('xpaye_cle'), 'webhook' => (bool) XpayeClient::secret('xpaye_webhook'), 'marchand' => Setting::get('xpaye_marchand')]], 'Paramètres', 'Administration <span class="sep">›</span> Système');
     }
 }

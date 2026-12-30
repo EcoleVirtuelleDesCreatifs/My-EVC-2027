@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** Paiement en ligne passé par XPaye. Il ne devient un versement ou un achat qu'une fois confirmé par XPaye. */
+class OnlinePayment extends Model
+{
+    protected $guarded = ['id'];
+
+    public const STATUSES = [
+        'cree' => ['Commencé', 'mute'], 'en_cours' => ['En attente', 'warn'], 'reussi' => ['Payé', 'ok'], 'echoue' => ['Échoué', 'bad'],
+        'expire' => ['Expiré', 'mute'], 'annule' => ['Annulé', 'mute'], 'a_verifier' => ['À vérifier', 'bad'],
+    ];
+
+    public const OUVERTS = ['cree', 'en_cours'];
+
+    protected function casts(): array
+    {
+        return ['livemode' => 'boolean', 'expires_at' => 'datetime', 'paid_at' => 'datetime'];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'reference';
+    }
+
+    public function student(): BelongsTo
+    {
+        return $this->belongsTo(Student::class);
+    }
+
+    public function resource(): BelongsTo
+    {
+        return $this->belongsTo(Resource::class);
+    }
+
+    public function payment(): BelongsTo
+    {
+        return $this->belongsTo(Payment::class);
+    }
+
+    public function objet(): string
+    {
+        return $this->kind === 'livre' ? 'Livre : '.($this->resource?->title ?? 'retiré') : 'Formation';
+    }
+
+    /** « wave_ci » → « Wave ». */
+    public function moyen(): string
+    {
+        return match (true) {
+            ! $this->method => 'XPaye', str_starts_with($this->method, 'wave') => 'Wave', str_starts_with($this->method, 'orange') => 'Orange Money',
+            str_starts_with($this->method, 'mtn') => 'MTN MoMo', str_starts_with($this->method, 'moov') => 'Moov Money', $this->method === 'card' => 'Carte bancaire',
+            default => ucfirst(str_replace('_', ' ', $this->method)),
+        };
+    }
+}

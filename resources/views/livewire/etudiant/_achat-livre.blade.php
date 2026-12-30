@@ -4,7 +4,13 @@
 @else
   @if ($a?->status === 'refuse')<div class="alert-strip as-bad mt-3" role="alert"><i class="fa-solid fa-circle-exclamation"></i><span><b>Paiement non confirmé.</b> {{ $a->reason }}</span></div>@endif
   @if (! $achat)
+    @if ($enLigne)
+      @error('xpaye')<p class="small text-danger mt-3 mb-0" role="alert">{{ $message }}</p>@enderror
+      @error('achat')<p class="small text-danger mt-3 mb-0" role="alert">{{ $message }}</p>@enderror
+      <div class="bf-act"><button type="button" class="btn btn-primary btn-lg" wire:click="payerEnLigne" wire:loading.attr="disabled" wire:target="payerEnLigne"><i class="fa-solid fa-lock"></i>Payer en ligne · {{ fcfa($fiche->price) }}</button><button type="button" class="btn btn-quiet" wire:click="acheter">Payer autrement</button></div>
+    @else
     <div class="bf-act"><button type="button" class="btn btn-primary btn-lg" wire:click="acheter"><i class="fa-solid fa-cart-shopping"></i>Acheter · {{ fcfa($fiche->price) }}</button></div>
+    @endif
   @else
     <form class="achat-livre mt-3" wire:submit="envoyerAchat">
       <h4>Payer {{ fcfa($fiche->price) }}</h4>

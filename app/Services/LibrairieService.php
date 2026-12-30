@@ -48,18 +48,34 @@ class LibrairieService
         return $achat;
     }
 
-    public function valider(ResourcePurchase $achat): void
+    /** Livre payé en ligne et confirmé par XPaye ; null s'il était déjà acheté. */
+    public function acheterEnLigne(Student $student, Resource $resource, int $amount, string $reference): ?ResourcePurchase
     {
-        $this->decider($achat, 'valide');
+        return DB::transaction(function () use ($student, $resource, $amount, $reference) {
+            Resource::lockForUpdate()->findOrFail($resource->id);
+            $achat = ResourcePurchase::firstOrNew(['resource_id' => $resource->id, 'student_id' => $student->id]);
+            if ($achat->status === 'valide') {
+                return null;
+            }
+            $achat->fill(['amount' => $amount, 'method' => 'XPaye', 'transaction_ref' => mb_substr($reference, 0, 80), 'status' => 'en_attente', 'reason' => null])->save();
+            $this->valider($achat, false);
+
+            return $achat;
+        });
+    }
+
+    public function valider(ResourcePurchase $achat, bool $manuel = true): void
+    {
+        $this->decider($achat, 'valide', null, $manuel);
         $r = $achat->resource;
-        $achat->student->user->notify(new Avis('Votre livre est disponible', 'Paiement confirmé : « '.$r->title.' » est prêt à être téléchargé.',
+        DB::afterCommit(fn () => $achat->student->user->notify(new Avis('Votre livre est disponible', 'Paiement confirmé : « '.$r->title.' » est prêt à être téléchargé.',
             route('etudiant.ressource', $r), 'fa-book', 'ok', true, mailData: [
                 'titre' => 'Votre livre est prêt', 'categorie' => 'BIBLIOTHÈQUE EVC',
                 'introduction' => 'Merci pour votre achat. Votre paiement est confirmé et « '.$r->title.' » vous attend.',
                 'libelleMiseEnAvant' => 'MONTANT PAYÉ', 'miseEnAvant' => fcfa($achat->amount),
                 'details' => array_filter(['Référence de l’achat' => $achat->reference(), 'Livre' => $r->title, 'Moyen de paiement' => $achat->method, 'Référence de transaction' => $achat->transaction_ref]),
                 'actionLabel' => 'Télécharger mon livre', 'conseil' => 'Ce livre reste téléchargeable depuis votre compte MY EVC, même après votre formation. Merci de ne pas le partager.',
-            ]));
+            ])));
     }
 
     public function refuser(ResourcePurchase $achat, string $motif): void
@@ -69,12 +85,12 @@ class LibrairieService
             route('etudiant.bibliotheque'), 'fa-circle-exclamation', 'bad', true));
     }
 
-    private function decider(ResourcePurchase $achat, string $status, ?string $motif = null): void
+    private function decider(ResourcePurchase $achat, string $status, ?string $motif = null, bool $manuel = true): void
     {
-        DB::transaction(function () use ($achat, $status, $motif) {
+        DB::transaction(function () use ($achat, $status, $motif, $manuel) {
             $x = ResourcePurchase::lockForUpdate()->findOrFail($achat->id);
             abort_unless($x->status === 'en_attente', 409, 'Cet achat a déjà été traité.');
-            $x->update(['status' => $status, 'reason' => $motif, 'decided_by' => auth()->id(), 'decided_at' => now()]);
+            $x->update(['status' => $status, 'reason' => $motif, 'decided_by' => $manuel ? auth()->id() : null, 'decided_at' => now()]);
         });
         $achat->refresh();
         AuditLog::record($status === 'valide' ? 'Achat de livre confirmé' : 'Achat de livre refusé', $achat->reference().' — '.$achat->student->name.' — '.fcfa($achat->amount));

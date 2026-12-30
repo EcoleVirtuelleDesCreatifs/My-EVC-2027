@@ -198,6 +198,10 @@ Règles métier principales :
 - **Bibliothèque** : couverture en image (WebP 720 × 1080), description mise en forme et livres payants. L'étudiant déclare son
   paiement depuis la fiche du livre ; l'administration le confirme dans « Finances › Ventes de livres », ce qui ouvre le
   téléchargement. Ces ventes ne comptent pas dans les versements de la formation (`LibrairieService`).
+- **Paiement en ligne (XPaye)** : versements de formation et livres, sur la page de paiement hébergée. La clé secrète se
+  colle dans « Paramètres › Paiement en ligne XPaye » : essayée, chiffrée, jamais réaffichée ; le webhook est déclaré
+  automatiquement. Chaque paiement est relu par l'API avant d'être enregistré (retour, webhook signé, `evc:paiements` toutes
+  les 5 minutes). Avec une clé `xp_test_`, seul l'étudiant d'essai voit le bouton et rien n'entre dans les comptes.
 - **RECO 60** : 60 jours dans une entreprise réelle (CM et GIA, activable par formation). L'administration enregistre
   les entreprises et leurs pages, puis en attribue une à chaque étudiant (une entreprise = un étudiant à la fois). Le
   responsable reçoit une **invitation** (WhatsApp, e-mail), crée son compte « Entreprise », remplit sa fiche, donne les tâches,

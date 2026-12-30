@@ -84,6 +84,7 @@ Route::prefix('myevc')->group(function () {
         Route::get('/reinitialiser/{token}', [AuthController::class, 'showReset'])->name('password.reset');
         Route::post('/reinitialiser', [AuthController::class, 'reset'])->name('password.update');
     });
+    Route::post('/webhooks/xpaye', \App\Http\Controllers\XpayeWebhookController::class)->middleware('throttle:240,1')->name('webhook.xpaye');
     Route::get('/compte-suspendu', [AuthController::class, 'suspended'])->name('compte.suspendu');
     Route::post('/deconnexion', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
@@ -141,6 +142,7 @@ Route::prefix('myevc')->group(function () {
             Route::get('/bibliotheque', Etudiant\Bibliotheque::class)->middleware('formation.active')->name('bibliotheque');
             Route::get('/bibliotheque/{resource}/telecharger', [FileController::class, 'resource'])->middleware('formation.active')->name('ressource');
             Route::get('/paiements', Etudiant\Paiements::class)->name('paiements');
+            Route::get('/paiements/{paiement}/retour', Etudiant\PaiementRetour::class)->name('paiement.retour');
             Route::get('/certificat', Etudiant\Certificat::class)->name('certificat');
             Route::get('/videos', Etudiant\WebTv::class)->name('webtv');
             Route::get('/videos/{video}', Etudiant\Video::class)->name('video');
@@ -191,6 +193,7 @@ Route::prefix('myevc')->group(function () {
             Route::get('/offres', Admin\Offres::class)->middleware('can:admin.etudiants')->name('offres');
             Route::get('/disponibilite', Admin\Disponibilite::class)->middleware('can:admin.projets')->name('disponibilite');
             Route::get('/finances', Admin\Finances::class)->middleware('can:admin.finances')->name('finances');
+            Route::get('/paiements-en-ligne', Admin\PaiementsEnLigne::class)->middleware('can:admin.finances')->name('paiements-en-ligne');
             Route::get('/ventes-livres', Admin\Ventes::class)->middleware('can:admin.finances')->name('ventes');
             Route::get('/bibliotheque', Admin\Bibliotheque::class)->middleware('can:admin.bibliotheque')->name('bibliotheque');
             Route::get('/demarrage', Admin\Demarrage::class)->middleware('can:admin.bibliotheque')->name('demarrage');
