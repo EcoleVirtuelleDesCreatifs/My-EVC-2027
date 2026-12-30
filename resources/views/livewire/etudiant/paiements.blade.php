@@ -8,6 +8,10 @@
     <x-kpi label="Versements" :value="$s->payments->count()" icon="fa-receipt" tone="info" sub="Reçus disponibles" />
   </div>
 
+  @php($prochain = $s->payments->isNotEmpty() ? $s->nextSchedule() : null)
+  @if ($prochain && ! $prochain->isPenalty())
+  <div class="alert-strip {{ $prochain->due_on->copy()->endOfDay()->isPast() ? 'as-warn' : 'as-info' }} mb-4"><i class="fa-solid fa-calendar-day"></i><span><b>Prochain versement : {{ fcfa($prochain->remaining()) }}</b> ({{ $prochain->label }}). {{ \App\Services\PenaltyService::rappelDate($prochain) }}</span></div>
+  @endif
   @if ($tranche)
   <section class="panel pay-tranche"><div class="panel-b">
     <div class="pay-tranche-txt"><h2>Payer ma prochaine tranche</h2>

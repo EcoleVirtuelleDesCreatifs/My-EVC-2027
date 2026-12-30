@@ -28,7 +28,9 @@ class PaymentService
         $student->refreshAllocation();
         $this->fixerSoldes($student, $avant, $payment);
         AuditLog::record('Paiement enregistré', $payment->receipt_number.' — '.$student->name.' — '.number_format($amount, 0, ',', ' ').' FCFA');
-        DB::afterCommit(fn () => $student->user->notify(new Avis('Paiement reçu', number_format($amount, 0, ',', ' ').' FCFA reçus par '.$method.'. Reçu '.$payment->receipt_number.' disponible.',
+        $suite = $student->nextSchedule();
+        $prochain = $suite && ! $suite->isPenalty() ? fcfa($suite->remaining()).'. '.PenaltyService::rappelDate($suite) : null;
+        DB::afterCommit(fn () => $student->user->notify(new Avis('Paiement reçu', number_format($amount, 0, ',', ' ').' FCFA reçus par '.$method.'. Reçu '.$payment->receipt_number.' disponible.'.($prochain ? ' Prochain versement : '.$prochain : ''),
             route('etudiant.paiements'), 'fa-receipt', 'ok', true, mailData: [
                 'titre' => 'Votre paiement a bien été enregistré', 'categorie' => 'CONFIRMATION DE PAIEMENT',
                 'introduction' => 'Merci pour votre versement. L’administration de l’EVC a enregistré votre paiement. Retrouvez son récapitulatif ci-dessous et votre reçu dans votre espace étudiant.',
@@ -37,6 +39,7 @@ class PaymentService
                     'Référence du reçu' => $payment->receipt_number, 'Matricule étudiant' => $student->matricule,
                     'Date du versement' => $payment->paid_on->locale('fr')->translatedFormat('j F Y'),
                     'Moyen de paiement' => $method, 'Référence de transaction' => $reference,
+                    'Prochain versement' => $prochain,
                 ], fn ($value) => $value !== null && $value !== ''),
                 'actionLabel' => 'Consulter mon reçu',
                 'etapes' => ['Connectez-vous à votre compte MY EVC.', 'Ouvrez la rubrique Paiements pour consulter votre échéancier et télécharger le reçu PDF correspondant.'],

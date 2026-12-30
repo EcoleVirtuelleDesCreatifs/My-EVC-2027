@@ -21,6 +21,19 @@ class PenaltyService
         return max(0, (int) Setting::get('penalite_retard'));
     }
 
+    /** Phrase « à régler au plus tard le… » du prochain versement ; la pénalité n'est annoncée que si elle s'appliquera. */
+    public static function rappelDate(PaymentSchedule $s): string
+    {
+        $depuis = Setting::get('penalite_depuis');
+        $date = $s->due_on->translatedFormat('j F Y');
+        if ($s->due_on->copy()->endOfDay()->isPast()) {
+            return 'Ce versement devait être réglé au plus tard le '.$date.'.';
+        }
+
+        return 'À régler au plus tard le '.$date.'.'.($s->isSolde() && self::montant() && $depuis && $s->due_on->toDateString() >= $depuis
+            ? ' Passé cette date, une pénalité de '.fcfa(self::montant()).' s’ajoute.' : '');
+    }
+
     /** Le solde est-il en retard et encore sans pénalité ? */
     public function applicable(PaymentSchedule $s): bool
     {

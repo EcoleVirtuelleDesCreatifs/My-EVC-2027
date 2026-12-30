@@ -19,6 +19,7 @@
   @if ($p->note)<tr><td>Note</td><td>{{ $p->note }}</td></tr>@endif
 </table>
 <div class="box">Total de la formation : <b>{{ fcfa($s->totalDue() - $s->penalties()) }}</b>@if ($s->penalties()) · Pénalité de retard : <b>{{ fcfa($s->penalties()) }}</b>@endif · Total réglé à ce jour : <b>{{ fcfa($s->totalPaid()) }}</b> · Reste à payer : <b>{{ fcfa($s->balance()) }}</b></div>
+@if (($n = $s->nextSchedule()) && ! $n->isPenalty())<div class="box">Prochain versement : <b>{{ fcfa($n->remaining()) }}</b> ({{ $n->label }}). {{ \App\Services\PenaltyService::rappelDate($n) }}</div>@endif
 <table style="width:100%;margin-top:30px"><tr>
   <td style="vertical-align:bottom"><img src="{{ public_path('assets/app/img/cachet.png') }}" style="height:96px" alt=""></td>
   <td class="right" style="vertical-align:bottom">

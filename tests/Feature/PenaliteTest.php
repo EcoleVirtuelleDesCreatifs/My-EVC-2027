@@ -118,4 +118,18 @@ class PenaliteTest extends TestCase
         Setting::put('penalite_depuis', '2027-06-10');
         $this->artisan('evc:relances --dry-run')->expectsOutputToContain('une pénalité de');
     }
+
+    public function test_la_date_du_deuxieme_versement_s_affiche_apres_le_premier(): void
+    {
+        Setting::put('penalite_depuis', '2027-01-15');
+        $this->travelTo('2027-05-28 10:00');
+        $s = $this->makeStudent(['CM']);
+        Livewire::actingAs($s->user)->test(Paiements::class)->assertDontSee('Prochain versement :');
+        $this->verse($s, (int) $s->schedules()->where('label', 'like', 'Acompte%')->value('amount'));
+        Livewire::actingAs($s->user)->test(Paiements::class)->assertSee('Prochain versement : ')->assertSee('au plus tard le 28 juin 2027')->assertSee('une pénalité de '.fcfa(5350));
+        $this->assertStringContainsString('28 juin 2027', json_encode($s->user->notifications()->first()->data, JSON_UNESCAPED_UNICODE));
+        $this->actingAs($s->user)->get(route('pdf.recu', $s->payments()->first()))->assertOk();
+        $this->travelTo('2027-06-30 10:00');
+        Livewire::actingAs($s->user)->test(Paiements::class)->assertSee('devait être réglé au plus tard le 28 juin 2027');
+    }
 }
