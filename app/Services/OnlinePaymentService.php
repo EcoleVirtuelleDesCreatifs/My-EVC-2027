@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AuditLog;
 use App\Models\OnlinePayment;
+use App\Models\PaymentSchedule;
 use App\Models\Resource;
 use App\Models\Setting;
 use App\Models\Student;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Paiement en ligne des livres (et d'eux seuls) : ouvre la page XPaye, puis enregistre l'achat.
+ * Paiement en ligne des livres et des tranches de formation, premier versement exclu : ouvre la page XPaye, puis enregistre l'achat ou le versement.
  * Rien n'est validé sur la foi du navigateur ou du webhook : le paiement est toujours relu chez XPaye.
  */
 class OnlinePaymentService
@@ -36,7 +37,7 @@ class OnlinePaymentService
     }
 
     /**
-     * Total à payer pour que l'école reçoive au moins le prix du livre une fois les frais retenus.
+     * Total à payer pour que l'école reçoive au moins le prix prévu une fois les frais retenus.
      * XPaye prélève son pourcentage sur le total : 5 500 FCFA à 5 % donnent 5 790 FCFA. Arrondi à 5 FCFA.
      */
     public static function total(int $prix): int
@@ -63,20 +64,46 @@ class OnlinePaymentService
             throw ValidationException::withMessages(['achat' => 'Votre paiement est déjà en cours de vérification.']);
         }
 
-        return $this->ouvrir($student, $livre);
+        abort_unless($livre->isPaid(), 404);
+
+        return $this->ouvrir($student, ['kind' => 'livre', 'resource_id' => $livre->id, 'price' => (int) $livre->price], 'Livre EVC '.$livre->title);
     }
 
-    /** Adresse de la page de paiement ; reprend celle déjà ouverte pour le même livre au même prix. */
-    private function ouvrir(Student $student, Resource $livre): string
+    /**
+     * Échéance payable en ligne : la prochaine non soldée, une fois le premier versement enregistré par l'administration.
+     * Le montant est ce qui reste dû sur cette échéance ; l'étudiant ne le choisit pas.
+     */
+    public function tranche(Student $student): ?PaymentSchedule
     {
-        abort_unless($livre->isPaid(), 404);
-        $prix = (int) $livre->price;
-        $montant = self::total($prix);
+        return $student->payments->isNotEmpty() && $student->balance() > 0 ? $student->nextSchedule() : null;
+    }
+
+    public function payerTranche(Student $student): string
+    {
+        $student->refreshAllocation();
+        $e = $this->tranche($student);
+        if (! $e) {
+            throw ValidationException::withMessages(['xpaye' => $student->balance() ? 'Le premier versement se règle auprès de l’EVC. Les tranches suivantes se paient ici.' : 'Votre formation est déjà soldée.']);
+        }
+
+        return $this->ouvrir($student, ['kind' => 'formation', 'payment_schedule_id' => $e->id, 'price' => $e->remaining()], 'Formation EVC '.$e->formation->code.' '.$e->label.' '.$student->matricule);
+    }
+
+    /** Adresse de la page de paiement ; reprend celle déjà ouverte pour le même objet au même prix. */
+    private function ouvrir(Student $student, array $objet, string $libelle): string
+    {
+        $montant = self::total($objet['price']);
+        $objet += ['resource_id' => null, 'payment_schedule_id' => null];
         if (! $this->disponiblePour($student)) {
             throw ValidationException::withMessages(['xpaye' => 'Le paiement en ligne n’est pas disponible pour le moment.']);
         }
-        $ouvert = OnlinePayment::where(['student_id' => $student->id, 'kind' => 'livre', 'resource_id' => $livre->id, 'amount' => $montant, 'price' => $prix, 'status' => 'cree', 'livemode' => $this->client->live()])
-            ->whereNotNull('checkout_url')->where('expires_at', '>', now()->addMinutes(3))->latest('id')->first();
+        $memes = fn () => OnlinePayment::where(['student_id' => $student->id, 'livemode' => $this->client->live()] + $objet)->whereNotNull('checkout_url')->latest('id');
+        // Validation attendue sur le téléphone : on montre ce paiement au lieu d'en ouvrir un second.
+        $attente = $memes()->where('status', 'en_cours')->where('expires_at', '>', now())->first();
+        if ($attente) {
+            return route('etudiant.paiement.retour', $attente);
+        }
+        $ouvert = $memes()->where(['status' => 'cree', 'amount' => $montant])->where('expires_at', '>', now()->addMinutes(3))->first();
         if ($ouvert) {
             return $ouvert->checkout_url;
         }
@@ -84,13 +111,13 @@ class OnlinePaymentService
             throw ValidationException::withMessages(['xpaye' => 'Trop d’essais rapprochés. Réessayez dans dix minutes.']);
         }
         // Chiffres et lettres a-f seulement : XPaye refuse les références contenant le mot « test ».
-        $x = OnlinePayment::create(['reference' => 'EVC-'.now()->format('ymd').'-'.strtoupper(bin2hex(random_bytes(6))), 'student_id' => $student->id, 'kind' => 'livre',
-            'resource_id' => $livre->id, 'amount' => $montant, 'price' => $prix, 'livemode' => $this->client->live()]);
+        $x = OnlinePayment::create(['reference' => 'EVC-'.now()->format('ymd').'-'.strtoupper(bin2hex(random_bytes(6))), 'student_id' => $student->id,
+            'amount' => $montant, 'livemode' => $this->client->live()] + $objet);
         $retour = route('etudiant.paiement.retour', $x);
         try {
             $r = $this->client->appel('post', '/checkout/sessions', [
-                'amount' => $montant, 'currency' => 'XOF', 'merchant_reference' => $x->reference, 'description' => str('Livre EVC '.$livre->title)->limit(200, '')->value(),
-                'return_url' => $retour, 'cancel_url' => $retour, 'metadata' => ['reference' => $x->reference, 'objet' => 'livre'],
+                'amount' => $montant, 'currency' => 'XOF', 'merchant_reference' => $x->reference, 'description' => str($libelle)->limit(200, '')->value(),
+                'return_url' => $retour, 'cancel_url' => $retour, 'metadata' => ['reference' => $x->reference, 'objet' => $objet['kind']],
                 'customer' => array_filter(['email' => $student->user->email, 'first_name' => str($student->user->name)->before(' ')->value(),
                     'last_name' => str($student->user->name)->after(' ')->value(), 'external_ref' => $student->matricule]),
             ], $x->reference);
@@ -132,7 +159,7 @@ class OnlinePaymentService
             if ($x->fresh()->status !== 'reussi') {
                 throw $e;
             }
-            report($e);   // achat enregistré : seul l'envoi d'un e-mail a échoué
+            report($e);   // paiement enregistré : seul l'envoi d'un e-mail a échoué
         }
 
         return $x->refresh();
@@ -170,16 +197,37 @@ class OnlinePaymentService
             return;
         }
         $ref = $x->operator_reference ?: $x->provider_id;
-        $achat = $x->resource ? app(LibrairieService::class)->acheterEnLigne($x->student, $x->resource, $x->prix(), $ref) : null;
-        if (! $achat) {
-            $this->signaler($x, 'Ce livre était déjà acheté ou a été retiré : paiement reçu en double, à rembourser.');
+        if ($x->kind === 'formation') {
+            $this->enregistrerTranche($x, $ref);
+        } else {
+            $achat = $x->resource ? app(LibrairieService::class)->acheterEnLigne($x->student, $x->resource, $x->prix(), $ref) : null;
+            if (! $achat) {
+                $this->signaler($x, 'Ce livre était déjà acheté ou a été retiré : paiement reçu en double, à rembourser.');
 
-            return;
+                return;
+            }
+            $x->resource_purchase_id = $achat->id;
         }
-        $x->resource_purchase_id = $achat->id;
         $x->save();
         AuditLog::record('Paiement en ligne confirmé', $x->reference.' — '.$x->student->name.' — '.fcfa($x->amount));
         DB::afterCommit(fn () => $this->prevenir('Paiement en ligne reçu', $x->student->name.' : '.fcfa($x->amount).' par '.$x->moyen().' — '.$x->objet().'.', 'ok'));
+    }
+
+    /** L'argent est reçu : le versement est toujours enregistré, même si l'échéance a été soldée entre-temps (il devient un avoir). */
+    private function enregistrerTranche(OnlinePayment $x, string $ref): void
+    {
+        $s = $x->student;
+        $s->refreshAllocation();
+        $surplus = max(0, $x->prix() - $s->balance());
+        $echeance = $x->schedule && $s->schedules->contains('id', $x->payment_schedule_id) ? $x->payment_schedule_id : null;
+        $versement = app(PaymentService::class)->record($s, $x->prix(), 'XPaye', $ref, null,
+            'Payé en ligne par '.$x->moyen().' ('.$x->reference.')'.($x->amount > $x->prix() ? ', frais de '.number_format($x->amount - $x->prix(), 0, ',', ' ').' FCFA en plus' : ''), $echeance);
+        $versement->update(['recorded_by' => null]);
+        $x->payment_id = $versement->id;
+        if ($surplus) {
+            $x->message = 'Avoir de '.number_format($surplus, 0, ',', ' ').' FCFA : la formation était déjà soldée en partie.';
+            DB::afterCommit(fn () => $this->prevenir('Trop-perçu en ligne', $s->name.' : '.$x->message, 'warn'));
+        }
     }
 
     private function signaler(OnlinePayment $x, string $message): void

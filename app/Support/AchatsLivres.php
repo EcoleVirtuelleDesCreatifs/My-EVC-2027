@@ -12,7 +12,7 @@ class AchatsLivres
 {
     public static function pour(Student $s): Collection
     {
-        $enLigne = OnlinePayment::with('resource', 'purchase')->where('student_id', $s->id)->get()->map(function (OnlinePayment $x) {
+        $enLigne = OnlinePayment::with('resource', 'purchase')->where('student_id', $s->id)->where('kind', 'livre')->get()->map(function (OnlinePayment $x) {
             [$libelle, $ton] = OnlinePayment::STATUSES[$x->status];
             $paye = $x->status === 'reussi' && $x->livemode && $x->purchase;
 

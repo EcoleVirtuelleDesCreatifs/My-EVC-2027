@@ -32,11 +32,11 @@ class PaiementRetour extends Page
 
     private function paiement(): OnlinePayment
     {
-        return OnlinePayment::with('resource', 'purchase')->where('student_id', $this->student()->id)->findOrFail($this->id);
+        return OnlinePayment::with('resource', 'purchase', 'schedule', 'payment')->where('student_id', $this->student()->id)->findOrFail($this->id);
     }
 
     public function render()
     {
-        return $this->page('livewire.etudiant.paiement-retour', ['x' => $this->paiement()], 'Mon paiement', 'Espace étudiant <span class="sep">›</span> Bibliothèque');
+        return $this->page('livewire.etudiant.paiement-retour', ['x' => $this->paiement()], 'Mon paiement', 'Espace étudiant <span class="sep">›</span> Paiements');
     }
 }

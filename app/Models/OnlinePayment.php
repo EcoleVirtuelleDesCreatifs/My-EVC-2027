@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Paiement en ligne passé par XPaye. Il sert uniquement aux livres et n'ouvre l'achat qu'une fois confirmé par XPaye. */
+/** Paiement en ligne passé par XPaye. Il ne devient un achat de livre ou un versement qu'une fois confirmé par XPaye. */
 class OnlinePayment extends Model
 {
     protected $guarded = ['id'];
@@ -37,12 +37,22 @@ class OnlinePayment extends Model
         return $this->belongsTo(Resource::class);
     }
 
+    public function schedule(): BelongsTo
+    {
+        return $this->belongsTo(PaymentSchedule::class, 'payment_schedule_id');
+    }
+
+    public function payment(): BelongsTo
+    {
+        return $this->belongsTo(Payment::class);
+    }
+
     public function purchase(): BelongsTo
     {
         return $this->belongsTo(ResourcePurchase::class, 'resource_purchase_id');
     }
 
-    /** Prix du livre, hors frais de paiement. */
+    /** Prix du livre ou montant de la tranche, hors frais de paiement. */
     public function prix(): int
     {
         return (int) ($this->price ?? $this->amount);
@@ -50,6 +60,10 @@ class OnlinePayment extends Model
 
     public function objet(): string
     {
+        if ($this->kind === 'formation') {
+            return 'Formation : '.($this->schedule?->label ?? 'versement');
+        }
+
         return 'Livre : '.($this->resource?->title ?? 'retiré');
     }
 

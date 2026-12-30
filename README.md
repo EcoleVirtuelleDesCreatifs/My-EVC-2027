@@ -199,7 +199,8 @@ Règles métier principales :
   l'achat est automatique. Sans clé XPaye, l'étudiant déclare son paiement ; l'administration le confirme dans « Finances › Ventes de livres », ce qui ouvre le
   téléchargement. Ces ventes ne comptent pas dans les versements de la formation (`LibrairieService`).
 - **Achats de livres** : historique et reçus PDF (`LIV-00001`) dans « Bibliothèque › Mes achats et reçus », repris dans la page Paiements.
-- **Paiement en ligne (XPaye)** : livres payants uniquement, au prix fixé par l'administration, sur la page de paiement hébergée. Les frais XPaye (5 % par défaut,
+- **Paiement en ligne (XPaye)** : livres payants et tranches de formation, sur la page de paiement hébergée. Le premier versement
+  reste enregistré par l'administration ; ensuite l'étudiant paie sa prochaine échéance, sans choisir le montant. Les frais XPaye (5 % par défaut,
   modifiable) s'ajoutent au prix et sont payés par l'étudiant. La clé secrète se
   colle dans « Paramètres › Paiement en ligne XPaye » : essayée, chiffrée, jamais réaffichée ; le webhook est déclaré
   automatiquement. Chaque paiement est relu par l'API avant d'être enregistré (retour, webhook signé, `evc:paiements` toutes

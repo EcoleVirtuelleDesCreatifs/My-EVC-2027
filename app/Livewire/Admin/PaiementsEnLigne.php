@@ -40,7 +40,7 @@ class PaiementsEnLigne extends Page
         $recus = OnlinePayment::where('livemode', true)->where('status', 'reussi');
 
         return $this->page('livewire.admin.paiements-en-ligne', [
-            'items' => OnlinePayment::with('student.user', 'resource', 'purchase')->when(isset(OnlinePayment::STATUSES[$this->statut]), fn ($q) => $q->where('status', $this->statut))->latest('id')->paginate(25),
+            'items' => OnlinePayment::with('student.user', 'resource', 'purchase', 'schedule', 'payment')->when(isset(OnlinePayment::STATUSES[$this->statut]), fn ($q) => $q->where('status', $this->statut))->latest('id')->paginate(25),
             'total' => (int) (clone $recus)->sum('amount'), 'frais' => (int) (clone $recus)->sum('fee'), 'nb' => (clone $recus)->count(),
             'incidents' => OnlinePayment::where('status', 'a_verifier')->count(), 'actif' => $client->configured(), 'live' => $client->live(),
         ], 'Paiements en ligne', 'Administration <span class="sep">›</span> Finances <span class="sep">›</span> Paiements en ligne');

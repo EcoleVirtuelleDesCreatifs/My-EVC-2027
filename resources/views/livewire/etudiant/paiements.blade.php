@@ -8,6 +8,23 @@
     <x-kpi label="Versements" :value="$s->payments->count()" icon="fa-receipt" tone="info" sub="Reçus disponibles" />
   </div>
 
+  @if ($tranche)
+  <section class="panel pay-tranche"><div class="panel-b">
+    <div class="pay-tranche-txt"><h2>Payer ma prochaine tranche</h2>
+      <p class="mb-0"><x-fchip :code="$tranche->formation->code" /> <b>{{ $tranche->label }}</b> · échéance du {{ $tranche->due_on->translatedFormat('j F Y') }}</p></div>
+    <div class="lib-dl">
+      <div class="lib-dl-row"><span>Montant de la tranche</span><b>{{ fcfa($tranche->remaining()) }}</b></div>
+      @if ($total > $tranche->remaining())<div class="lib-dl-row"><span>Frais de paiement en ligne</span><b>{{ fcfa($total - $tranche->remaining()) }}</b></div>@endif
+      <div class="lib-dl-row"><span>Total à payer</span><b>{{ fcfa($total) }}</b></div>
+    </div>
+    <div class="pay-tranche-act"><button type="button" class="btn btn-primary btn-lg" wire:click="payerTranche" wire:loading.attr="disabled" wire:target="payerTranche"><i class="fa-solid fa-lock"></i><span wire:loading.remove wire:target="payerTranche">Payer en ligne · {{ fcfa($total) }}</span><span wire:loading wire:target="payerTranche">Ouverture…</span></button>
+      @error('xpaye')<p class="small text-danger mt-2 mb-0" role="alert">{{ $message }}</p>@enderror
+      <p class="small muted mt-2 mb-0">Paiement sécurisé par XPaye. Votre solde et votre reçu se mettent à jour dès la confirmation.</p></div>
+  </div></section>
+  @elseif ($enLigne && $s->balance() && $s->payments->isEmpty())
+  <div class="alert-strip as-info mb-4"><i class="fa-solid fa-circle-info"></i><span>Votre <b>premier versement</b> se règle directement auprès de l’EVC. Les tranches suivantes pourront se payer en ligne, ici.</span></div>
+  @endif
+
   <x-panel title="Mon solde après versements">
     <div class="lib-dl mb-3">
       <div class="lib-dl-row"><span>Montant total des formations</span><b>{{ fcfa($due) }}</b></div>
@@ -39,7 +56,7 @@
       </x-panel>
       @if ($historique->isNotEmpty())<x-panel title="Mes livres achetés" sub="Payés à part de la formation" :p0="true">@include('livewire.etudiant._achats-livres')</x-panel>@endif
     </div>
-    <x-panel title="Comment payer ?">
+    <x-panel :title="$tranche ? 'Autres moyens de paiement' : 'Comment payer ?'">
       <ol class="ps-3 mb-3 small d-flex flex-column gap-2">
         <li>Payez par <b>Orange Money, MTN MoMo, Moov Money ou Wave</b>, ou en espèces à l'accueil.</li>
         <li>Indiquez votre matricule <b class="mono">{{ $s->matricule }}</b> en motif.</li>

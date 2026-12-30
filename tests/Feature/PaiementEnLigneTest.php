@@ -157,12 +157,72 @@ class PaiementEnLigneTest extends TestCase
         $this->actingAs($s->user)->get($lien)->assertNotFound();
     }
 
-    public function test_la_formation_ne_se_paie_pas_en_ligne(): void
+    private function payerTranche(Student $s): OnlinePayment
+    {
+        Livewire::actingAs($s->user)->test(Paiements::class)->call('payerTranche')->assertHasNoErrors()->assertRedirect('https://pay-v2.xpaye.africa/c/'.$this->etat['id']);
+
+        return OnlinePayment::latest('id')->first();
+    }
+
+    public function test_premier_versement_manuel_puis_tranches_en_ligne(): void
     {
         $s = $this->makeStudent();
-        Livewire::actingAs($s->user)->test(Paiements::class)->assertDontSee('Payer en ligne')->assertDontSee('Payer maintenant')->assertSee('Comment payer');
+        [$acompte, $solde] = $s->schedules()->orderBy('due_on')->get()->all();
+        Livewire::actingAs($s->user)->test(Paiements::class)->assertSee('premier versement')->assertDontSee('Payer en ligne')->call('payerTranche')->assertHasErrors('xpaye');
+        $this->assertSame(0, OnlinePayment::count());
+
+        // Premier versement partiel : le reste de l'acompte se paie en ligne, puis le solde
+        app(\App\Services\PaymentService::class)->record($s, $acompte->amount - 10000, 'Espèces');
+        $total = OnlinePaymentService::total(10000);
+        $this->assertSame(10530, $total);
+        Livewire::actingAs($s->user)->test(Paiements::class)->assertSee('Payer ma prochaine tranche')->assertSee('Payer en ligne · 10 530 FCFA')->assertSee('Autres moyens de paiement');
+        $x = $this->payerTranche($s);
+        $this->assertSame(['formation', $acompte->id, 10000, 10530], [$x->kind, $x->payment_schedule_id, $x->prix(), $x->amount]);
+        $this->webhook()->assertOk();
+        $this->assertSame(1, Payment::count());
+        $this->etat['status'] = 'succeeded';
+        $this->webhook()->assertOk();
+        $this->webhook()->assertOk();
+        $p = Payment::latest('id')->first();
+        $this->assertSame([2, 10000, 'XPaye', $acompte->id, null], [Payment::count(), (int) $p->amount, $p->method, $p->payment_schedule_id, $p->recorded_by]);
+        $this->assertStringContainsString('530 FCFA en plus', $p->note);
+        $this->assertSame((int) $solde->amount, $s->fresh()->balance());
+        Livewire::actingAs($s->user)->test(PaiementRetour::class, ['paiement' => $x])->assertSee('votre versement est enregistré')->assertSee(route('pdf.recu', $p))->assertDontSee('Télécharger mon livre');
+        $this->actingAs($s->user)->get(route('pdf.recu', $p))->assertOk();
+        Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('choisirRayon', 'achats')->assertDontSee($x->reference);
+        $this->actingAs($this->makeStaff('Super Administrateur'))->get(route('admin.paiements-en-ligne'))->assertOk()->assertSee($x->reference)->assertSee('Formation : '.$acompte->label);
+
+        $y = $this->payerTranche($s);
+        $this->assertSame([$solde->id, (int) $solde->amount], [$y->payment_schedule_id, $y->prix()]);
+        $this->etat['status'] = 'succeeded';
+        $this->webhook()->assertOk();
+        $this->assertSame(0, $s->fresh()->balance());
+        Livewire::actingAs($s->user)->test(Paiements::class)->assertDontSee('Payer en ligne')->call('payerTranche')->assertHasErrors('xpaye');
+    }
+
+    public function test_tranche_deja_soldee_ou_paiement_en_attente(): void
+    {
+        $s = $this->makeStudent();
+        app(\App\Services\PaymentService::class)->record($s, (int) $s->schedules()->orderBy('due_on')->first()->amount, 'Espèces');
+        $x = $this->payerTranche($s);
+        $this->etat['status'] = 'pending';
+        $this->webhook()->assertOk();
+        Livewire::actingAs($s->user)->test(Paiements::class)->call('payerTranche')->assertRedirect(route('etudiant.paiement.retour', $x));   // pas de second paiement
+        $this->assertSame(1, OnlinePayment::count());
+
+        // L'école encaisse la même tranche en espèces entre-temps : rien n'est perdu, l'étudiant a un avoir
+        app(\App\Services\PaymentService::class)->record($s->fresh(), $s->fresh()->balance(), 'Espèces');
+        $this->etat['status'] = 'succeeded';
+        $this->webhook()->assertOk();
+        $s = $s->fresh();
+        $this->assertSame([0, $x->prix()], [$s->balance(), $s->totalPaid() - $s->totalDue()]);
+        $this->assertStringContainsString('Avoir', $x->fresh()->message);
+    }
+
+    public function test_un_livre_gratuit_ne_se_paie_pas(): void
+    {
         $gratuit = $this->livre(0);
-        Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('voir', $gratuit->id)->assertDontSee('Payer en ligne')->call('payerEnLigne')->assertNotFound();
+        Livewire::actingAs($this->makeStudent()->user)->test(Bibliotheque::class)->call('voir', $gratuit->id)->assertDontSee('Payer en ligne')->call('payerEnLigne')->assertNotFound();
         $this->assertSame(0, OnlinePayment::count());
     }
 

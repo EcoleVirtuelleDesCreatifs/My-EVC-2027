@@ -4,9 +4,17 @@ namespace App\Livewire\Etudiant;
 
 use App\Livewire\Page;
 use App\Models\Setting;
+use App\Services\OnlinePaymentService;
+use App\Support\AchatsLivres;
 
 class Paiements extends Page
 {
+    /** Aucun montant ne vient du navigateur : l'échéance et la somme sont calculées par le serveur. */
+    public function payerTranche(OnlinePaymentService $svc): void
+    {
+        $this->redirect($svc->payerTranche($this->student()));
+    }
+
     public function render()
     {
         $s = $this->student();
@@ -15,6 +23,10 @@ class Paiements extends Page
         $schedules = $s->scheduleRows();
         $wa = Setting::get('whatsapp_ci');
 
-        return $this->page('livewire.etudiant.paiements', compact('s', 'schedules', 'wa') + ['historique' => \App\Support\AchatsLivres::pour($s)->where('paye', '>', 0)], 'Paiements', 'Espace étudiant <span class="sep">›</span> Paiements');
+        $svc = app(OnlinePaymentService::class);
+        $enLigne = $svc->disponiblePour($s);
+        $tranche = $enLigne ? $svc->tranche($s) : null;
+
+        return $this->page('livewire.etudiant.paiements', compact('s', 'schedules', 'wa', 'enLigne', 'tranche') + ['total' => $tranche ? $svc->total($tranche->remaining()) : 0, 'historique' => AchatsLivres::pour($s)->where('paye', '>', 0)], 'Paiements', 'Espace étudiant <span class="sep">›</span> Paiements');
     }
 }
