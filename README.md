@@ -261,3 +261,5 @@ sont décalées de la durée de l’absence. Un versement se modifie ou se suppr
 Studio Creative (groupes, dépôt, contrôle, jury sous 72 h), Studio Intensif (tirage au sort, convocations, report) et dossiers de certification.
 Barèmes et seuils : `app/Support/Excellence.php`. Les 8 conditions ne valent que pour les sessions où le programme est activé (Formations et sessions).
 `evc:excellence` (chaque jour à 8 h 50) envoie les rappels et les alertes.
+Jury : les membres (nom, e-mail) s'enregistrent dans l'onglet Jury. L'envoi d'un projet leur écrit automatiquement ; ils notent par lien signé (30 jours), sans compte.
+L'équipe publie ensuite la moyenne après délibération.

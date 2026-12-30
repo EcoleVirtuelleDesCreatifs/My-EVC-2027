@@ -97,7 +97,7 @@ class Excellence extends Page
     {
         $s = $this->student()->load('enrollments.promotion', 'promotion', 'schedules', 'payments');
         $bilans = $s->formations->filter(fn ($f) => ExcellenceService::concerne($s, $f))->map(fn ($f) => ['f' => $f] + $svc->bilan($s, $f))->values();
-        $membres = StudioMembre::with('groupe.formation', 'groupe.membres.student.user')->where('student_id', $s->id)->latest('id')->get();
+        $membres = StudioMembre::with('groupe.formation', 'groupe.evaluations', 'groupe.membres.student.user')->where('student_id', $s->id)->latest('id')->get();
         $passages = StudioIntensif::with('formation')->where('student_id', $s->id)->latest('starts_at')->get();
 
         return $this->page('livewire.etudiant.excellence', compact('s', 'bilans', 'membres', 'passages'), 'EVC Excellence', 'Espace étudiant <span class="sep">›</span> EVC Excellence');

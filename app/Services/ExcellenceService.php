@@ -139,7 +139,7 @@ class ExcellenceService
         }
         $g->update(['status' => 'jury', 'jury_at' => now(), 'jury_due_at' => now()->addHours(Excellence::DELAI_JURY_H), 'jury_rappel_at' => null, 'retour' => null]);
         $this->prevenirEquipe($g->formation_id, 'Studio Creative : projet au jury', $g->nom.' ('.$g->formation->code.') attend l’évaluation du jury avant le '.$g->jury_due_at->translatedFormat('j F à H\hi').'.', 'fa-scale-balanced', 'warn', true);
-        $this->prevenirGroupe($g, 'Studio Creative : votre projet est au jury', 'Le projet de « '.$g->nom.' » est évalué à huis clos sous 72 heures.', 'info');
+        $this->prevenirGroupe($g, 'Studio Creative : votre projet part au jury', 'Le projet de « '.$g->nom.' » est conforme. Il part au jury, qui l’évalue à huis clos sous 72 heures. Suivez chaque étape dans votre espace.', 'info');
     }
 
     public function evaluer(StudioGroupe $g, array $notes, array $perso, array $controles, ?string $avis): void
@@ -382,7 +382,7 @@ class ExcellenceService
     /** Rappels du jury et du Studio Intensif, puis alertes des étudiants dont la situation s'est dégradée. */
     public function quotidien(): array
     {
-        $n = ['jury' => 0, 'intensif' => 0, 'alertes' => 0];
+        $n = ['jury' => 0, 'intensif' => 0, 'alertes' => 0, 'jures' => app(JuryService::class)->rappels()];
         foreach (StudioGroupe::with('formation')->where('status', 'jury')->whereNull('jury_rappel_at')->where('jury_due_at', '<=', now()->addDay())->get() as $g) {
             $retard = $g->jury_due_at->isPast();
             $this->prevenirEquipe($g->formation_id, $retard ? 'Jury en retard' : 'Jury : dernier jour', $g->nom.' ('.$g->formation->code.') : évaluation '.($retard ? 'attendue depuis le ' : 'à rendre avant le ').$g->jury_due_at->translatedFormat('j F à H\hi').'.', 'fa-scale-balanced', $retard ? 'bad' : 'warn', true);
@@ -419,7 +419,7 @@ class ExcellenceService
         return $n;
     }
 
-    private function prevenirEquipe(int $formationId, string $titre, string $texte, string $icone, string $ton, bool $mail = false): void
+    public function prevenirEquipe(int $formationId, string $titre, string $texte, string $icone, string $ton, bool $mail = false): void
     {
         $vue = str_contains($titre, 'Intensif') ? 'intensif' : (str_contains($titre, 'alerte') ? 'suivi' : 'studio');
         $this->equipe($formationId)->each(fn (User $u) => $u->notify(new Avis($titre, $texte, route(($u->space() === 'formateur' ? 'formateur' : 'admin').'.excellence', ['vue' => $vue]), $icone, $ton, $mail)));

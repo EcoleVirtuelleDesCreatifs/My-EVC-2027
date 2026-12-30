@@ -1,14 +1,18 @@
 @php($R = \App\Support\Excellence::class)
 <div>
   <nav class="reco-tabs" aria-label="EVC Excellence">
-    @foreach (['studio' => 'Studio Creative', 'intensif' => 'Studio Intensif', 'suivi' => 'Certification'] as $k => $l)
+    @foreach (['studio' => 'Studio Creative', 'jury' => 'Jury', 'intensif' => 'Studio Intensif', 'suivi' => 'Certification'] as $k => $l)
+      @continue($k === 'jury' && auth()->user()->space() === 'formateur')
       <button type="button" class="{{ $vue === $k ? 'on' : '' }}" wire:click="voir('{{ $k }}')" @if ($vue === $k) aria-current="page" @endif>{{ $l }}</button>
     @endforeach
   </nav>
   <div class="filters-row mb-3 exc-filt">
+    @if ($vue !== 'jury')
     <select class="form-select" wire:model.live="formation" aria-label="Formation">@foreach ($formations as $x)<option value="{{ $x->id }}">{{ $x->short_name }}</option>@endforeach</select>
     <select class="form-select" wire:model.live="promotion" aria-label="Session">@foreach ($promotions as $x)<option value="{{ $x->id }}">{{ $x->name }}{{ $x->excellence ? ' · Excellence' : '' }}</option>@endforeach</select>
+    @endif
     <span class="flex-grow-1"></span>
+    @if ($vue === 'jury')<button class="btn btn-primary" wire:click="ouvrirJure"><i class="fa-solid fa-user-plus"></i>Ajouter un membre</button>@endif
     @if ($vue === 'studio')
       <button class="btn btn-ghost" wire:click="ouvrirGroupe"><i class="fa-solid fa-plus"></i>Nouveau groupe</button>
       <button class="btn btn-primary" wire:click="ouvrirRepartition" @disabled($libres->isEmpty())><i class="fa-solid fa-shuffle"></i>Répartir automatiquement</button>
@@ -18,7 +22,19 @@
   </div>
   @foreach (['groupe', 'repartition', 'programmation'] as $k) @error($k)<div class="alert-strip as-warn mb-3" role="alert"><i class="fa-solid fa-triangle-exclamation"></i><span>{{ $message }}</span></div>@enderror @endforeach
 
-  @if (! $fm || ! $pm)
+  @if ($vue === 'jury')
+    <p class="muted">Enregistrez ici les membres du jury. Quand vous envoyez un projet, chacun reçoit automatiquement un e-mail avec son lien privé et note en ligne, sans créer de compte.</p>
+    <x-panel :p0="true">
+      @forelse ($jures as $j)
+        <div class="row-item" wire:key="j{{ $j->id }}"><x-avatar :name="$j->nom" /><div class="ri-main"><div class="ri-t">{{ $j->nom }} @unless ($j->actif)<x-pill tone="mute" nodot>Désactivé</x-pill>@endunless</div>
+          <div class="ri-s">{{ $j->email }}@if ($j->fonction) · {{ $j->fonction }}@endif · {{ $j->formation?->short_name ?? 'Toutes les formations' }}</div></div>
+          <span class="small muted text-nowrap">{{ $j->rendues_count }} / {{ $j->evaluations_count }} notes rendues</span>
+          <button class="btn btn-ghost btn-sm" wire:click="ouvrirJure({{ $j->id }})" aria-label="Modifier {{ $j->nom }}"><i class="fa-solid fa-pen"></i></button><button class="btn btn-ghost btn-sm text-danger" wire:click="supprimerJure({{ $j->id }})" wire:confirm="Retirer {{ $j->nom }} du jury ?" aria-label="Retirer {{ $j->nom }}"><i class="fa-solid fa-trash"></i></button></div>
+      @empty
+        <div class="p-4"><x-empty title="Aucun membre du jury" text="Ajoutez un nom et une adresse e-mail pour commencer." /></div>
+      @endforelse
+    </x-panel>
+  @elseif (! $fm || ! $pm)
     <x-panel><x-empty title="Choisissez une formation et une session" /></x-panel>
   @elseif ($vue === 'studio')
     <x-panel :title="$libres->count().' étudiant(s) sans groupe'" class="mb-3" :p0="true">
@@ -37,6 +53,13 @@
           <div class="panel-b">
             <p class="mb-2"><b>{{ $g->projet ?: 'Projet à définir' }}</b>@if ($g->due_on)<span class="muted small d-block">Dépôt attendu le {{ $g->due_on->translatedFormat('j F Y') }}</span>@endif</p>
             @if ($g->status === 'jury')<p class="small {{ $g->jury_due_at->isPast() ? 'text-danger' : 'muted' }}">Évaluation à rendre avant le {{ $g->jury_due_at->translatedFormat('j F à H\hi') }}</p>@endif
+            @if ($g->evaluations->isNotEmpty() && $g->status !== 'evalue')
+              <p class="small muted mb-0">Jury</p><ul class="exc-mb exc-jury">@foreach ($g->evaluations as $e)@php([$el, $et] = $e->etat())<li><span>{{ $e->membre->nom }}@if ($e->decline_motif)<small class="muted d-block">{{ $e->decline_motif }}</small>@endif</span><span class="text-nowrap"><x-pill :tone="$et">{{ $el }}</x-pill>@if ($e->ouverte())<button class="btn btn-quiet btn-sm ms-1" wire:click="relancerJure({{ $e->id }})">{{ $e->envoye_at ? 'Relancer' : 'Renvoyer' }}</button>@endif</span></li>@endforeach</ul>
+            @endif
+            @if ($g->status === 'jury' && ($reste = $jures->whereNotIn('id', $g->evaluations->pluck('jury_membre_id')))->isNotEmpty())
+              <select class="form-select mb-3" aria-label="Envoyer à un membre du jury" wire:change="ajouterJure({{ $g->id }}, $event.target.value)"><option value="">Envoyer à un membre du jury…</option>@foreach ($reste as $j)<option value="{{ $j->id }}">{{ $j->nom }}</option>@endforeach</select>
+            @endif
+            <p class="small muted mb-0">Étudiants</p>
             <ul class="exc-mb">
               @forelse ($g->membres as $m)
                 <li><span>{{ $m->student->user->name }}</span>@if ($g->status === 'evalue')<b class="{{ $m->valide() ? 'text-success' : 'text-danger' }}">{{ str_replace('.', ',', $m->note()) }}/100</b>@elseif ($g->status !== 'jury')<button class="btn btn-quiet btn-sm" wire:click="retirer({{ $m->id }})" wire:confirm="Retirer {{ $m->student->user->name }} de ce groupe ?">Retirer</button>@endif</li>
@@ -49,7 +72,7 @@
               @if ($g->path)<a class="btn btn-ghost btn-sm" href="{{ route('fichier.studio', $g) }}"><i class="fa-solid fa-download"></i>Fichier</a>@endif
               @if ($g->lien)<a class="btn btn-ghost btn-sm" href="{{ $g->lien }}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-link"></i>Lien</a>@endif
               @if ($g->status === 'depose')<button class="btn btn-primary btn-sm" wire:click="ouvrirControle({{ $g->id }})">Contrôler</button>@endif
-              @if ($g->status === 'jury')<button class="btn btn-primary btn-sm" wire:click="ouvrirJury({{ $g->id }})">Évaluer</button>@endif
+              @if ($g->status === 'jury')<button class="btn btn-primary btn-sm" wire:click="ouvrirJury({{ $g->id }})">{{ $g->evaluations->whereNull('decline_at')->isNotEmpty() ? 'Délibérer' : 'Évaluer' }}</button>@endif
               @if ($g->status !== 'evalue')<button class="btn btn-quiet btn-sm" wire:click="ouvrirGroupe({{ $g->id }})"><i class="fa-solid fa-pen"></i>Modifier</button>@endif
               @if ($g->membres->isEmpty() && $g->status === 'ouvert')<button class="btn btn-quiet btn-sm text-danger" wire:click="supprimerGroupe({{ $g->id }})">Supprimer</button>@endif
             </div>
@@ -106,16 +129,26 @@
     <x-modal title="Contrôler avant le jury" icon="fa-clipboard-check"><p><b>{{ $cibleGroupe->nom }}</b> · déposé le {{ $cibleGroupe->depose_at->translatedFormat('j F à H\hi') }}</p>
       @if ($cibleGroupe->message)<p class="exc-pre">{{ $cibleGroupe->message }}</p>@endif
       @foreach ($cibleGroupe->membres as $m)<p class="small mb-2"><b>{{ $m->student->user->name }}</b><br><span class="exc-pre">{{ $m->part ?: 'Part personnelle non décrite' }}</span></p>@endforeach
-      <label class="form-label" for="cr">Corrections demandées</label><textarea class="form-control @error('f.retour') is-invalid @enderror" id="cr" rows="3" wire:model="f.retour" placeholder="Seulement si le projet doit être corrigé"></textarea>@error('f.retour')<div class="invalid-feedback">{{ $message }}</div>@enderror
+      <h3 class="h6 mt-4">Envoyer à ces membres du jury</h3>
+      @forelse ($jures as $j)<div class="form-check"><input class="form-check-input" type="checkbox" id="ju{{ $j->id }}" value="{{ $j->id }}" wire:model="f.jures"><label class="form-check-label" for="ju{{ $j->id }}"><b>{{ $j->nom }}</b> <span class="muted">{{ $j->email }}</span></label></div>@empty<p class="small muted">Aucun membre enregistré pour cette formation. Ajoutez-les dans l’onglet Jury, sinon l’équipe évalue elle-même le projet.</p>@endforelse
+      <label class="form-label mt-4" for="cr">Corrections demandées</label><textarea class="form-control @error('f.retour') is-invalid @enderror" id="cr" rows="3" wire:model="f.retour" placeholder="Seulement si le projet doit être corrigé"></textarea>@error('f.retour')<div class="invalid-feedback">{{ $message }}</div>@enderror
       <x-slot:footer><button class="btn btn-ghost" wire:click="controler(false)">Demander des corrections</button><button class="btn btn-primary" wire:click="controler(true)">Envoyer au jury</button></x-slot:footer></x-modal>
   @elseif ($fenetre === 'jury' && $cibleGroupe)
     <x-modal title="Évaluation du jury" icon="fa-scale-balanced" size="modal-lg"><p><b>{{ $cibleGroupe->nom }}</b>@if ($cibleGroupe->projet) · {{ $cibleGroupe->projet }}@endif</p>
+      @php($ev = $cibleGroupe->evaluations()->with('membre')->whereNull('decline_at')->get())
+      @if ($ev->isNotEmpty())<div class="alert-strip {{ $ev->every('rendu_at') ? 'as-ok' : 'as-warn' }} mb-3"><i class="fa-solid fa-scale-balanced"></i><span><b class="at">{{ $ev->whereNotNull('rendu_at')->count() }} note(s) rendue(s) sur {{ $ev->count() }}</b>{{ $ev->whereNotNull('rendu_at')->isEmpty() ? 'Aucune note pour le moment : attendez le jury ou relancez-le.' : 'La moyenne du jury est préremplie : '.$ev->whereNotNull('rendu_at')->map(fn ($e) => $e->membre->nom.' '.$R::total($e->notes, $R::STUDIO).'/100')->implode(', ').'.' }}</span></div>@endif
       <h3 class="h6">Le projet, sur 100</h3>@include('livewire.gestion._grille', ['bareme' => $R::STUDIO, 'champ' => 'notes'])
       <h3 class="h6 mt-4">Part personnelle, sur 100</h3><p class="small muted">60 % projet, 40 % part personnelle. Il faut 70/100, dont au moins 60/100 sur la part personnelle.</p>
       @foreach ($cibleGroupe->membres as $m)<div class="exc-part"><label for="pp{{ $m->id }}"><b>{{ $m->student->user->name }}</b><span class="small muted exc-pre">{{ $m->part ?: 'Part non décrite' }}</span></label><div><input class="form-control @error('perso.'.$m->id) is-invalid @enderror" type="number" min="0" max="100" id="pp{{ $m->id }}" wire:model="perso.{{ $m->id }}">@error('perso.'.$m->id)<div class="invalid-feedback">{{ $message }}</div>@enderror</div></div>@endforeach
       <h3 class="h6 mt-4">Contrôles avant présentation publique</h3>@foreach ($R::CONTROLES as $k => [$l, $d])<div class="form-check"><input class="form-check-input" type="checkbox" id="ct{{ $k }}" wire:model="controles.{{ $k }}"><label class="form-check-label" for="ct{{ $k }}"><b>{{ $l }}</b> <span class="muted">{{ $d }}</span></label></div>@endforeach
       <label class="form-label mt-3" for="ja">Avis du jury</label><textarea class="form-control" id="ja" rows="3" wire:model="f.avis"></textarea>
       <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="evaluer" wire:confirm="Publier l’évaluation ? Les étudiants reçoivent leur note et elle ne se modifie plus.">Publier l’évaluation</button></x-slot:footer></x-modal>
+  @elseif ($fenetre === 'jure')
+    <x-modal :title="$cible ? 'Modifier le membre du jury' : 'Ajouter un membre du jury'" icon="fa-user-tie"><div class="row g-3">
+      @foreach (['nom' => ['Nom complet', 'text', ''], 'email' => ['Adresse e-mail', 'email', ''], 'fonction' => ['Fonction ou entreprise', 'text', 'Facultatif']] as $k => [$l, $t, $ph])<div class="col-12"><label class="form-label" for="jm{{ $k }}">{{ $l }}</label><input class="form-control @error('f.'.$k) is-invalid @enderror" type="{{ $t }}" id="jm{{ $k }}" wire:model="f.{{ $k }}" placeholder="{{ $ph }}">@error('f.'.$k)<div class="invalid-feedback">{{ $message }}</div>@enderror</div>@endforeach
+      <div class="col-12"><label class="form-label" for="jmf">Formation</label><select class="form-select" id="jmf" wire:model="f.formation_id"><option value="">Toutes les formations</option>@foreach ($formations as $x)<option value="{{ $x->id }}">{{ $x->short_name }}</option>@endforeach</select></div>
+      @if ($cible)<div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="jma" wire:model="f.actif"><label class="form-check-label" for="jma">Reçoit les nouveaux projets</label></div></div>@endif</div>
+      <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="enregistrerJure">Enregistrer</button></x-slot:footer></x-modal>
   @elseif ($fenetre === 'programmer')
     <x-modal title="Programmer le Studio Intensif" icon="fa-calendar-plus"><div class="row g-3">
       <div class="col-12"><label class="form-label" for="ie">Étudiants</label><select class="form-select" id="ie" wire:model="f.etudiant"><option value="">Tous ({{ $aConvoquer->count() }}), ordre tiré au sort</option>@foreach ($aConvoquer as $s)<option value="{{ $s->id }}">{{ $s->user->name }}</option>@endforeach</select></div>

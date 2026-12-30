@@ -169,6 +169,16 @@ class FileController extends Controller
         return Storage::disk('local')->download($groupe->path, $groupe->original_name);
     }
 
+    /** Projet téléchargé par un juré : lien signé, tant que l'évaluation est ouverte. */
+    public function jury(\App\Models\StudioEvaluation $evaluation)
+    {
+        $g = $evaluation->groupe;
+        abort_unless($evaluation->ouverte(), 403, 'Cette évaluation est close.');
+        abort_unless($g->path && Storage::disk('local')->exists($g->path), 404, 'Ce fichier n’est plus disponible.');
+
+        return Storage::disk('local')->download($g->path, $g->original_name);
+    }
+
     public function finalReport(Request $request, \App\Models\FinalReport $report)
     {
         $u = $request->user();

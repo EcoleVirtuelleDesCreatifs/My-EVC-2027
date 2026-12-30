@@ -88,6 +88,10 @@ Route::prefix('myevc')->group(function () {
     Route::get('/compte-suspendu', [AuthController::class, 'suspended'])->name('compte.suspendu');
     Route::post('/deconnexion', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
+    /* Studio Creative : évaluation d'un membre du jury, par lien privé signé et sans compte */
+    Route::get('/jury/{evaluation}', \App\Livewire\Jury\Evaluation::class)->middleware(['signed:relative', 'throttle:60,1'])->name('jury.evaluation');
+    Route::get('/jury/{evaluation}/projet', [FileController::class, 'jury'])->middleware(['signed:relative', 'throttle:30,1'])->name('jury.fichier');
+
     /* RECO 60 : invitation du responsable d'entreprise (lien privé), qui crée ensuite son compte */
     Route::get('/entreprise/invitation/{token}', \App\Livewire\Entreprise\Invitation::class)->middleware('throttle:60,1')->where('token', '[A-Za-z0-9]{48}')->name('reco.invitation');
 

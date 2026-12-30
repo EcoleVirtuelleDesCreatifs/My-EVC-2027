@@ -37,6 +37,40 @@ class StudioGroupe extends Model
         return $this->hasMany(StudioMembre::class);
     }
 
+    public function evaluations(): HasMany
+    {
+        return $this->hasMany(StudioEvaluation::class);
+    }
+
+    /** Parcours montré aux étudiants : [étape, précision, état] avec état = done | now | bad | todo. Aucun nom ni note de juré. */
+    public function parcours(): array
+    {
+        $d = fn ($x) => $x?->translatedFormat('j M à H\hi');
+        $actives = $this->evaluations->whereNull('decline_at');
+        $n = $actives->count();
+        $recus = $actives->filter(fn ($e) => $e->recu_at || $e->rendu_at)->count();
+        $rendus = $actives->whereNotNull('rendu_at')->count();
+        $at = match (true) {
+            in_array($this->status, ['ouvert', 'a_corriger'], true) => 0,
+            $this->status === 'depose' => 1,
+            $this->status === 'evalue' => 7,
+            $n > 0 && $rendus === $n => 5,
+            $recus > 0 => 4,
+            default => 3,
+        };
+        $etapes = [
+            ['Projet déposé', $this->status === 'a_corriger' ? 'À corriger' : ($this->status === 'ouvert' ? ($this->due_on ? 'Avant le '.$this->due_on->translatedFormat('j M') : 'À faire') : $d($this->depose_at))],
+            ['Analyse par l’EVC', match (true) { $at === 1 => 'En cours d’analyse', $at > 1 => 'Projet conforme', default => 'Après le dépôt' }],
+            ['Envoyé au jury', $this->jury_at && $at > 1 ? $d($this->jury_at) : 'Après l’analyse'],
+            ['Reçu par le jury', match (true) { $at > 5 => 'Confirmé', $n > 0 && $at >= 3 => $recus.' sur '.$n, $at === 3 => 'En attente', default => 'À venir' }],
+            ['Évaluation', match (true) { $at > 5 => 'Terminée', $n > 0 && $at >= 3 => $rendus.' note'.($rendus > 1 ? 's' : '').' sur '.$n, default => 'Sous 72 h' }],
+            ['Délibération', $at === 5 ? 'En cours' : ($at > 5 ? 'Terminée' : 'À huis clos')],
+            ['Résultat', $at > 5 ? $d($this->evalue_at) : 'Votre note'],
+        ];
+
+        return array_map(fn ($s, $i) => [$s[0], $s[1], $i < $at ? 'done' : ($i > $at ? 'todo' : ($this->status === 'a_corriger' || $this->enRetard() ? 'bad' : 'now'))], $etapes, array_keys($etapes));
+    }
+
     public function noteProjet(): ?int
     {
         return Excellence::total($this->notes, Excellence::STUDIO);

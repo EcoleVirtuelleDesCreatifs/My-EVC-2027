@@ -709,3 +709,4 @@ img.reco-logo.xl { background: #fff; }
 .exc-notes > div { display: grid; grid-template-columns: minmax(130px, 230px) minmax(0, 1fr) 54px; gap: 14px; align-items: center; padding: 5px 0; font-size: 14px; } .exc-notes b { text-align: right; } .exc-time { display: flex; gap: 4px; } .exc-time span { min-width: 44px; padding: 8px 2px; text-align: center; border-radius: 8px; background: var(--soft); } .exc-time span:nth-child(3) { background: #201A4D; color: #fff; } .exc-time small { display: block; font-size: 11px; overflow-wrap: anywhere; }
 @media (max-width: 575px) { .exc-pass { flex-wrap: wrap; } .exc-sel { max-width: 140px; } }
 .exc-filt .form-select, .exc-sel { min-width: 0; padding-right: 40px; text-overflow: ellipsis; } @media (min-width: 768px) { .exc-filt .form-select { width: auto; max-width: 320px; } }
+.exc-jury li { min-height: 46px; font-size: 14px; } .exc-jury li > span:first-child { min-width: 0; overflow-wrap: anywhere; }

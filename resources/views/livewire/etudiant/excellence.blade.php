@@ -1,5 +1,5 @@
 @php($ro = $s->isReadOnly())
-<div class="stack" @if ($passages->contains(fn ($p) => $p->status === 'convoque' && $p->starts_at->isToday())) wire:poll.30s.visible @endif>
+<div class="stack" @if ($passages->contains(fn ($p) => $p->status === 'convoque' && $p->starts_at->isToday()) || $membres->contains(fn ($m) => in_array($m->groupe->status, ['depose', 'jury'], true))) wire:poll.30s.visible @endif>
   @foreach ($bilans as $b)
     <x-panel :title="'Ma certification · '.$b['f']->short_name" sub="8 conditions, toutes obligatoires">
       @include('livewire.gestion._conditions', ['b' => $b])
@@ -29,12 +29,12 @@
     @php([$sl, $st] = \App\Models\StudioGroupe::STATUSES[$g->status])
     <x-panel :title="'Studio Creative · '.$g->nom" wire:key="m{{ $m->id }}">
       <x-slot:tools><x-pill :tone="$m->note() !== null ? ($m->valide() ? 'ok' : 'bad') : ($g->enRetard() ? 'bad' : $st)">{{ $m->note() !== null ? str_replace('.', ',', $m->note()).'/100' : ($g->enRetard() ? 'En retard' : $sl) }}</x-pill></x-slot:tools>
+      <ol class="cv-steps mb-4" aria-label="Parcours du projet">@foreach ($g->parcours() as $i => [$l, $sub, $etat])<li class="is-{{ $etat }}" @if (in_array($etat, ['now', 'bad'])) aria-current="step" @endif><span class="cv-dot">@if ($etat === 'done')<i class="fa-solid fa-check"></i>@elseif ($etat === 'bad')<i class="fa-solid fa-exclamation"></i>@else{{ $i + 1 }}@endif</span><span class="cv-txt"><b>{{ $l }}</b><small>{{ $sub }}</small></span></li>@endforeach</ol>
       <p class="exc-big">{{ $g->projet ?: 'Le projet sera précisé par l’équipe' }}</p>
       @if ($g->due_on && $g->status !== 'evalue')<p>Dépôt attendu le {{ $g->due_on->translatedFormat('j F Y') }}</p>@endif
       @if ($g->brief)<p class="exc-pre">{{ $g->brief }}</p>@endif
       <p class="mb-3"><b>Votre groupe :</b> {{ $g->membres->map(fn ($x) => $x->student->user->name)->implode(', ') }}</p>
       @if ($g->status === 'a_corriger')<div class="alert-strip as-warn mb-3"><i class="fa-solid fa-pen"></i><span class="exc-pre"><b class="at">À corriger</b>{{ $g->retour }}</span></div>@endif
-      @if ($g->status === 'jury')<p class="muted">Le jury évalue votre projet à huis clos sous 72 heures.</p>@endif
       @if ($g->status === 'evalue')<p>Projet {{ $g->noteProjet() }}/100 (60 %), part personnelle {{ $m->note_perso }}/100 (40 %).</p>@if ($g->avis)<p class="exc-pre">{{ $g->avis }}</p>@endif @if ($g->presentable())<x-pill tone="ok">Votre projet peut être présenté au public</x-pill>@endif @endif
       <div class="d-flex flex-wrap gap-2">
         @if (in_array($g->status, \App\Models\StudioGroupe::DEPOT, true) && ! $ro)<button class="btn btn-primary btn-sm" wire:click="ouvrirDepot({{ $g->id }})"><i class="fa-solid fa-upload"></i>{{ $g->status === 'ouvert' ? 'Déposer le projet' : 'Compléter le dépôt' }}</button>@endif

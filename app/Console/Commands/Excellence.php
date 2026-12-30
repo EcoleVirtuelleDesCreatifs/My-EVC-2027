@@ -14,7 +14,7 @@ class Excellence extends Command
     public function handle(ExcellenceService $svc): int
     {
         $n = $svc->quotidien();
-        $this->info($n['jury'].' rappel(s) de jury, '.$n['intensif'].' rappel(s) de Studio Intensif, '.$n['alertes'].' alerte(s).');
+        $this->info($n['jury'].' rappel(s) de jury, '.$n['jures'].' rappel(s) aux jurés, '.$n['intensif'].' rappel(s) de Studio Intensif, '.$n['alertes'].' alerte(s).');
 
         return self::SUCCESS;
     }
