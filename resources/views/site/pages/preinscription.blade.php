@@ -55,7 +55,7 @@
                 <label class="form-label">Photo d'identité *</label>
                 <label class="avatar-up" id="avatarUp"><input type="file" name="Photo" accept="image/jpeg,image/png,image/webp" data-preview="avatar" required><span class="av-ph"><svg class="ico"><use href="#i-user"/></svg><small>Ajouter une photo</small></span><img loading="lazy" decoding="async" alt="" aria-hidden="true" hidden></label>
                 <small class="pi-help d-block mt-2">JPG ou PNG, visage bien visible — obligatoire.</small>
-                <div class="pi-err" data-for="Photo">Ajoutez votre photo d'identité pour continuer.</div>
+                <div class="pi-err" data-for="Photo">Ajoutez votre photo d'identité pour continuer. Si le bouton photo ne s'ouvre pas, ouvrez cette page dans Chrome ou Safari, hors de WhatsApp ou Facebook.</div>
               </div>
               <div class="col-md-8"><div class="row g-3">
                 <div class="col-md-6"><label class="form-label" for="piNom">Nom *</label><input class="form-control" id="piNom" name="Nom" required autocomplete="family-name"></div>
