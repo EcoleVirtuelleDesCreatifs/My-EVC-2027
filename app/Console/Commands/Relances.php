@@ -39,7 +39,7 @@ class Relances extends Command
             $msg = ($late ? 'Échéance dépassée : ' : 'Échéance le '.$s->due_on->translatedFormat('j F').' : ').fcfa($reste).' à régler ('.$s->label.').';
             if ($p = $s->penaltyDue()) {
                 $msg .= ' Pénalité de retard en plus : '.fcfa($p).'.';
-            } elseif (! $late && $s->isSolde() && PenaltyService::montant() && Setting::get('penalite_depuis')) {
+            } elseif (! $late && $s->isSolde() && PenaltyService::montant() && ($depuis = Setting::get('penalite_depuis')) && $s->due_on->toDateString() >= $depuis) {
                 $msg .= ' Passé cette date, une pénalité de '.fcfa(PenaltyService::montant()).' s’ajoute.';
             }
             $this->line(($dry ? '[test] ' : '').$s->student->user->name.' — '.$msg);

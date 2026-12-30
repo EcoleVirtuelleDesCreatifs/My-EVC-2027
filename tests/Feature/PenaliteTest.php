@@ -106,4 +106,16 @@ class PenaliteTest extends TestCase
         Livewire::actingAs($admin)->test(EtudiantFiche::class, ['student' => $ancien])->call('appliquerPenalite', $this->solde($ancien)->id);
         $this->assertSame(5350, $ancien->fresh()->penalties());
     }
+
+    public function test_le_rappel_n_annonce_la_penalite_que_si_elle_s_appliquera(): void
+    {
+        $this->travelTo('2027-06-08 08:30');
+        $s = $this->makeStudent(['CM']);
+        $this->verse($s, (int) $s->schedules()->where('label', 'like', 'Acompte%')->value('amount'));
+        $this->solde($s)->update(['due_on' => '2027-06-10']);
+        Setting::put('penalite_depuis', '2027-06-15');
+        $this->artisan('evc:relances --dry-run')->expectsOutputToContain('Solde CM')->doesntExpectOutputToContain('pénalité de');
+        Setting::put('penalite_depuis', '2027-06-10');
+        $this->artisan('evc:relances --dry-run')->expectsOutputToContain('une pénalité de');
+    }
 }

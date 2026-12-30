@@ -6,7 +6,7 @@
   "price": 185000,
   "deposit": 95000,
   "months": 4,
-  "pay_rule": "95 000 FCFA à l'inscription, 90 000 FCFA à solder après 2 mois (le 20 du mois)",
+  "pay_rule": "95 000 FCFA à l'inscription, 90 000 FCFA à solder dans les 2 mois qui suivent le premier versement",
   "modules": [
    {
     "t": "Photoshop",
@@ -88,7 +88,7 @@
   "price": 165000,
   "deposit": 85000,
   "months": 2,
-  "pay_rule": "85 000 FCFA à l'inscription, 80 000 FCFA à solder après 1 mois (le 15 du mois)",
+  "pay_rule": "85 000 FCFA à l'inscription, 80 000 FCFA à solder dans le mois qui suit le premier versement",
   "modules": [
    {
     "t": "Stratégie digitale",
