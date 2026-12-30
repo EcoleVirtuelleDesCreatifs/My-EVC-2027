@@ -144,6 +144,8 @@ class EtudiantFiche extends Page
     /* Versement */
     public bool $versement = false;
 
+    public ?int $versementId = null;
+
     public ?int $montant = null;
 
     public ?int $echeanceId = null;
@@ -306,6 +308,42 @@ class EtudiantFiche extends Page
         $this->toast('Pénalité annulée. L’étudiant est prévenu.');
     }
 
+    public function modifierVersement(int $id): void
+    {
+        abort_unless(auth()->user()->can('admin.finances'), 403);
+        $p = $this->student->payments()->findOrFail($id);
+        $this->resetErrorBag();
+        $this->versementId = $p->id;
+        $this->montant = $p->amount;
+        $this->methode = $p->method;
+        $this->reference = (string) $p->publicTransactionRef();
+        $this->date = $p->paid_on->toDateString();
+        $this->echeanceId = $p->payment_schedule_id;
+    }
+
+    public function corrigerVersement(PaymentService $svc): void
+    {
+        abort_unless(auth()->user()->can('admin.finances'), 403);
+        $p = $this->student->payments()->findOrFail($this->versementId);
+        $this->validate(['montant' => 'required|integer|min:1|max:100000000', 'methode' => 'required|in:'.implode(',', array_unique([...Payment::METHODS, $p->method])),
+            'reference' => 'nullable|string|max:60', 'date' => 'required|date|before_or_equal:today', 'echeanceId' => 'nullable|integer']);
+        abort_if($this->echeanceId && ! $this->student->schedules->contains('id', $this->echeanceId), 422);
+        $ref = $this->reference ?: ($p->publicTransactionRef() ? null : $p->transaction_ref);   // un marqueur interne est conservé
+        $svc->modifier($p, $this->montant, $this->methode, $ref, Carbon::parse($this->date), $this->echeanceId ?: null);
+        $this->reset('versementId', 'montant', 'reference', 'methode');
+        $this->student->refresh()->refreshAllocation();
+        $this->toast('Versement '.$p->receipt_number.' corrigé. L’étudiant est prévenu.');
+    }
+
+    public function supprimerVersement(int $id, PaymentService $svc): void
+    {
+        abort_unless(auth()->user()->can('admin.finances'), 403);
+        $p = $this->student->payments()->findOrFail($id);
+        $svc->supprimer($p);
+        $this->student->refresh()->refreshAllocation();
+        $this->toast('Versement '.$p->receipt_number.' supprimé. L’étudiant est prévenu.');
+    }
+
     public function ouvrirEcheance(int $id): void
     {
         abort_unless(auth()->user()->can('admin.finances'), 403);
@@ -378,7 +416,7 @@ class EtudiantFiche extends Page
     public function closeModal(): void
     {
         $this->versement = $this->attribution = $this->editionProfil = $this->inscription = $this->remise = false;
-        $this->reset('profil', 'echEditId', 'echMontant', 'echDate');
+        $this->reset('versementId', 'profil', 'echEditId', 'echMontant', 'echDate');
         $this->resetErrorBag();
         $this->corrige = null;
     }

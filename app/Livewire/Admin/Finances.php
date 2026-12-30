@@ -202,7 +202,9 @@ class Finances extends Page
             ->when($this->q, fn ($q) => $q->where(fn ($w) => $w->where('receipt_number', 'like', "%{$this->q}%")->orWhere('transaction_ref', 'like', "%{$this->q}%")
                 ->orWhereHas('student', fn ($s) => $s->where('matricule', 'like', "%{$this->q}%")->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$this->q}%")))))
             ->latest('paid_on')->latest('id')->paginate(20) : null;
-        $retards = Student::with('user', 'schedules', 'payments')->get()
+        $geles = Student::whereNotIn('id', Student::debiteurs()->select('students.id'))->with('user', 'schedules', 'payments')->get()
+            ->filter(fn ($s) => $s->balance() > 0)->sortBy('matricule')->values();
+        $retards = Student::debiteurs()->with('user', 'schedules', 'payments')->get()
             ->map(fn ($s) => ['s' => $s, 'lignes' => $s->scheduleRows()
                 ->filter(fn ($x) => $x->remaining() > 0)
                 ->when($this->formation, fn ($c) => $c->filter(fn ($x) => $x->formation_id == $this->formation))
@@ -214,7 +216,7 @@ class Finances extends Page
         $found = $this->recherche ? Student::with('user')->where('matricule', 'like', "%{$this->recherche}%")->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$this->recherche}%"))->take(6)->get() : collect();
         $chosen = $this->etudiant ? Student::with('user', 'schedules', 'payments')->find($this->etudiant) : null;
 
-        return $this->page('livewire.admin.finances', compact('kpi', 'payments', 'retards', 'enRetard', 'found', 'chosen', 'caisse', 'expenses', 'expensesTotal', 'months', 'from', 'to') + ['formations' => \App\Models\Formation::manageable()->get()], 'Finances', 'Administration <span class="sep">›</span> Finances',
+        return $this->page('livewire.admin.finances', compact('kpi', 'payments', 'retards', 'geles', 'enRetard', 'found', 'chosen', 'caisse', 'expenses', 'expensesTotal', 'months', 'from', 'to') + ['formations' => \App\Models\Formation::manageable()->get()], 'Finances', 'Administration <span class="sep">›</span> Finances',
             '<button class="btn btn-ghost t-cta me-2" wire:click="nouvelleDepense"><i class="fa-solid fa-receipt"></i>Ajouter une dépense</button><button class="btn btn-primary t-cta" wire:click="nouveau"><i class="fa-solid fa-plus"></i>Enregistrer un versement</button>');
     }
 }

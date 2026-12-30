@@ -16,9 +16,30 @@ class Student extends Model
     /** Seuil d'assiduité exigé pour la certification. */
     public const MIN_ATTENDANCE = 80;
 
+    /** Suspension ou abandon : la dette est gelée. Retour : elle reprend, échéances décalées de la durée de l'absence. */
+    protected static function booted(): void
+    {
+        static::updating(function (Student $s) {
+            if (! $s->isDirty('status')) {
+                return;
+            }
+            $gele = in_array($s->status, ['suspendu', 'abandon'], true);
+            if ($gele) {
+                $s->debt_frozen_at ??= now()->toDateString();
+            } elseif ($s->debt_frozen_at) {
+                $jours = (int) $s->debt_frozen_at->startOfDay()->diffInDays(now()->startOfDay());
+                foreach ($jours > 0 ? $s->schedules()->whereNull('penalty_for_id')->whereDate('due_on', '>=', $s->debt_frozen_at->toDateString())->get() : [] as $e) {
+                    $e->update(['due_on' => $e->due_on->addDays($jours)->toDateString()]);
+                }
+                $s->debt_frozen_at = null;
+                $s->refreshAllocation();
+            }
+        });
+    }
+
     protected function casts(): array
     {
-        return ['birth_date' => 'date', 'access_until' => 'date'];
+        return ['birth_date' => 'date', 'access_until' => 'date', 'debt_frozen_at' => 'date'];
     }
 
     public function user(): BelongsTo
@@ -256,6 +277,18 @@ class Student extends Model
     }
 
     /* ---------- Paiements ---------- */
+    /** Étudiants dont la dette compte : ni suspendu (fiche ou compte), ni abandon. Leurs versements, eux, restent toujours en caisse. */
+    public function scopeDebiteurs($query): void
+    {
+        $query->whereNotIn('students.status', ['suspendu', 'abandon'])->whereDoesntHave('user', fn ($u) => $u->where('status', 'suspendu'));
+    }
+
+    /** Dette gelée : rien n'est dû tant que l'étudiant ne revient pas ; le montant est gardé pour mémoire. */
+    public function detteGelee(): bool
+    {
+        return in_array($this->status, ['suspendu', 'abandon'], true) || $this->user?->status === 'suspendu';
+    }
+
     public function discounts()
     {
         return $this->hasMany(Discount::class);

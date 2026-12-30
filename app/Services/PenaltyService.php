@@ -99,10 +99,15 @@ class PenaltyService
         if (! $solde) {
             return;
         }
-        $rentree = $student->enrollments()->where('formation_id', $formationId)->first()?->promotion?->starts_on;
+        $solde->update(['due_on' => $this->limite($solde, $student, $verse)->toDateString()]);
+    }
+
+    public function limite(PaymentSchedule $solde, Student $student, Carbon $verse): Carbon
+    {
+        $rentree = $student->enrollments()->where('formation_id', $solde->formation_id)->first()?->promotion?->starts_on;
         $debut = $rentree && $rentree->gt($verse) ? $rentree->copy() : $verse->copy();
         $jours = (int) $solde->formation->balance_after_days;
-        $limite = $jours && $jours % 30 === 0 ? $debut->addMonthsNoOverflow(intdiv($jours, 30)) : $debut->addDays($jours);
-        $solde->update(['due_on' => $limite->toDateString()]);
+
+        return $jours && $jours % 30 === 0 ? $debut->addMonthsNoOverflow(intdiv($jours, 30)) : $debut->addDays($jours);
     }
 }

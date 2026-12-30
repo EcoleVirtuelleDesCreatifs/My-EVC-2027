@@ -32,7 +32,8 @@
   <div class="stat-grid mb-4">
     <x-kpi label="Disponibilité projets" :value="$E[0]" :icon="$E[2]" :tone="$E[1]" :sub="$etat['late'] ? $etat['late'].' projet(s) en retard' : $E[3]" :sub-tone="$etat['late'] ? 'bad' : null" />
     <x-kpi label="Projets validés" :value="$etat['valides'].' / '.$etat['total']" icon="fa-circle-check" tone="ok" :sub="$etat['aValider'] ? $etat['aValider'].' à valider' : ''" />
-    <x-kpi label="Reste à payer" :value="fcfa($s->balance())" icon="fa-wallet" :tone="$s->balance() ? 'cor' : 'ok'" :sub="'Payé : '.fcfa($s->totalPaid())" />
+    @if ($s->balance() && $s->detteGelee())<x-kpi label="Reste à payer" :value="fcfa(0)" icon="fa-snowflake" tone="lav" :sub="'Dette gelée : '.fcfa($s->balance()).', à reprendre s’il revient · payé '.fcfa($s->totalPaid())" />
+    @else<x-kpi label="Reste à payer" :value="fcfa($s->balance())" icon="fa-wallet" :tone="$s->balance() ? 'cor' : 'ok'" :sub="'Payé : '.fcfa($s->totalPaid())" />@endif
     <x-kpi label="Assiduité" :value="$s->attendanceRate() !== null ? $s->attendanceRate().' %' : '—'" icon="fa-user-check" :tone="$s->attendanceRate() === null ? 'mute' : ($s->attendanceRate() >= 80 ? 'ok' : 'warn')" :sub="$s->attendanceRate() === null ? 'Aucune présence relevée' : null" />
   </div>
 
@@ -71,13 +72,13 @@
           <tr><td><x-fchip :code="$row['f']->code" /> <b>{{ $row['f']->name }}</b></td>
             <td class="small">{{ \App\Models\Promotion::find($row['f']->pivot->promotion_id)?->name ?? '—' }} · {{ $row['f']->pivot->mode }}</td>
             <td class="text-end text-nowrap">{{ fcfa($row['due'] - $row['penalite']) }}@if ($row['penalite'])<div class="small text-danger">+ pénalité {{ fcfa($row['penalite']) }}</div>@endif</td><td class="text-end text-nowrap text-success">{{ fcfa($row['paid']) }}</td>
-            <td class="text-end text-nowrap fw-sb {{ $row['due'] - $row['paid'] > 0 ? 'text-danger' : '' }}">{{ fcfa(max(0, $row['due'] - $row['paid'])) }}</td>
+            <td class="text-end text-nowrap fw-sb {{ $row['due'] - $row['paid'] > 0 ? ($s->detteGelee() ? 'muted' : 'text-danger') : '' }}">{{ fcfa(max(0, $row['due'] - $row['paid'])) }}@if ($s->detteGelee() && $row['due'] > $row['paid'])<div class="small">gelé</div>@endif</td>
             <td class="table-actions text-nowrap">@can('admin.etudiants')
               <button class="btn btn-quiet btn-sm" wire:click="gererFormations('remplacer', {{ $row['f']->id }})"><i class="fa-solid fa-right-left me-1"></i>Remplacer</button>
               @if ($s->formations->count() > 1)<button class="btn btn-quiet btn-sm" wire:click="gererFormations('retirer', {{ $row['f']->id }})"><i class="fa-solid fa-xmark me-1"></i>Retirer</button>@endif
             @endcan</td></tr>
         @endforeach
-      </tbody><tfoot><tr><th colspan="2">Total global</th><th class="text-end text-nowrap">{{ fcfa($s->totalDue()) }}</th><th class="text-end text-nowrap text-success">{{ fcfa($s->totalPaid()) }}</th><th class="text-end text-nowrap {{ $s->balance() ? 'text-danger' : '' }}">{{ fcfa($s->balance()) }}</th><th>@if ($s->totalPaid() > $s->totalDue())<span class="small text-success">Avoir {{ fcfa($s->totalPaid() - $s->totalDue()) }}</span>@endif</th></tr></tfoot></table></div>
+      </tbody><tfoot><tr><th colspan="2">Total global</th><th class="text-end text-nowrap">{{ fcfa($s->totalDue()) }}</th><th class="text-end text-nowrap text-success">{{ fcfa($s->totalPaid()) }}</th><th class="text-end text-nowrap {{ $s->balance() && ! $s->detteGelee() ? 'text-danger' : '' }}">{{ fcfa($s->detteGelee() ? 0 : $s->balance()) }}</th><th>@if ($s->totalPaid() > $s->totalDue())<span class="small text-success">Avoir {{ fcfa($s->totalPaid() - $s->totalDue()) }}</span>@endif</th></tr></tfoot></table></div>
     </x-panel>
     <div class="u-grid u-1-1 align-items-start">
       <x-panel title="Échéancier" :p0="true">
@@ -101,9 +102,12 @@
         @endif
       </x-panel>
       <x-panel title="Versements" :p0="true">
+        @error('versementLigne')<div class="p-3 small text-danger" role="alert">{{ $message }}</div>@enderror
         @forelse ($s->payments as $p)
           <div class="row-item"><span class="icon-sq"><i class="fa-solid fa-receipt"></i></span><div class="ri-main"><div class="ri-t">{{ fcfa($p->amount) }} · {{ $p->method }}</div><div class="ri-s">{{ $p->paid_on->translatedFormat('j M Y') }} · {{ $p->receipt_number }} · {{ $p->recorder?->name }}</div></div>
-            <a class="btn btn-ghost btn-sm" href="{{ route('pdf.recu', $p) }}" target="_blank"><i class="fa-solid fa-file-pdf"></i></a></div>
+            <a class="btn btn-ghost btn-sm" href="{{ route('pdf.recu', $p) }}" target="_blank" aria-label="Reçu PDF"><i class="fa-solid fa-file-pdf"></i></a>
+            @can('admin.finances')@if (! $p->enLigne())<button class="btn btn-ghost btn-sm" wire:click="modifierVersement({{ $p->id }})" aria-label="Modifier ce versement" title="Modifier"><i class="fa-solid fa-pen"></i></button>
+            <button class="btn btn-ghost btn-sm text-danger" wire:click="supprimerVersement({{ $p->id }})" wire:confirm="Supprimer le versement {{ $p->receipt_number }} de {{ fcfa($p->amount) }} ? Le reste à payer sera recalculé et l’étudiant prévenu." aria-label="Supprimer ce versement" title="Supprimer"><i class="fa-solid fa-trash"></i></button>@endif@endcan</div>
         @empty
           <div class="p-4"><x-empty title="Aucun versement" /></div>
         @endforelse
@@ -193,8 +197,8 @@
       <div class="d-flex flex-wrap gap-2">
         <button class="btn btn-ghost btn-sm" wire:click="renvoyerActivation"><i class="fa-solid fa-paper-plane"></i>Envoyer un lien de connexion</button>
         @if ($s->status === 'suspendu')<button class="btn btn-primary btn-sm" wire:click="statut('actif')">Réactiver le compte</button>
-        @else<button class="btn btn-outline-danger btn-sm" wire:click="statut('suspendu')" wire:confirm="Suspendre ce compte ? L'étudiant ne pourra plus se connecter.">Suspendre le compte</button>@endif
-        @if ($s->status !== 'abandon')<button class="btn btn-ghost btn-sm" wire:click="statut('abandon')" wire:confirm="Marquer cet étudiant en abandon ?">Abandon</button>@endif
+        @else<button class="btn btn-outline-danger btn-sm" wire:click="statut('suspendu')" wire:confirm="Suspendre ce compte ? L'étudiant ne pourra plus se connecter. Sa dette est gelée et reprend s'il revient.">Suspendre le compte</button>@endif
+        @if ($s->status !== 'abandon')<button class="btn btn-ghost btn-sm" wire:click="statut('abandon')" wire:confirm="Marquer cet étudiant en abandon ou exclu ? Sa dette est gelée et reprend s'il revient.">Abandon</button>@endif
       </div>
     </x-panel>
     <x-panel title="Dossier pro" class="mt-3">
@@ -272,6 +276,20 @@
       </div>
       <p class="small muted mt-3 mb-0">Reste à payer : {{ fcfa($s->balance()) }}. Un reçu PDF est généré et l'étudiant est prévenu.</p>
       <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="enregistrerVersement" wire:loading.attr="disabled"><i class="fa-solid fa-check"></i>Enregistrer</button></x-slot:footer>
+    </x-modal>
+  @endif
+  @if ($versementId)
+    <x-modal title="Modifier le versement" icon="fa-pen">
+      <div class="row g-3">
+        <div class="col-sm-6"><label class="form-label" for="vm">Montant (FCFA)</label><input class="form-control @error('montant') is-invalid @enderror" type="number" min="1" id="vm" wire:model="montant">@error('montant')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+        <div class="col-sm-6"><label class="form-label" for="vd">Date</label><input class="form-control @error('date') is-invalid @enderror" type="date" id="vd" wire:model="date">@error('date')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+        <div class="col-sm-6"><label class="form-label" for="vme">Mode</label><select class="form-select" id="vme" wire:model="methode">@foreach (array_unique([...\App\Models\Payment::METHODS, $methode]) as $me)<option>{{ $me }}</option>@endforeach</select></div>
+        <div class="col-sm-6"><label class="form-label" for="vr">Référence de transaction</label><input class="form-control" id="vr" wire:model="reference" placeholder="Facultatif"></div>
+        <div class="col-12"><label class="form-label" for="ve">Échéance réglée</label><select class="form-select" id="ve" wire:model="echeanceId"><option value="">La plus ancienne</option>@foreach ($schedules as $x)<option value="{{ $x->id }}">{{ $x->label }} · {{ $x->due_on->translatedFormat('j M Y') }}</option>@endforeach</select></div>
+      </div>
+      @error('versementLigne')<p class="small text-danger mt-3 mb-0" role="alert">{{ $message }}</p>@enderror
+      <p class="small muted mt-3 mb-0">Le numéro de reçu ne change pas. Le reste à payer et le reçu PDF sont mis à jour, et l’étudiant est prévenu.</p>
+      <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="corrigerVersement" wire:loading.attr="disabled"><i class="fa-solid fa-check"></i>Enregistrer</button></x-slot:footer>
     </x-modal>
   @endif
   @if ($remise)

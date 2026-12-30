@@ -120,6 +120,16 @@
         <div class="p-4"><x-empty title="Aucun étudiant débiteur" text="Toutes les échéances enregistrées sont soldées." /></div>
       @endforelse
     </x-panel>
+    @if ($geles->isNotEmpty())
+      <x-panel title="Dettes gelées" sub="Étudiants suspendus, exclus ou partis : rien n’est dû tant qu’ils ne reviennent pas. Leurs versements restent en caisse." class="mt-3" :p0="true">
+        @foreach ($geles as $s)
+          <div class="row-item"><x-avatar :src="$s->photoUrl()" :name="$s->user->name" />
+            <div class="ri-main"><div class="ri-t">{{ $s->user->name }} <x-pill tone="mute" nodot>{{ $s->status === 'abandon' ? 'Abandon' : 'Suspendu' }}</x-pill></div>
+              <div class="ri-s">{{ $s->matricule }} · payé {{ fcfa($s->totalPaid()) }}</div></div>
+            <span class="muted small">{{ fcfa($s->balance()) }} à reprendre s’il revient</span></div>
+        @endforeach
+      </x-panel>
+    @endif
   @endif
 
   @if ($depenseForm)

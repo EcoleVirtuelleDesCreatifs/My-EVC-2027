@@ -250,3 +250,8 @@ Livrés : **Web TV**, **RECO 60**, **Quiz (QCM)** et **messagerie**, dans les tr
 
 `evc:penalites` (chaque jour à 6 h) ajoute une ligne « Pénalité de retard » à l'échéancier quand le solde d'un étudiant actif n'est pas réglé
 à sa date. Montant et date de départ : Paramètres. Le premier versement fixe la date du solde (délai de la formation : 1 mois CM, 2 mois DG).
+
+### Dettes gelées et corrections
+
+Suspension ou abandon : la dette est gelée (hors « Reste à encaisser » et retards), les versements restent en caisse. Au retour, les échéances
+sont décalées de la durée de l’absence. Un versement se modifie ou se supprime depuis la fiche étudiant (sauf paiements XPaye) ; tout est journalisé.

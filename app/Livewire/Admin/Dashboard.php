@@ -31,7 +31,7 @@ class Dashboard extends Page
         $candidatures = Candidature::with('files')->latest()->take(6)->get();
         // Uniquement les étudiants ayant au moins une échéance échue : l'imputation reste en PHP (calcul en cascade).
         $retards = $u->can('admin.finances')
-            ? Student::with('user', 'schedules', 'payments')->where('status', 'actif')
+            ? Student::debiteurs()->with('user', 'schedules', 'payments')->where('status', 'actif')
                 ->whereHas('schedules', fn ($q) => $q->where('due_on', '<', now()->startOfDay()))->get()
                 ->map(fn ($s) => ['s' => $s, 'late' => $s->scheduleRows()->filter(fn ($x) => $x->remaining() > 0 && $x->due_on->endOfDay()->isPast())->sum(fn ($x) => $x->remaining())])
                 ->filter(fn ($r) => $r['late'] > 0)->sortByDesc('late')

@@ -20,7 +20,7 @@ class Penalites extends Command
         $n = 0;
         if ($depuis) {
             $soldes = PaymentSchedule::with('student.user', 'student.schedules.formation', 'student.payments', 'formation')
-                ->whereHas('student', fn ($q) => $q->where('status', 'actif'))->whereNull('penalty_for_id')
+                ->whereHas('student', fn ($q) => $q->debiteurs()->where('status', 'actif'))->whereNull('penalty_for_id')
                 ->whereDate('due_on', '>=', $depuis)->whereDate('due_on', '<', now()->toDateString())->get();
             foreach ($soldes as $s) {
                 if (! $svc->applicable($s)) {

@@ -24,8 +24,8 @@ class CashService
         $out = (int) Expense::sum('amount');
         $periodIn = (int) Payment::whereBetween('paid_on', $range)->sum('amount');
         $periodOut = (int) Expense::whereBetween('spent_on', $range)->sum('amount');
-        /* Reste à encaisser : somme des soldes dus par étudiant (hors abandons), sans compenser un trop-perçu par un impayé */
-        $due = (int) Student::where('status', '!=', 'abandon')->with('schedules', 'payments')->get()->sum(fn (Student $s) => $s->balance());
+        /* Reste à encaisser : somme des soldes dus par étudiant (hors suspendus et abandons), sans compenser un trop-perçu par un impayé */
+        $due = (int) Student::debiteurs()->with('schedules', 'payments')->get()->sum(fn (Student $s) => $s->balance());
 
         return ['in' => $in, 'out' => $out, 'balance' => $in - $out, 'periodIn' => $periodIn, 'periodOut' => $periodOut,
             'periodResult' => $periodIn - $periodOut, 'due' => $due];

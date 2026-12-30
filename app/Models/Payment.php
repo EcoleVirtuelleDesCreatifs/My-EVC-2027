@@ -34,6 +34,12 @@ class Payment extends Model
         return $ref && ! str_starts_with($ref, 'import-') ? $ref : null;
     }
 
+    /** Encaissé par XPaye : l'argent a réellement été reçu, la ligne ne se modifie pas à la main. */
+    public function enLigne(): bool
+    {
+        return OnlinePayment::where('payment_id', $this->id)->exists();
+    }
+
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by');
@@ -43,6 +49,10 @@ class Payment extends Model
     {
         $prefix = 'REC-'.now()->year.'-';
         $last = static::where('receipt_number', 'like', $prefix.'%')->orderByDesc('receipt_number')->value('receipt_number');
+
+        // Le numéro d'un reçu supprimé n'est jamais redonné à un autre versement.
+        $supprime = (string) Setting::get('recu_dernier_supprime');
+        $last = str_starts_with($supprime, $prefix) ? max((string) $last, $supprime) : $last;
 
         return $prefix.str_pad((string) ((int) substr((string) $last, -4) + 1), 4, '0', STR_PAD_LEFT);
     }

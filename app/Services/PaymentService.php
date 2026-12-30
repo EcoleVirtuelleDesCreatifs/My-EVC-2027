@@ -3,11 +3,14 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\Candidature;
 use App\Models\Payment;
+use App\Models\Setting;
 use App\Models\Student;
 use App\Notifications\Avis;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PaymentService
 {
@@ -47,6 +50,90 @@ class PaymentService
             ])));
 
         return $payment;
+    }
+
+    /** Correction d'un versement mal saisi. Le numéro de reçu ne change pas ; solde, échéancier et reçu PDF suivent. */
+    public function modifier(Payment $payment, int $amount, string $method, ?string $reference, Carbon $paidOn, ?int $scheduleId): void
+    {
+        $this->verrouiller($payment);
+        $student = $payment->student;
+        $avant = $this->resume($payment);
+        $dates = $this->datesSoldes($student);
+        DB::transaction(function () use ($payment, $amount, $method, $reference, $paidOn, $scheduleId) {
+            $payment->update(['amount' => $amount, 'method' => $method, 'transaction_ref' => $reference, 'paid_on' => $paidOn->toDateString(), 'payment_schedule_id' => $scheduleId]);
+            if ($c = Candidature::where('first_payment_id', $payment->id)->first()) {
+                $c->update(['first_payment' => ['amount' => $amount, 'method' => $method, 'transaction_ref' => $reference, 'paid_on' => $paidOn->toDateString()] + (array) $c->first_payment]);
+            }
+        });
+        $this->apresCorrection($student, $dates);
+        $apres = $this->resume($payment);
+        if ($avant === $apres) {
+            return;
+        }
+        AuditLog::record('Versement modifié', $student->matricule.' — '.$payment->receipt_number.' : '.$avant.' → '.$apres);
+        $student->user->notify(new Avis('Versement corrigé', 'Le reçu '.$payment->receipt_number.' a été corrigé : '.$apres.'. Reste à régler : '.fcfa($student->balance()).'.', route('etudiant.paiements'), 'fa-pen', 'info', true));
+    }
+
+    /** Suppression d'un versement enregistré par erreur ; la trace complète reste dans le journal. */
+    public function supprimer(Payment $payment): void
+    {
+        $this->verrouiller($payment);
+        $student = $payment->student;
+        $dates = $this->datesSoldes($student);
+        DB::transaction(function () use ($payment) {
+            Candidature::where('first_payment_id', $payment->id)->get()->each->update(['first_payment_id' => null, 'first_payment' => null]);
+            if ($payment->receipt_number > (string) Setting::get('recu_dernier_supprime')) {
+                Setting::put('recu_dernier_supprime', $payment->receipt_number);
+            }
+            $payment->delete();
+        });
+        $this->apresCorrection($student, $dates);
+        AuditLog::record('Versement supprimé', $student->matricule.' — '.$payment->receipt_number.' : '.$this->resume($payment));
+        $student->user->notify(new Avis('Versement annulé', 'Le reçu '.$payment->receipt_number.' ('.fcfa($payment->amount).') avait été enregistré par erreur et n’est plus valable. Reste à régler : '.fcfa($student->balance()).'.', route('etudiant.paiements'), 'fa-rotate-left', 'warn', true));
+    }
+
+    private function verrouiller(Payment $payment): void
+    {
+        if ($payment->enLigne()) {
+            throw ValidationException::withMessages(['versementLigne' => 'Ce versement a été encaissé en ligne par XPaye : il ne se modifie pas et ne se supprime pas ici.']);
+        }
+    }
+
+    private function resume(Payment $p): string
+    {
+        return fcfa($p->amount).', '.$p->method.', '.$p->paid_on->format('d/m/Y').($p->publicTransactionRef() ? ', réf. '.$p->publicTransactionRef() : '');
+    }
+
+    /** Formations dont la date du solde découle encore du premier versement ; une date fixée à la main n'est pas retouchée. */
+    private function datesSoldes(Student $student): array
+    {
+        $student->refreshAllocation();
+        $svc = app(PenaltyService::class);
+
+        return $student->schedules->pluck('formation_id')->unique()->filter(function ($f) use ($student, $svc) {
+            $premier = $this->premier($student, $f);
+            $solde = $student->schedules->first(fn ($s) => $s->formation_id === $f && $s->isSolde());
+
+            return $premier && $solde && $svc->limite($solde, $student, $premier)->isSameDay($solde->due_on);
+        })->all();
+    }
+
+    private function apresCorrection(Student $student, array $formations): void
+    {
+        $student->refreshAllocation();
+        foreach ($formations as $f) {
+            if ($premier = $this->premier($student, $f)) {
+                app(PenaltyService::class)->fixerSolde($student, $f, $premier);
+            }
+        }
+        $student->refreshAllocation();
+    }
+
+    private function premier(Student $student, int $formation): ?Carbon
+    {
+        $lignes = $student->schedules->where('formation_id', $formation)->pluck('id');
+
+        return $student->payments->whereIn('payment_schedule_id', $lignes)->min('paid_on')?->copy();
     }
 
     /** Premier versement d'une formation : il fixe la date limite du solde. */

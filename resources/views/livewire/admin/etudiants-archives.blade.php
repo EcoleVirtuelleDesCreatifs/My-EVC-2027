@@ -17,7 +17,7 @@
           <td><div class="d-flex align-items-center gap-2"><x-avatar :src="$s->photoUrl()" :name="$s->user->name" /><div><a class="link-plain" href="{{ route('admin.etudiant', $s) }}" wire:navigate>{{ $s->user->name }}</a><div class="small muted mono">{{ $s->matricule }}</div><x-pill class="mt-1" :tone="$s->user->email_verified_at ? 'ok' : 'warn'" title="{{ $s->user->email_verified_at ? 'Compte activé le '.$s->user->email_verified_at->translatedFormat('j M Y à H:i') : 'L\'étudiant n\'a pas encore choisi son mot de passe' }}">{{ $s->user->email_verified_at ? 'Compte activé' : 'En attente d\'activation' }}</x-pill></div></div></td>
           <td>@foreach ($s->formations as $f)<x-fchip :code="$f->code" /> @endforeach</td>
           <td class="small">{{ $s->promotion?->name ?? '—' }}</td>
-          <td class="text-end {{ $s->balance() ? 'fw-sb' : 'muted' }}">{{ $s->balance() ? fcfa($s->balance()) : 'Soldé' }}</td>
+          <td class="text-end {{ $s->balance() && ! $s->detteGelee() ? 'fw-sb' : 'muted' }}">@if (! $s->balance())Soldé @elseif ($s->detteGelee())Dette gelée<div class="small">{{ fcfa($s->balance()) }} s’il revient</div>@else{{ fcfa($s->balance()) }}@endif</td>
           <td><x-pill :tone="['actif' => 'ok', 'suspendu' => 'bad', 'certifie' => 'info', 'abandon' => 'mute'][$s->status]">{{ \App\Models\Student::STATUSES[$s->status] }}</x-pill></td>
           <td class="table-actions text-nowrap">
             <a class="btn btn-ghost btn-sm" href="{{ route('admin.etudiant', $s) }}" wire:navigate>Fiche</a>

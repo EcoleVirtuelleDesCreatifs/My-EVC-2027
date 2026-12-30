@@ -26,7 +26,7 @@ class Relances extends Command
         $dry = $this->option('dry-run');
         $paiements = 0;
         $schedules = PaymentSchedule::with('student.user', 'student.schedules', 'student.payments', 'formation')
-            ->whereHas('student', fn ($q) => $q->where('status', 'actif'))
+            ->whereHas('student', fn ($q) => $q->debiteurs()->where('status', 'actif'))
             ->where('due_on', '<=', now()->addDays(3)->toDateString())
             ->where(fn ($q) => $q->whereNull('reminded_at')->orWhere('reminded_at', '<', now()->subDays(7)))->get();
         foreach ($schedules as $s) {
