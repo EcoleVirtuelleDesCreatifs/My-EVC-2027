@@ -19,6 +19,7 @@
         <div class="col-sm-8"><label class="form-label" for="ap-z">Livraison ou retrait</label><select id="ap-z" class="form-select" wire:model.live="commande.zone"><option value="">Choisir…</option>@foreach ($zones as $o)<option value="{{ $o->id }}">{{ $o->libelle() }}</option>@endforeach</select>@error('zone')<div class="small text-danger">{{ $message }}</div>@enderror</div>
         <div class="col-sm-6"><label class="form-label" for="ap-t">Téléphone</label><input id="ap-t" type="tel" class="form-control" wire:model="commande.telephone" maxlength="30">@error('telephone')<div class="small text-danger">{{ $message }}</div>@enderror</div>
         @if (! $z?->pickup)
+        @if ($z?->abroad)<div class="col-12"><label class="form-label" for="ap-pays">Pays</label><input id="ap-pays" class="form-control" wire:model="commande.pays" maxlength="80" autocomplete="country-name">@error('pays')<div class="small text-danger">{{ $message }}</div>@enderror</div>@endif
         <div class="col-sm-6"><label class="form-label" for="ap-v">Ville ou commune</label><input id="ap-v" class="form-control" wire:model="commande.ville" maxlength="100">@error('ville')<div class="small text-danger">{{ $message }}</div>@enderror</div>
         <div class="col-12"><label class="form-label" for="ap-a">Adresse de livraison</label><input id="ap-a" class="form-control" wire:model="commande.adresse" maxlength="250" placeholder="Quartier, rue, repère">@error('adresse')<div class="small text-danger">{{ $message }}</div>@enderror</div>
         @endif

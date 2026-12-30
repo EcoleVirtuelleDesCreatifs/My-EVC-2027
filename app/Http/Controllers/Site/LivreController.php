@@ -77,7 +77,7 @@ class LivreController extends Controller
             return redirect()->to($resource->lienPublic().'#acheter')->with('livre_renvoye', true);
         }
         try {
-            return redirect()->away($svc->payerLivrePublic($resource, trim($d['nom']), $d['email'], $papier ? $request->only('quantite', 'zone', 'telephone', 'ville', 'adresse', 'precision') : null));
+            return redirect()->away($svc->payerLivrePublic($resource, trim($d['nom']), $d['email'], $papier ? $request->only('quantite', 'zone', 'telephone', 'ville', 'adresse', 'pays', 'precision') : null));
         } catch (ValidationException $e) {
             return redirect()->to($resource->lienPublic().'#acheter')->withInput($request->except('_token'))->withErrors($e->errors());
         }

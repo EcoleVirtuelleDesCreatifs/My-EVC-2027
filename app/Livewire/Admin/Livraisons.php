@@ -63,16 +63,16 @@ class Livraisons extends Page
     {
         abort_unless(auth()->user()->can('admin.finances'), 403);
         $x = $id ? DeliveryZone::findOrFail($id) : null;
-        $this->z = ['id' => $id, 'name' => (string) $x?->name, 'fee' => $x?->fee ?? '', 'delay' => (string) $x?->delay, 'pickup' => (bool) $x?->pickup, 'active' => $x?->active ?? true];
+        $this->z = ['id' => $id, 'name' => (string) $x?->name, 'fee' => $x?->fee ?? '', 'delay' => (string) $x?->delay, 'pickup' => (bool) $x?->pickup, 'abroad' => (bool) $x?->abroad, 'active' => $x?->active ?? true];
         $this->resetErrorBag();
     }
 
     public function enregistrerZone(): void
     {
         abort_unless(auth()->user()->can('admin.finances'), 403);
-        $this->validate(['z.name' => 'required|string|max:120', 'z.fee' => 'required|integer|min:0|max:200000', 'z.delay' => 'nullable|string|max:80', 'z.pickup' => 'boolean', 'z.active' => 'boolean'],
+        $this->validate(['z.name' => 'required|string|max:120', 'z.fee' => 'required|integer|min:0|max:200000', 'z.delay' => 'nullable|string|max:80', 'z.pickup' => 'boolean', 'z.abroad' => 'boolean', 'z.active' => 'boolean'],
             [], ['z.name' => 'nom de la zone', 'z.fee' => 'frais', 'z.delay' => 'délai']);
-        $x = DeliveryZone::updateOrCreate(['id' => $this->z['id'] ?? null], ['name' => trim($this->z['name']), 'fee' => (int) $this->z['fee'], 'delay' => trim((string) $this->z['delay']) ?: null, 'pickup' => (bool) $this->z['pickup'], 'active' => (bool) $this->z['active']]);
+        $x = DeliveryZone::updateOrCreate(['id' => $this->z['id'] ?? null], ['name' => trim($this->z['name']), 'fee' => (int) $this->z['fee'], 'delay' => trim((string) $this->z['delay']) ?: null, 'pickup' => (bool) $this->z['pickup'], 'abroad' => (bool) ($this->z['abroad'] ?? false), 'active' => (bool) $this->z['active']]);
         AuditLog::record('Zone de livraison enregistrée', $x->libelle().($x->active ? '' : ' — fermée'));
         $this->z = [];
         $this->toast('Zone enregistrée.');

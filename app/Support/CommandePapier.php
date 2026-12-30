@@ -24,21 +24,22 @@ class CommandePapier
         $d = validator($saisie, [
             'quantite' => 'required|integer|min:1|max:'.$max, 'zone' => ['required', fn ($a, $v, $non) => $zone || $non('Choisissez une zone de livraison.')],
             'telephone' => ['required', 'string', 'max:30', 'regex:/^\+?[0-9 ().-]{8,30}$/'], 'ville' => $adresse.'|string|max:100', 'adresse' => $adresse.'|string|max:250', 'precision' => 'nullable|string|max:300',
+            'pays' => ($zone?->abroad && ! $zone->pickup ? 'required' : 'nullable').'|string|max:80',
         ], ['zone.required' => 'Choisissez une zone de livraison.', 'telephone.regex' => 'Indiquez un numéro de téléphone valide : le livreur vous appellera.', 'quantite.max' => 'Vous pouvez commander '.$max.' exemplaire'.($max > 1 ? 's' : '').' au plus.'],
-            ['quantite' => 'nombre d’exemplaires', 'telephone' => 'téléphone', 'ville' => 'ville ou commune', 'adresse' => 'adresse de livraison', 'precision' => 'précisions'])->validate();
+            ['quantite' => 'nombre d’exemplaires', 'telephone' => 'téléphone', 'ville' => 'ville ou commune', 'adresse' => 'adresse de livraison', 'precision' => 'précisions', 'pays' => 'pays'])->validate();
         $n = (int) $d['quantite'];
 
         return [
             ['kind' => 'livre', 'resource_id' => $livre->id, 'support' => 'papier', 'quantity' => $n, 'shipping' => (int) $zone->fee, 'price' => $livre->prix('papier', $public) * $n + $zone->fee],
             ['zone' => $zone->name, 'retrait' => $zone->pickup, 'delai' => $zone->delay, 'telephone' => trim($d['telephone'])]
-                + ($zone->pickup ? [] : ['ville' => trim($d['ville']), 'adresse' => trim($d['adresse'])]) + ['precision' => trim((string) ($d['precision'] ?? '')) ?: null],
+                + ($zone->pickup ? [] : ['ville' => trim($d['ville']), 'adresse' => trim($d['adresse'])] + ($zone->abroad ? ['pays' => trim($d['pays'])] : [])) + ['precision' => trim((string) ($d['precision'] ?? '')) ?: null],
         ];
     }
 
     /** Lignes lisibles : e-mails, administration, reçu. */
     public static function lignes(?array $l): array
     {
-        return array_filter([$l['retrait'] ?? false ? 'Retrait' : 'Livraison' => $l['zone'] ?? null, 'Adresse' => implode(', ', array_filter([$l['adresse'] ?? null, $l['ville'] ?? null])),
+        return array_filter([$l['retrait'] ?? false ? 'Retrait' : 'Livraison' => $l['zone'] ?? null, 'Adresse' => implode(', ', array_filter([$l['adresse'] ?? null, $l['ville'] ?? null, $l['pays'] ?? null])),
             'Téléphone' => $l['telephone'] ?? null, 'Précisions' => $l['precision'] ?? null, 'Délai indiqué' => $l['delai'] ?? null]);
     }
 }

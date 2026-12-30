@@ -190,4 +190,21 @@ class LivreImprimeTest extends TestCase
         $this->travel(40)->days();
         Livewire::test(\App\Livewire\Admin\LivresStats::class)->assertDontSee('Le plus consulté')->set('periode', 0)->set('tri', 'bibliotheque')->assertSeeInOrder(['Le Logo', 'La Porte']);
     }
+
+    public function test_pays_demande_pour_l_etranger(): void
+    {
+        $r = $this->livre();
+        $z = DeliveryZone::create(['name' => 'Étranger', 'fee' => 15500, 'abroad' => true]);
+        $d = ['support' => 'papier', 'nom' => 'Awa Koné', 'email' => 'awa@exemple.ci', 'quantite' => 1, 'zone' => $z->id, 'telephone' => '+33 6 00 00 00 00', 'ville' => 'Lyon', 'adresse' => 'Rue 12'];
+        $this->get($r->lienPublic())->assertSee('id="lv-pays"', false);
+        $this->post(route('livre.acheter', $r), $d)->assertSessionHasErrors('pays');
+        $this->post(route('livre.acheter', $r), ['pays' => 'France'] + $d)->assertSessionHasNoErrors();
+        $this->assertSame(['Rue 12, Lyon, France', 31500], [\App\Support\CommandePapier::lignes(OnlinePayment::sole()->delivery)['Adresse'], OnlinePayment::sole()->prix()]);
+        $this->post(route('livre.acheter', $r), ['zone' => $this->zone->id, 'email' => 'b@c.ci'] + $d)->assertSessionHasNoErrors();   // Abidjan : pas de pays
+        $s = $this->makeStudent();
+        Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('voir', $r->id)->call('commanderPapier')->assertDontSee('ap-pays')->set('commande.zone', (string) $z->id)->assertSee('ap-pays', false)
+            ->set('commande.telephone', '0700000000')->set('commande.ville', 'Lyon')->set('commande.adresse', 'Rue 1')->call('payerPapier')->assertHasErrors('pays')->set('commande.pays', 'France')->call('payerPapier')->assertHasNoErrors();
+        Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(Livraisons::class)->assertSee('Livraison à l’étranger')->call('editerZone', $z->id)->assertSet('z.abroad', true)->call('enregistrerZone')->assertHasNoErrors();
+        $this->assertTrue($z->fresh()->abroad);
+    }
 }

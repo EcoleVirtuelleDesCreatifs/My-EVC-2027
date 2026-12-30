@@ -14,9 +14,10 @@
 @if ($p0)
 <div id="lv-papier">
   <div class="mb-3"><label class="form-label" for="lv-qte">Nombre d’exemplaires</label><select class="form-select" id="lv-qte" name="quantite">@foreach (range(1, $r->maxExemplaires()) as $i)<option @selected((int) old('quantite', 1) === $i)>{{ $i }}</option>@endforeach</select>@error('quantite')<div class="small text-danger mt-1">{{ $message }}</div>@enderror</div>
-  <div class="mb-3"><label class="form-label" for="lv-zone">Livraison ou retrait</label><select class="form-select @error('zone') is-invalid @enderror" id="lv-zone" name="zone"><option value="">Choisir…</option>@foreach ($zones as $z)<option value="{{ $z->id }}" data-retrait="{{ (int) $z->pickup }}" @selected($zone0 === $z->id)>{{ $z->libelle() }}</option>@endforeach</select>@error('zone')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+  <div class="mb-3"><label class="form-label" for="lv-zone">Livraison ou retrait</label><select class="form-select @error('zone') is-invalid @enderror" id="lv-zone" name="zone"><option value="">Choisir…</option>@foreach ($zones as $z)<option value="{{ $z->id }}" data-retrait="{{ (int) $z->pickup }}" data-etranger="{{ (int) $z->abroad }}" @selected($zone0 === $z->id)>{{ $z->libelle() }}</option>@endforeach</select>@error('zone')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
   <div class="mb-3"><label class="form-label" for="lv-tel">Téléphone</label><input class="form-control @error('telephone') is-invalid @enderror" id="lv-tel" type="tel" name="telephone" value="{{ old('telephone') }}" maxlength="30" autocomplete="tel">@error('telephone')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
   <div id="lv-lieu">
+    @if ($zones->contains('abroad', true))<div class="mb-3" id="lv-etr"><label class="form-label" for="lv-pays">Pays</label><input class="form-control @error('pays') is-invalid @enderror" id="lv-pays" name="pays" value="{{ old('pays') }}" maxlength="80" autocomplete="country-name">@error('pays')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>@endif
     <div class="mb-3"><label class="form-label" for="lv-ville">Ville ou commune</label><input class="form-control @error('ville') is-invalid @enderror" id="lv-ville" name="ville" value="{{ old('ville') }}" maxlength="100" autocomplete="address-level2">@error('ville')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
     <div class="mb-3"><label class="form-label" for="lv-adr">Adresse de livraison</label><input class="form-control @error('adresse') is-invalid @enderror" id="lv-adr" name="adresse" value="{{ old('adresse') }}" maxlength="250" placeholder="Quartier, rue, repère" autocomplete="street-address">@error('adresse')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
   </div>
@@ -39,6 +40,8 @@
     const papier = f.elements.support.value === 'papier', z = $('lv-zone'), retrait = z.selectedOptions[0]?.dataset.retrait === '1';
     $('lv-papier').hidden = !papier; $('lv-lieu').hidden = retrait;
     z.required = $('lv-tel').required = papier; $('lv-ville').required = $('lv-adr').required = papier && !retrait;
+    const etr = z.selectedOptions[0]?.dataset.etranger === '1';
+    if ($('lv-etr')) { $('lv-etr').hidden = !etr; $('lv-pays').required = papier && etr && !retrait; }
     const l = papier ? G.papier[z.value]?.[$('lv-qte').value] : G.numerique;
     f.querySelectorAll('[data-m]').forEach(d => { d.textContent = l ? m(l[d.dataset.m]) : '—'; });
     f.querySelector('[data-l="1"]').hidden = !papier; f.querySelector('[data-l="2"]').hidden = !!l && !l[2];

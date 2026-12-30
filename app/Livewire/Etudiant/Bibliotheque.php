@@ -75,7 +75,7 @@ class Bibliotheque extends Page
     public function commanderPapier(): void
     {
         $s = $this->student();
-        $this->commande = ['quantite' => 1, 'zone' => '', 'telephone' => (string) $s->user->phone, 'ville' => (string) $s->city, 'adresse' => '', 'precision' => ''];
+        $this->commande = ['quantite' => 1, 'zone' => '', 'telephone' => (string) $s->user->phone, 'ville' => (string) $s->city, 'adresse' => '', 'pays' => '', 'precision' => ''];
         $this->papier = true;
     }
 

@@ -12,7 +12,7 @@ class DeliveryZone extends Model
 
     protected function casts(): array
     {
-        return ['pickup' => 'boolean', 'active' => 'boolean'];
+        return ['pickup' => 'boolean', 'abroad' => 'boolean', 'active' => 'boolean'];
     }
 
     public function scopeActives(Builder $q): Builder

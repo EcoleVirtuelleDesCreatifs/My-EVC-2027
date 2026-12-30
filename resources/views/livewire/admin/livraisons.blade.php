@@ -27,7 +27,7 @@
   <div id="zones"><x-panel title="Zones et frais de livraison" sub="L’acheteur choisit une zone ; ses frais s’ajoutent au prix du livre. Une commande déjà payée garde les frais du jour de l’achat.">
     <div class="stack gap-2">
       @foreach ($zones as $o)
-        <div class="lib-dl-row border rounded-3 align-items-center" wire:key="z-{{ $o->id }}"><div><b class="text-start d-block">{{ $o->name }}</b><small class="muted">{{ $o->pickup ? 'Retrait sur place' : 'Livraison' }}{{ $o->delay ? ' · '.$o->delay : '' }}{{ $o->active ? '' : ' · fermée' }}</small></div><div class="d-flex align-items-center gap-3"><b>{{ $o->fee ? fcfa($o->fee) : 'Gratuit' }}</b><button class="btn btn-ghost btn-sm" wire:click="editerZone({{ $o->id }})">Modifier</button></div></div>
+        <div class="lib-dl-row border rounded-3 align-items-center" wire:key="z-{{ $o->id }}"><div><b class="text-start d-block">{{ $o->name }}</b><small class="muted">{{ $o->pickup ? 'Retrait sur place' : ($o->abroad ? 'Livraison à l’étranger' : 'Livraison') }}{{ $o->delay ? ' · '.$o->delay : '' }}{{ $o->active ? '' : ' · fermée' }}</small></div><div class="d-flex align-items-center gap-3"><b>{{ $o->fee ? fcfa($o->fee) : 'Gratuit' }}</b><button class="btn btn-ghost btn-sm" wire:click="editerZone({{ $o->id }})">Modifier</button></div></div>
       @endforeach
       <div><button class="btn btn-primary btn-sm mt-2" wire:click="editerZone"><i class="fa-solid fa-plus"></i>Ajouter une zone</button></div>
     </div>
@@ -49,6 +49,7 @@
         <div class="col-sm-6"><label class="form-label" for="zf">Frais (FCFA)</label><input id="zf" type="number" min="0" class="form-control" wire:model="z.fee">@error('z.fee')<div class="small text-danger">{{ $message }}</div>@enderror</div>
         <div class="col-sm-6"><label class="form-label" for="zd">Délai (facultatif)</label><input id="zd" class="form-control" wire:model="z.delay" maxlength="80" placeholder="Ex. : 2 à 3 jours">@error('z.delay')<div class="small text-danger">{{ $message }}</div>@enderror</div>
         <div class="col-12"><label class="form-check"><input class="form-check-input" type="checkbox" wire:model="z.pickup"> Retrait sur place : aucune adresse demandée</label>
+          <label class="form-check"><input class="form-check-input" type="checkbox" wire:model="z.abroad"> À l’étranger : le pays est demandé</label>
           <label class="form-check"><input class="form-check-input" type="checkbox" wire:model="z.active"> Proposée aux acheteurs</label></div>
       </div>
       <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="enregistrerZone" wire:loading.attr="disabled">Enregistrer</button></x-slot:footer>
