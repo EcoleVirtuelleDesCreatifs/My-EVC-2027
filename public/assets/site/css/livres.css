@@ -16,6 +16,7 @@
 .vol-face{inset:0;transform:translateZ(calc(var(--ep)/2));background:var(--fond);border-radius:2px 3px 3px 2px;overflow:hidden}
 .vol-face::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(255,255,255,.16) 1.6%,rgba(0,0,0,.1) 3.4%,transparent 6%)}
 .vol-face img,.vol-face .lv-aplat{display:block;width:100%;height:100%;max-width:none;object-fit:cover;border-radius:0;box-shadow:none;aspect-ratio:auto}
+.vol-face img{transform:scale(1.012)}   /* masque un filet resté au bord du fichier de couverture */
 .vol-pages{right:0;top:1%;height:98%;width:var(--ep);transform-origin:right;transform:translateZ(calc(var(--ep)/-2)) rotateY(-90deg) translateX(0);background:repeating-linear-gradient(90deg,#f7f3ea 0 1px,#dcd5c6 1px 2px);box-shadow:inset 0 0 6px rgba(0,0,0,.18)}
 .vol-dos{left:0;height:100%;width:var(--ep);transform-origin:left;transform:translateZ(calc(var(--ep)/-2)) rotateY(-90deg);background:var(--fond);color:var(--encre);display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 0 0 100vmax rgba(0,0,0,.12)}
 .vol-dos span{writing-mode:vertical-rl;white-space:nowrap;font-weight:700;font-size:min(calc(var(--ep)*.36),13px);max-height:88%;overflow:hidden;text-overflow:ellipsis}
