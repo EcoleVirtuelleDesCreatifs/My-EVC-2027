@@ -101,6 +101,7 @@ Route::prefix('myevc')->group(function () {
         Route::get('/fichiers/projet/{file}/image', [FileController::class, 'projectImage'])->name('fichier.projet.image');
         Route::get('/fichiers/outil/{tool}', [FileController::class, 'starterTool'])->name('fichier.outil');
         Route::get('/fichiers/depense/{expense}', [FileController::class, 'expenseReceipt'])->name('fichier.depense');
+        Route::get('/fichiers/achat-livre/{achat}', [FileController::class, 'achat'])->name('fichier.achat');
         Route::get('/fichiers/rapport/{report}', [FileController::class, 'finalReport'])->name('fichier.rapport');
         Route::get('/fichiers/convention/{file}', [\App\Http\Controllers\ConventionController::class, 'fichier'])->name('fichier.convention');
         Route::get('/fichiers/dossier/{student}/{kind}', [FileController::class, 'dossier'])->name('fichier.dossier');
@@ -190,6 +191,7 @@ Route::prefix('myevc')->group(function () {
             Route::get('/offres', Admin\Offres::class)->middleware('can:admin.etudiants')->name('offres');
             Route::get('/disponibilite', Admin\Disponibilite::class)->middleware('can:admin.projets')->name('disponibilite');
             Route::get('/finances', Admin\Finances::class)->middleware('can:admin.finances')->name('finances');
+            Route::get('/ventes-livres', Admin\Ventes::class)->middleware('can:admin.finances')->name('ventes');
             Route::get('/bibliotheque', Admin\Bibliotheque::class)->middleware('can:admin.bibliotheque')->name('bibliotheque');
             Route::get('/demarrage', Admin\Demarrage::class)->middleware('can:admin.bibliotheque')->name('demarrage');
             Route::get('/bibliotheque/nouvelle', Admin\RessourceEditeur::class)->middleware('can:admin.bibliotheque')->name('ressource.nouvelle');

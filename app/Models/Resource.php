@@ -49,6 +49,49 @@ class Resource extends Model
         return $this->hasMany(ResourceDownload::class);
     }
 
+    public function purchases(): HasMany
+    {
+        return $this->hasMany(ResourcePurchase::class);
+    }
+
+    public function isPaid(): bool
+    {
+        return (int) $this->price > 0;
+    }
+
+    /** Présentation mise en forme ; les anciennes fiches n'ont que le résumé. */
+    public function presentation(): string
+    {
+        return $this->details ?: (string) $this->description;
+    }
+
+    /** Image envoyée → WebP de 720 × 1080 pixels au plus, pour garder des étagères rapides à charger. */
+    public static function rangerCouverture(\Illuminate\Http\UploadedFile $file): ?string
+    {
+        $src = @imagecreatefromstring((string) $file->get());
+        if (! $src) {
+            return null;
+        }
+        [$w, $h] = [imagesx($src), imagesy($src)];
+        $k = min(1, 720 / $w, 1080 / $h);
+        $out = imagecreatetruecolor(max(1, (int) round($w * $k)), max(1, (int) round($h * $k)));
+        imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255));
+        imagecopyresampled($out, $src, 0, 0, 0, 0, imagesx($out), imagesy($out), $w, $h);
+        ob_start();
+        $ok = imagewebp($out, null, 84);
+        $bytes = (string) ob_get_clean();
+        $path = 'bibliotheque/'.str()->uuid().'.webp';
+
+        return $ok && $bytes !== '' && \Illuminate\Support\Facades\Storage::disk('public')->put($path, $bytes) ? '/storage/'.$path : null;
+    }
+
+    public static function supprimerCouverture(?string $url): void
+    {
+        if ($url && str_starts_with($url, '/storage/bibliotheque/')) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete(substr($url, 9));
+        }
+    }
+
     public function scopeVisibleFor(Builder $q, array $formationIds): Builder
     {
         return $q->where('published', true)

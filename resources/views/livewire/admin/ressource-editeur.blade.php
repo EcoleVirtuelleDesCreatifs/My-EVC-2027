@@ -14,9 +14,37 @@
           @error('r.formation_ids')<div class="small text-danger mt-1">{{ $message }}</div>@enderror
           @unless ($trainer)<p class="small muted mt-1 mb-0">Aucune case cochée = ressource commune à toutes les formations.</p>@endunless
         </div>
-        <div class="col-12"><label for="resource-description" class="form-label">Description *</label><textarea id="resource-description" class="form-control" wire:model="r.description" rows="4" maxlength="300" required placeholder="Présentez l’utilité de cette ressource et les conseils d’utilisation."></textarea><small class="muted">300 caractères maximum.</small>@error('r.description')<div class="small text-danger">{{ $message }}</div>@enderror</div>
+        <div class="col-12"><span class="form-label d-block">Description *</span><x-texte-editor field="r.description" label="Description de la ressource" :max="5000" placeholder="Présentez l’ouvrage : sujet, sommaire, à qui il s’adresse, conseils d’utilisation…" wire:key="tx-ressource-{{ $editId ?? 'new' }}" /></div>
       </div>
     </x-panel>
+    <x-panel title="Image de couverture" sub="Facultative : sans image, une couverture illustrée est créée avec le titre.">
+      <div class="res-cover" x-data="{ envoi: false }" x-on:livewire-upload-start="envoi = true" x-on:livewire-upload-finish="envoi = false" x-on:livewire-upload-error="envoi = false">
+        @php($apercu = $couverture && $couverture->isPreviewable() ? $couverture->temporaryUrl() : ($retirerCouverture ? null : $existing?->cover_image))
+        <div class="res-cover-vue">@if ($apercu)<img src="{{ $apercu }}" alt="Aperçu de la couverture">@else<span><i class="fa-solid fa-image" aria-hidden="true"></i>Aucune image</span>@endif</div>
+        <div class="res-cover-txt">
+          <label for="resource-cover" class="form-label">{{ $apercu ? 'Remplacer l’image' : 'Choisir une image' }}</label>
+          <input id="resource-cover" type="file" class="form-control @error('couverture') is-invalid @enderror" wire:model="couverture" accept="image/jpeg,image/png,image/webp">
+          @error('couverture')<div class="invalid-feedback">{{ $message }}</div>@enderror
+          <p class="small muted mt-2 mb-0">Format portrait conseillé : 720 × 1080 pixels. JPG, PNG ou WebP, 5 Mo maximum.</p>
+          <p class="small mt-2 mb-0" x-show="envoi" x-cloak role="status"><i class="fa-solid fa-spinner fa-spin me-1"></i>Envoi de l’image…</p>
+          @if ($apercu)<button type="button" class="btn btn-quiet btn-sm mt-2" wire:click="enleverCouverture"><i class="fa-solid fa-trash-can"></i>Retirer l’image</button>@endif
+        </div>
+      </div>
+    </x-panel>
+    @if ($vente)
+    <x-panel title="Prix">
+      <div class="d-flex flex-wrap gap-3">
+        <label class="form-check"><input class="form-check-input" type="radio" name="prix" wire:model.live.boolean="r.paid" value="0" @checked(! ($r['paid'] ?? false))> Gratuit pour les étudiants</label>
+        <label class="form-check"><input class="form-check-input" type="radio" name="prix" wire:model.live.boolean="r.paid" value="1" @checked($r['paid'] ?? false)> Payant</label>
+      </div>
+      @if ($r['paid'] ?? false)
+        <div class="mt-3" style="max-width:280px"><label class="form-label" for="resource-price">Montant *</label>
+          <div class="input-group"><input id="resource-price" class="form-control @error('r.price') is-invalid @enderror" type="number" inputmode="numeric" min="100" max="1000000" step="1" wire:model="r.price" placeholder="5000"><span class="input-group-text">FCFA</span></div>
+          @error('r.price')<div class="small text-danger mt-1">{{ $message }}</div>@enderror</div>
+        <p class="small muted mt-2 mb-0">L’étudiant déclare son paiement depuis la bibliothèque. Le téléchargement s’ouvre quand vous le confirmez dans « Finances › Ventes de livres ».</p>
+      @endif
+    </x-panel>
+    @endif
     <x-panel title="Fichier ou lien" sub="Les fichiers hébergés restent privés et sont téléchargés depuis un compte habilité.">
       <div class="row g-3">
         <div class="col-12 d-flex flex-wrap gap-3">
@@ -50,6 +78,6 @@
         @unless ($editId)<label class="form-check"><input class="form-check-input" type="checkbox" wire:model="notifier"> Prévenir les étudiants concernés par une notification</label>@endunless
       </div>
     </x-panel>
-    <div class="d-flex gap-2 justify-content-end mb-4"><a href="{{ $back }}" wire:navigate class="btn btn-ghost">Annuler</a><button class="btn btn-primary" type="submit" wire:loading.attr="disabled" wire:target="enregistrer,fichier"><i class="fa-solid fa-floppy-disk"></i><span wire:loading.remove wire:target="enregistrer">Enregistrer la ressource</span><span wire:loading wire:target="enregistrer">Enregistrement…</span></button></div>
+    <div class="d-flex gap-2 justify-content-end mb-4"><a href="{{ $back }}" wire:navigate class="btn btn-ghost">Annuler</a><button class="btn btn-primary" type="submit" wire:loading.attr="disabled" wire:target="enregistrer,fichier,couverture"><i class="fa-solid fa-floppy-disk"></i><span wire:loading.remove wire:target="enregistrer">Enregistrer la ressource</span><span wire:loading wire:target="enregistrer">Enregistrement…</span></button></div>
   </form>
 </div>

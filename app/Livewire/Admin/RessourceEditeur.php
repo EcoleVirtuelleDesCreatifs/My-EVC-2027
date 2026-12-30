@@ -26,6 +26,7 @@ class RessourceEditeur extends Bibliotheque
     {
         $this->authorizeEditor();
         parent::enregistrer();
+        $this->reset('fichier', 'couverture');
         session()->flash('status', 'Ressource enregistrée.');
         $this->redirectRoute(auth()->user()->space() === 'formateur' ? 'formateur.bibliotheque' : 'admin.bibliotheque', navigate: true);
     }
@@ -38,6 +39,6 @@ class RessourceEditeur extends Bibliotheque
         $back = route($trainer ? 'formateur.bibliotheque' : 'admin.bibliotheque');
         $uploadLimit = min(50 * 1048576, ini_parse_quantity(ini_get('upload_max_filesize')) ?: PHP_INT_MAX, ini_parse_quantity(ini_get('post_max_size')) ?: PHP_INT_MAX);
 
-        return $this->page('livewire.admin.ressource-editeur', compact('formations', 'trainer', 'existing', 'back', 'uploadLimit'), $this->editId ? 'Modifier la ressource' : 'Nouvelle ressource', 'Bibliothèque <span class="sep">›</span> Éditeur');
+        return $this->page('livewire.admin.ressource-editeur', compact('formations', 'trainer', 'existing', 'back', 'uploadLimit') + ['vente' => $this->peutVendre()], $this->editId ? 'Modifier la ressource' : 'Nouvelle ressource', 'Bibliothèque <span class="sep">›</span> Éditeur');
     }
 }

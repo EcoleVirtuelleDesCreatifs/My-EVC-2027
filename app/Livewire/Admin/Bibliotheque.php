@@ -8,6 +8,8 @@ use App\Models\Formation;
 use App\Models\Resource;
 use App\Models\User;
 use App\Notifications\Avis;
+use App\Support\ProjectBrief;
+use App\Support\TexteRiche;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
@@ -38,6 +40,10 @@ class Bibliotheque extends Page
 
     public $fichier;
 
+    public $couverture;
+
+    public bool $retirerCouverture = false;
+
     public bool $notifier = true;
 
     public function updated($prop): void
@@ -51,6 +57,36 @@ class Bibliotheque extends Page
             $this->r['size'] = $mo >= 1 ? number_format($mo, 1, ',', ' ').' Mo' : max(1, round($this->fichier->getSize() / 1024)).' Ko';
             $this->r['title'] = $this->r['title'] ?: str(pathinfo($this->fichier->getClientOriginalName(), PATHINFO_FILENAME))->replace(['-', '_'], ' ')->ucfirst()->value();
         }
+    }
+
+    /** Le prix se fixe dans l'administration ; un formateur ne le voit pas et ne le change pas. */
+    protected function peutVendre(): bool
+    {
+        return auth()->user()->can('admin.bibliotheque');
+    }
+
+    protected static function reglesCouverture(): array
+    {
+        return ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=200,min_height=200,max_width=4500,max_height=4500'];
+    }
+
+    public function updatedCouverture(): void
+    {
+        $this->resetErrorBag('couverture');
+        $check = validator(['couverture' => $this->couverture], ['couverture' => self::reglesCouverture()],
+            ['couverture.dimensions' => 'L’image doit mesurer entre 200 et 4 500 pixels de côté.'], ['couverture' => 'image de couverture']);
+        if ($check->fails()) {
+            $this->reset('couverture');
+            $this->addError('couverture', $check->errors()->first());
+        }
+        $this->retirerCouverture = false;
+    }
+
+    public function enleverCouverture(): void
+    {
+        $this->reset('couverture');
+        $this->resetErrorBag('couverture');
+        $this->retirerCouverture = true;
     }
 
     /** Formations gérées par l'utilisateur (null = toutes, y compris les ressources communes). */
@@ -69,8 +105,8 @@ class Bibliotheque extends Page
     public function creer(): void
     {
         $this->r = ['title' => '', 'category' => 'ebooks', 'formation_ids' => $this->scope() ?? [], 'description' => '', 'source' => 'fichier', 'url' => '',
-            'format' => '', 'size' => '', 'licence' => 'Réservé EVC', 'compatible' => '', 'essential' => false, 'published' => true];
-        $this->reset('fichier', 'editId');
+            'format' => '', 'size' => '', 'licence' => 'Réservé EVC', 'compatible' => '', 'essential' => false, 'published' => true, 'paid' => false, 'price' => ''];
+        $this->reset('fichier', 'editId', 'couverture', 'retirerCouverture');
         $this->notifier = true;
         $this->resetErrorBag();
         $this->form = true;
@@ -81,10 +117,11 @@ class Bibliotheque extends Page
         $x = $this->query()->findOrFail($id);
         $this->r = $x->only(['title', 'category', 'description', 'url', 'format', 'size', 'licence', 'compatible', 'essential', 'published'])
             + ['formation_ids' => $x->formations->pluck('id')->whenEmpty(fn () => collect([$x->formation_id])->filter())->values()->all(),
-               'source' => $x->url ? 'lien' : 'fichier'];
+               'source' => $x->url ? 'lien' : 'fichier', 'paid' => $x->isPaid(), 'price' => $x->price];
+        $this->r['description'] = TexteRiche::nettoyer($x->presentation(), false);
         $this->r = array_map(fn ($v) => $v ?? '', $this->r);
         $this->editId = $id;
-        $this->reset('fichier');
+        $this->reset('fichier', 'couverture', 'retirerCouverture');
         $this->resetErrorBag();
         $this->form = true;
     }
@@ -99,14 +136,19 @@ class Bibliotheque extends Page
             'r.title' => 'required|string|max:150', 'r.category' => 'required|in:'.implode(',', array_keys(Resource::CATEGORIES)),
             'r.formation_ids' => $scope !== null ? 'required|array|min:1' : 'nullable|array',
             'r.formation_ids.*' => $scope !== null ? 'required|in:'.implode(',', $scope) : 'required|exists:formations,id',
-            'r.description' => 'required|string|max:300', 'r.licence' => 'required|in:'.implode(',', Resource::LICENCES),
+            'r.description' => TexteRiche::regles(5000, true), 'r.licence' => 'required|in:'.implode(',', Resource::LICENCES),
             'r.url' => $lien ? 'required|url:http,https|max:255' : 'nullable', 'r.format' => 'nullable|string|max:60', 'r.size' => 'nullable|string|max:30', 'r.compatible' => 'nullable|string|max:120',
             'fichier' => (! $lien && ! $x->path ? 'required|' : 'nullable|').'file|max:51200',
-        ], [], ['r.title' => 'titre', 'r.description' => 'description', 'r.url' => 'adresse du site officiel', 'r.formation_ids' => 'formations']);
+            'couverture' => self::reglesCouverture(),
+            'r.paid' => 'boolean', 'r.price' => $this->peutVendre() && ($this->r['paid'] ?? false) ? 'required|integer|min:100|max:1000000' : 'nullable',
+        ], ['r.price.required' => 'Indiquez le montant du livre.', 'couverture.dimensions' => 'L’image doit mesurer entre 200 et 4 500 pixels de côté.'], ['r.price' => 'montant', 'couverture' => 'image de couverture', 'r.title' => 'titre', 'r.description' => 'description', 'r.url' => 'adresse du site officiel', 'r.formation_ids' => 'formations']);
 
         $formationIds = collect($this->r['formation_ids'] ?? [])->map(fn ($v) => (int) $v)->filter(fn ($id) => $id > 0)->unique()->values();
+        $details = TexteRiche::nettoyer($this->r['description'], false);
+        $resume = str(ProjectBrief::text($details))->squish()->value();
         $x->fill([
-            'title' => $this->r['title'], 'category' => $this->r['category'], 'formation_id' => $formationIds->first(), 'description' => $this->r['description'],
+            'title' => $this->r['title'], 'category' => $this->r['category'], 'formation_id' => $formationIds->first(), 'details' => $details,
+            'description' => mb_strlen($resume) > 300 ? mb_substr($resume, 0, 299).'…' : $resume,
             'format' => $this->r['format'] ?: ($lien ? 'Site officiel' : 'Fichier'), 'size' => $this->r['size'] ?: null, 'licence' => $this->r['licence'],
             'compatible' => $this->r['compatible'] ?: null, 'url' => $lien ? $this->r['url'] : null, 'essential' => (bool) $this->r['essential'], 'published' => (bool) $this->r['published'],
         ]);
@@ -127,8 +169,21 @@ class Bibliotheque extends Page
         if ($lien) {
             $x->path = null;
         }
+        if ($this->peutVendre()) {
+            $x->price = ($this->r['paid'] ?? false) ? (int) $this->r['price'] : null;
+        }
+        $ancienne = $x->cover_image;
+        if ($this->couverture) {
+            $x->cover_image = Resource::rangerCouverture($this->couverture)
+                ?? throw \Illuminate\Validation\ValidationException::withMessages(['couverture' => 'Cette image n’a pas pu être enregistrée. Essayez un autre fichier JPG, PNG ou WebP.']);
+        } elseif ($this->retirerCouverture) {
+            $x->cover_image = null;
+        }
         $isNew = ! $x->exists;
         $x->save();
+        if ($ancienne !== $x->cover_image) {
+            Resource::supprimerCouverture($ancienne);
+        }
         $x->formations()->sync($formationIds);
 
         if ($isNew && $x->published && $this->notifier) {
@@ -152,6 +207,12 @@ class Bibliotheque extends Page
     public function supprimer(int $id): void
     {
         $x = $this->query()->findOrFail($id);
+        if ($x->purchases()->exists()) {
+            $this->toast('Ce livre a des achats : repassez-le en brouillon. Les acheteurs gardent leur accès.', 'info');
+
+            return;
+        }
+        Resource::supprimerCouverture($x->cover_image);
         if ($x->path) {
             Storage::disk('local')->delete($x->path);
         }

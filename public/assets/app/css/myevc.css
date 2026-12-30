@@ -674,3 +674,15 @@ img.reco-logo.xl { background: #fff; }
 @media (max-width: 575px) { .rk-now, .rk-av { padding: 22px 20px; } .rk-co { margin-bottom: 20px; } .rk-b, .rk-b .btn { width: 100%; } .rk-b { padding-top: 20px; } .rk-frise { gap: 3px; } .rk-frise i { height: 16px; border-radius: 3px; } .rk-tabs { gap: 0; } .rk-tabs button { flex: 1 0 auto; padding: 12px 10px; font-size: 14px; } .rk-tache { padding: 14px; } }
 @media (max-width: 991px) { #view:has(.rk-tete) { display: flex; flex-direction: column; } #view:has(.rk-tete) > * { min-width: 0; } #view:has(.rk-tete) > .student-alerts { order: 1; margin-top: 32px; } }
 @media (max-width: 575px) { .rk-stats { display: grid; grid-template-columns: repeat(3, auto); gap: 12px; justify-content: space-between; } .rk-stats dt { font-size: 12px; } .rk-stats dd { font-size: 21px; } }
+
+/* ---------- Bibliothèque : couvertures en image, prix et achat d'un livre ---------- */
+.book.bk-photo { padding: 0; overflow: visible; background: var(--c, #E5D6BE); }
+.book.bk-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.book.bk-photo:not(.bk-xs)::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: linear-gradient(90deg, rgba(0,0,0,.28) 0, rgba(0,0,0,.08) 5px, rgba(255,255,255,.16) 7px, rgba(255,255,255,0) 14px); }
+.book .bk-prix { position: absolute !important; right: -5px; bottom: 12px; z-index: 2 !important; padding: 6px 9px; border-radius: 4px 0 0 4px; background: #1E1B4B; color: #fff; font: 700 11px/1 var(--f-body); white-space: nowrap; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
+.book:not(.bk-photo) .bk-prix { bottom: 34px; } .bk-lg .bk-prix { font-size: 14px; padding: 8px 12px; } .lh-stack .bk-prix { display: none; }
+.res-cover { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; } .res-cover-txt { flex: 1 1 260px; min-width: 0; }
+.res-cover-vue { flex: none; width: 132px; aspect-ratio: 2 / 3; border-radius: 4px 8px 8px 4px; overflow: hidden; border: 1px solid var(--line); background: var(--surface-2, rgba(128,128,128,.08)); display: grid; place-items: center; text-align: center; }
+.res-cover-vue img { width: 100%; height: 100%; object-fit: cover; } .res-cover-vue span { color: var(--muted); font-size: 12px; display: grid; gap: 8px; } .res-cover-vue i { font-size: 22px; }
+.achat-livre { border-top: 1px solid var(--line); padding-top: 16px; } .achat-livre h4 { font-size: 17px; margin: 0 0 8px; }
+.bf-desc.project-brief { margin-bottom: 18px; } .bf-desc.project-brief > :last-child { margin-bottom: 0; }

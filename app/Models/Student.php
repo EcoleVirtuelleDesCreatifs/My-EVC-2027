@@ -196,6 +196,17 @@ class Student extends Model
         return $this->hasMany(Presence::class);
     }
 
+    /** Livres payants : achats déclarés ou confirmés. */
+    public function purchases(): HasMany
+    {
+        return $this->hasMany(ResourcePurchase::class);
+    }
+
+    public function aAchete(int $resourceId): bool
+    {
+        return $this->purchases()->where('resource_id', $resourceId)->where('status', 'valide')->exists();
+    }
+
     public function downloads(): HasMany
     {
         return $this->hasMany(ResourceDownload::class);

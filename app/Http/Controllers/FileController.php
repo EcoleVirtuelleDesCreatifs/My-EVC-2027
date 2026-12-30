@@ -19,11 +19,17 @@ class FileController extends Controller
     public function resource(Request $request, Resource $resource)
     {
         $student = $request->user()->student;
-        abort_unless($student && $resource->published, 403);
+        abort_unless($student, 403);
+        $achete = $student->aAchete($resource->id);   // un livre acheté reste accessible, même retiré de la bibliothèque
+        abort_unless($achete || $resource->published, 403);
         $formationIds = $student->formations->pluck('id')->all();
-        abort_unless(! $resource->formation_id
+        abort_unless($achete || ! $resource->formation_id
             || in_array($resource->formation_id, $formationIds)
             || $resource->formations->whereIn('id', $formationIds)->isNotEmpty(), 403);
+
+        if ($resource->isPaid() && ! $achete) {
+            return redirect()->route('etudiant.bibliotheque', ['livre' => $resource->id]);
+        }
 
         if ($student->downloads()->firstOrCreate(['resource_id' => $resource->id])->wasRecentlyCreated) {
             $resource->increment('downloads_count');
@@ -34,6 +40,15 @@ class FileController extends Controller
         abort_unless($resource->path && Storage::disk('local')->exists($resource->path), 404, 'Fichier indisponible pour le moment.');
 
         return Storage::disk('local')->download($resource->path, Str::slug($resource->title).'.'.pathinfo($resource->path, PATHINFO_EXTENSION));
+    }
+
+    /** Preuve de paiement d'un livre : équipe des finances seulement. */
+    public function achat(Request $request, \App\Models\ResourcePurchase $achat)
+    {
+        abort_unless($request->user()->can('admin.finances'), 403);
+        abort_unless($achat->proof_path && Storage::disk('local')->exists($achat->proof_path), 404, 'Aucune preuve jointe.');
+
+        return Storage::disk('local')->response($achat->proof_path, $achat->reference().'.'.pathinfo($achat->proof_path, PATHINFO_EXTENSION), ['X-Content-Type-Options' => 'nosniff']);
     }
 
     /** CV ou lettre de motivation d'un étudiant : lui-même ou un membre de l'équipe. */

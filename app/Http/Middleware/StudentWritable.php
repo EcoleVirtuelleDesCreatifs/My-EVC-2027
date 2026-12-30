@@ -12,6 +12,12 @@ class StudentWritable
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // Un livre payé reste téléchargeable après la formation.
+        $livre = $request->routeIs('etudiant.ressource') ? $request->route('resource') : null;
+        if ($livre && $request->user()?->student?->aAchete((int) ($livre->id ?? $livre))) {
+            return $next($request);
+        }
+
         if (LectureSeule::applies($request->user())) {
             if ($request->expectsJson()) {
                 abort(403, LectureSeule::MESSAGE);

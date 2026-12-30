@@ -18,7 +18,7 @@
     <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Ressource</th><th>Rayon</th><th>Formation</th><th>Licence</th><th class="text-end">Téléch.</th><th>Ajoutée</th><th>Statut</th><th></th></tr></thead><tbody>
       @forelse ($items as $x)
         <tr>
-          <td><div class="lib-adm-t"><x-book :r="$x" size="xs" /><div class="lr-m"><b title="{{ $x->title }}">{{ $x->title }}</b><small>{{ $x->format }}{{ $x->size ? ' · '.$x->size : '' }}{!! $x->essential ? ' · <i class="fa-solid fa-star"></i> Indispensable' : '' !!}</small></div></div></td>
+          <td><div class="lib-adm-t"><x-book :r="$x" size="xs" /><div class="lr-m"><b title="{{ $x->title }}">{{ $x->title }}</b><small>{{ $x->format }}{{ $x->size ? ' · '.$x->size : '' }}{!! $x->essential ? ' · <i class="fa-solid fa-star"></i> Indispensable' : '' !!}@if ($x->isPaid()) · <b class="text-nowrap">{{ fcfa($x->price) }}</b>@endif</small></div></div></td>
           <td class="small">{{ $x->categoryLabel() }}</td>
           <td>@forelse ($x->formations as $f)<x-fchip :code="$f->code" /> @empty<x-pill tone="mute" nodot>Toutes</x-pill>@endforelse</td>
           <td class="small">{{ $x->licence }}</td>

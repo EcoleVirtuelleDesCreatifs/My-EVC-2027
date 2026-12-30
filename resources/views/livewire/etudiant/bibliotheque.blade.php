@@ -52,12 +52,13 @@
   @if ($fiche)
     <x-modal :title="$fiche->categoryLabel()" :icon="$fiche->icon()" size="modal-lg">
       <div class="bk-fiche">
-        <div class="bf-cover"><x-book :r="$fiche" size="lg" :got="in_array($fiche->id, $got)" /></div>
+        <div class="bf-cover"><x-book :r="$fiche" size="lg" :got="in_array($fiche->id, $got)" :prix="$fiche->isPaid() && ! in_array($fiche->id, $payes)" /></div>
         <div class="bf-info">
           <h3>{{ $fiche->title }}</h3>
-          <p class="bf-desc">{{ $fiche->description }}</p>
+          <div class="bf-desc project-brief reco-texte">{!! \App\Support\TexteRiche::nettoyer($fiche->presentation(), false) !!}</div>
           <div class="lib-dl">
             <div class="lib-dl-row"><span>Formation(s)</span><b>@forelse ($fiche->formations as $f)<x-fchip :code="$f->code" /> {{ $f->short_name }}@if (! $loop->last)<br>@endif @empty Toutes les formations @endforelse</b></div>
+            @if ($fiche->isPaid())<div class="lib-dl-row"><span>Prix</span><b>{{ fcfa($fiche->price) }}</b></div>@endif
             <div class="lib-dl-row"><span>Format</span><b>{{ $fiche->format }}</b></div>
             @if ($fiche->size)<div class="lib-dl-row"><span>Taille</span><b>{{ $fiche->size }}</b></div>@endif
             <div class="lib-dl-row"><span>Licence</span><b>{{ $fiche->licence }}</b></div>
@@ -67,7 +68,11 @@
           </div>
           @if ($fiche->isExternal())<div class="alert-strip as-info mt-3"><i class="fa-solid fa-shield-halved"></i><span>Téléchargez toujours depuis le site officiel de l'éditeur.</span></div>@endif
           @if ($fiche->licence === 'Réservé EVC')<p class="small muted mt-3 mb-0"><i class="fa-solid fa-lock me-1"></i>Ouvrage réservé aux étudiants de l'EVC : merci de ne pas le partager en dehors de l'école.</p>@endif
+          @if ($fiche->isPaid() && ! in_array($fiche->id, $payes))
+            @include('livewire.etudiant._achat-livre', ['a' => $achats[$fiche->id] ?? null])
+          @else
           <div class="bf-act">@include('livewire.etudiant._dl-button', ['r' => $fiche, 'cls' => 'btn-lg'])@if (in_array($fiche->id, $got))<span class="small muted"><i class="fa-solid fa-bookmark me-1"></i>Dans mon étagère</span>@endif</div>
+          @endif
         </div>
       </div>
     </x-modal>

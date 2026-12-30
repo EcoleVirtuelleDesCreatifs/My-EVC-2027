@@ -195,6 +195,9 @@ Règles métier principales :
 - **Web TV** : tutoriels, replays liés aux séances et masterclass, en fichier MP4 (lecture protégée, réservée
   aux inscrits de la formation) ou en lien YouTube / Vimeo. La progression est enregistrée ; une vidéo est
   « vue » à 90 %, et l'étudiant reprend là où il s'était arrêté.
+- **Bibliothèque** : couverture en image (WebP 720 × 1080), description mise en forme et livres payants. L'étudiant déclare son
+  paiement depuis la fiche du livre ; l'administration le confirme dans « Finances › Ventes de livres », ce qui ouvre le
+  téléchargement. Ces ventes ne comptent pas dans les versements de la formation (`LibrairieService`).
 - **RECO 60** : 60 jours dans une entreprise réelle (CM et GIA, activable par formation). L'administration enregistre
   les entreprises et leurs pages, puis en attribue une à chaque étudiant (une entreprise = un étudiant à la fois). Le
   responsable reçoit une **invitation** (WhatsApp, e-mail), crée son compte « Entreprise », remplit sa fiche, donne les tâches,

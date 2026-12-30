@@ -3,13 +3,17 @@
 namespace App\Livewire\Etudiant;
 
 use App\Livewire\Page;
+use App\Models\Payment;
 use App\Models\Resource;
+use App\Models\Setting;
+use App\Services\LibrairieService;
 use Livewire\Attributes\Url;
+use Livewire\WithFileUploads;
 
 /** Bibliothèque numérique : livres rangés par rayon, recherche, fiche du livre, « Mon étagère ». */
 class Bibliotheque extends Page
 {
-    use ChoixFormation;
+    use ChoixFormation, WithFileUploads;
 
     #[Url(except: '')]
     public string $rayon = '';
@@ -20,7 +24,16 @@ class Bibliotheque extends Page
     #[Url(except: 'recent')]
     public string $tri = 'recent';
 
+    #[Url(as: 'livre')]
     public ?int $ficheId = null;
+
+    public bool $achat = false;
+
+    public string $moyen = '';
+
+    public string $reference = '';
+
+    public $preuve;
 
     public function choisirRayon(string $k): void
     {
@@ -31,18 +44,45 @@ class Bibliotheque extends Page
     public function voir(int $id): void
     {
         $this->ficheId = $id;
+        $this->reset('achat', 'moyen', 'reference', 'preuve');
+        $this->resetErrorBag();
+    }
+
+    /** Ouvre le formulaire de paiement dans la fiche du livre. */
+    public function acheter(): void
+    {
+        $this->achat = true;
+    }
+
+    public function envoyerAchat(LibrairieService $svc): void
+    {
+        $s = $this->student();
+        $livre = Resource::visibleFor($s->formations->pluck('id')->all())->findOrFail((int) $this->ficheId);
+        abort_unless($livre->isPaid(), 404);
+        $this->validate([
+            'moyen' => 'required|in:'.implode(',', Payment::METHODS),
+            'reference' => $this->moyen === 'Espèces' ? 'nullable|string|max:80' : 'required_without:preuve|nullable|string|max:80',
+            'preuve' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
+        ], ['moyen.required' => 'Choisissez votre moyen de paiement.', 'reference.required_without' => 'Indiquez la référence de la transaction ou joignez une capture.'],
+            ['moyen' => 'moyen de paiement', 'reference' => 'référence', 'preuve' => 'preuve de paiement']);
+        $svc->declarer($s, $livre, $this->moyen, trim($this->reference), $this->preuve ?: null);
+        $this->reset('achat', 'moyen', 'reference', 'preuve');
+        $this->toast('Paiement transmis. Vous serez prévenu dès que votre livre est disponible.');
     }
 
     public function closeModal(): void
     {
-        $this->ficheId = null;
+        $this->reset('ficheId', 'achat', 'moyen', 'reference', 'preuve');
+        $this->resetErrorBag();
     }
 
     public function render()
     {
         $s = $this->student();
-        $all = Resource::visibleFor($this->formationIds())->with('formation', 'formations')->get();
-        $got = $s->downloads()->pluck('resource_id')->all();
+        $achats = $s->purchases()->get()->keyBy('resource_id');
+        $payes = $achats->where('status', 'valide')->keys()->all();
+        $all = Resource::where(fn ($q) => $q->where(fn ($w) => $w->visibleFor($this->formationIds()))->orWhereIn('id', $payes))->with('formation', 'formations')->get();
+        $got = $s->downloads()->pluck('resource_id')->merge($payes)->unique()->values()->all();
         $sort = fn ($c) => match ($this->tri) {
             'populaire' => $c->sortByDesc('downloads_count'), 'az' => $c->sortBy('title', SORT_NATURAL | SORT_FLAG_CASE), default => $c->sortByDesc('created_at'),
         };
@@ -56,6 +96,7 @@ class Bibliotheque extends Page
         $shelves = [];
         if ($view['mode'] === 'shelves') {
             $shelves[] = ['<i class="fa-solid fa-star"></i>', 'Indispensables de votre formation', $all->where('essential', true), null];
+            $shelves[] = ['<i class="fa-solid fa-cart-shopping"></i>', 'Livres en vente', $sort($all->filter->isPaid()->whereNotIn('id', $payes)), null];
             $shelves[] = ['<i class="fa-solid fa-wand-magic-sparkles"></i>', 'Nouveautés', $sort($all->filter->isNew()), null];
             $i = 0;
             foreach (Resource::CATEGORIES as $k => $c) {
@@ -64,10 +105,11 @@ class Bibliotheque extends Page
         }
         $counts = $all->countBy('category');
         $fiche = $this->ficheId ? $all->firstWhere('id', $this->ficheId) : null;
+        $wa = Setting::get('whatsapp_ci');
         $vitrine = $sort($all->where('category', 'ebooks'))->take(4);
         $lastUpdate = $all->max('created_at');
 
-        return $this->page('livewire.etudiant.bibliotheque', compact('s', 'all', 'got', 'view', 'shelves', 'counts', 'fiche', 'vitrine', 'lastUpdate'),
+        return $this->page('livewire.etudiant.bibliotheque', compact('s', 'all', 'got', 'view', 'shelves', 'counts', 'fiche', 'vitrine', 'lastUpdate', 'achats', 'payes', 'wa'),
             'Bibliothèque', 'Espace étudiant <span class="sep">›</span> Bibliothèque');
     }
 }
