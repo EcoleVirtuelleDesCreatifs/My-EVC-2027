@@ -51,6 +51,7 @@
           <div class="p-4"><x-empty title="Aucun versement enregistré" /></div>
         @endforelse
       </x-panel>
+    </div>
     <x-panel :title="$enLigne ? 'Payer autrement' : 'Comment payer ?'">
       <ol class="ps-3 mb-3 small d-flex flex-column gap-2">
         <li>Payez par <b>Orange Money, MTN MoMo, Moov Money ou Wave</b>, ou en espèces à l'accueil.</li>
@@ -60,6 +61,5 @@
       <a class="btn btn-primary w-100" target="_blank" rel="noopener" href="https://wa.me/{{ $wa }}?text={{ rawurlencode('Paiement MY EVC — '.$s->name.' ('.$s->matricule.') : je vous envoie ma preuve de paiement.') }}"><i class="fa-brands fa-whatsapp"></i>Envoyer ma preuve de paiement</a>
       <p class="small muted mt-3 mb-0">Conditions : {{ $s->formations->map(fn ($f) => $f->code.' — '.$f->pay_rule)->implode(' · ') }}</p>
     </x-panel>
-    </div>
   </div>
 </div>
