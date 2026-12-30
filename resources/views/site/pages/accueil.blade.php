@@ -175,12 +175,7 @@
 </section>
 @endverbatim
 @if ($livres->isNotEmpty())
-<section class="section" id="librairie">
-  <div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4"><div><span class="kicker reveal">Librairie EVC</span><h2 class="title mb-0 reveal d1">Nos livres, <span class="hl">à lire dès aujourd’hui.</span></h2></div><a href="/livres" class="link-arrow">Voir tous les livres <svg class="ico"><use href="#i-arrow"/></svg></a></div>
-    <div class="lv-rayon">@foreach ($livres as $r)@include('site._livre-carte')@endforeach</div>
-  </div>
-</section>
+@include('site._livres-etagere')
 @endif
 @verbatim
 

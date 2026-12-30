@@ -83,4 +83,17 @@ class DesignLivresTest extends TestCase
         $this->assertStringContainsString('avec un tiret', $p['texte']);
         $this->assertStringContainsString('Suite.', $p['texte']);
     }
+
+    public function test_etagere_de_l_accueil(): void
+    {
+        $this->get('/')->assertOk()->assertDontSee('id="etagere"', false);
+        foreach (range(1, 9) as $i) {
+            $this->livre("Tome $i", ['pages' => 450]);
+        }
+        $html = $this->get('/')->assertOk()->assertSee('Voir tous les livres')->assertSee('livres.css', false)->assertSee('livres.js', false)
+            ->assertSee('450 pages, livre numérique')->assertSee('5 000 FCFA')->getContent();
+        $this->assertSame(8, substr_count($html, 'class="etag-livre"'));
+        $this->assertSame(1, substr_count($html, '<h1'));
+        $this->assertSame(7, preg_match_all('/data-fiche="\d" +inert/', $html));
+    }
 }

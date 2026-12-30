@@ -7,7 +7,7 @@
     const a = e.target.closest('a[href*="/livres/"]');
     if (!a || e.defaultPrevented) return;
     const id = (a.pathname.match(/^\/livres\/(\d+)-/) || [])[1];
-    const image = a.closest('.ls-ligne')?.querySelector('.ls-couv img') || a.closest('.lv-carte')?.querySelector('.lv-couv img');
+    const image = a.closest('.ls-ligne')?.querySelector('.ls-couv img') || a.closest('.lv-carte')?.querySelector('.lv-couv img') || a.closest('.etag')?.querySelector('.etag-livre.on .vol');
     if (!id || !image) return;
     document.querySelectorAll('.vol').forEach(v => { v.style.viewTransitionName = 'none'; });
     image.style.viewTransitionName = 'livre-' + id;
@@ -94,6 +94,35 @@
     }
     mesurer(); marquer(); poser();
     addEventListener('load', () => { mesurer(); poser(); });
+  }
+
+  /* Étagère de l'accueil : un premier clic sort le livre, un second ouvre sa page. */
+  const rang = document.getElementById('etagere');
+  if (rang) {
+    const etag = rang.closest('.etag'), livres = [...rang.children], fiches = [...etag.querySelectorAll('[data-fiche]')];
+    const sortir = i => {
+      livres.forEach((l, n) => l.classList.toggle('on', n === i));
+      fiches.forEach((f, n) => { f.classList.toggle('on', n === i); f.inert = n !== i; });
+      ['--fond', '--encre', '--vif'].forEach(v => etag.style.setProperty(v, livres[i].style.getPropertyValue(v)));
+      if (rang.scrollWidth > rang.clientWidth) {   // téléphone : le livre sorti reste au milieu de l'écran
+        setTimeout(() => rang.scrollTo({ left: livres[i].offsetLeft - (rang.clientWidth - livres[i].offsetWidth) / 2, behavior: doux ? 'smooth' : 'auto' }), doux ? 420 : 0);
+      }
+    };
+    etag.classList.add('pret');
+    rang.addEventListener('click', e => {
+      const l = e.target.closest('.etag-livre');
+      if (l && !l.classList.contains('on') && !e.ctrlKey && !e.metaKey) { e.preventDefault(); e.stopPropagation(); sortir(+l.dataset.i); }
+    });
+    rang.addEventListener('keydown', e => {
+      const s = { ArrowLeft: -1, ArrowRight: 1 }[e.key], i = livres.indexOf(document.activeElement) + (s || 0);
+      if (s && livres[i]) { e.preventDefault(); livres[i].focus(); sortir(i); }
+    });
+    rang.addEventListener('dragstart', e => e.preventDefault());
+    /* Le premier livre sort de l'étagère quand la section arrive à l'écran. */
+    if (doux && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver(v => { if (v[0].isIntersecting) { io.disconnect(); if (!rang.querySelector('.on')) sortir(0); } }, { threshold: .45 });
+      io.observe(rang);
+    } else sortir(0);
   }
 
   /* Livre à tourner */

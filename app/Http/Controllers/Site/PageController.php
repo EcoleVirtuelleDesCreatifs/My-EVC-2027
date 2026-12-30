@@ -17,7 +17,7 @@ class PageController extends Controller
 
     public function home()
     {
-        return view('site.pages.accueil', ['latestNews' => News::published()->latest('published_at')->limit(3)->get(), 'livres' => \App\Models\Resource::enVente()->latest()->limit(4)->get()]);
+        return view('site.pages.accueil', ['latestNews' => News::published()->latest('published_at')->limit(3)->get(), 'livres' => \App\Models\Resource::enVente()->latest()->limit(8)->get()]);
     }
 
     public function show(string $page)
