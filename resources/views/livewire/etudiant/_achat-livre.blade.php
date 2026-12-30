@@ -3,7 +3,7 @@
   <div class="alert-strip as-warn mt-3" role="status"><i class="fa-solid fa-hourglass-half"></i><span><b>Paiement en cours de vérification</b><br>{{ fcfa($a->amount) }} par {{ $a->method }}{{ $a->transaction_ref ? ' · réf. '.$a->transaction_ref : '' }}. Vous serez prévenu dès que le livre est disponible.</span></div>
 @else
   @if ($a?->status === 'refuse')<div class="alert-strip as-bad mt-3" role="alert"><i class="fa-solid fa-circle-exclamation"></i><span><b>Paiement non confirmé.</b> {{ $a->reason }}</span></div>@endif
-  @if (! $achat)
+  @if (! $achat || $enLigne)
     @if ($enLigne)
       @error('xpaye')<p class="small text-danger mt-3 mb-0" role="alert">{{ $message }}</p>@enderror
       @error('achat')<p class="small text-danger mt-3 mb-0" role="alert">{{ $message }}</p>@enderror
@@ -14,7 +14,8 @@
         <div class="lib-dl-row"><span>Total à payer</span><b>{{ fcfa($total) }}</b></div>
       </div>
       @endif
-      <div class="bf-act"><button type="button" class="btn btn-primary btn-lg" wire:click="payerEnLigne" wire:loading.attr="disabled" wire:target="payerEnLigne"><i class="fa-solid fa-lock"></i>Payer en ligne · {{ fcfa($total) }}</button><button type="button" class="btn btn-quiet" wire:click="acheter">Payer autrement</button></div>
+      <div class="bf-act"><button type="button" class="btn btn-primary btn-lg" wire:click="payerEnLigne" wire:loading.attr="disabled" wire:target="payerEnLigne"><i class="fa-solid fa-lock"></i>Payer en ligne · {{ fcfa($total) }}</button></div>
+      <p class="small muted mt-2 mb-0">Dès que le paiement est confirmé, le livre est ajouté à votre étagère et vous pouvez le télécharger.</p>
     @else
     <div class="bf-act"><button type="button" class="btn btn-primary btn-lg" wire:click="acheter"><i class="fa-solid fa-cart-shopping"></i>Acheter · {{ fcfa($fiche->price) }}</button></div>
     @endif

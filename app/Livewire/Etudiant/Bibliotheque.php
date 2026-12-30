@@ -68,6 +68,7 @@ class Bibliotheque extends Page
         $s = $this->student();
         $livre = Resource::visibleFor($s->formations->pluck('id')->all())->findOrFail((int) $this->ficheId);
         abort_unless($livre->isPaid(), 404);
+        abort_if(app(OnlinePaymentService::class)->disponiblePour($s), 403);   // paiement en ligne actif : seul chemin d'achat
         $this->validate([
             'moyen' => 'required|in:'.implode(',', Payment::METHODS),
             'reference' => $this->moyen === 'Espèces' ? 'nullable|string|max:80' : 'required_without:preuve|nullable|string|max:80',

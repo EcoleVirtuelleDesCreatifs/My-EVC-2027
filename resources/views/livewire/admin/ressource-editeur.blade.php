@@ -49,7 +49,7 @@
           <div><span class="form-label d-block">Total payé par l’étudiant</span><output class="prix-val is-total" for="resource-price" aria-live="polite">{{ $prix ? number_format($totalPaye, 0, ',', ' ').' FCFA' : '—' }}</output></div>
         </div>
         @error('r.price')<div class="small text-danger mt-1">{{ $message }}</div>@enderror
-        <p class="small muted mt-2 mb-0">Indiquez le montant que vous voulez recevoir. En ligne, l’étudiant paie le total affiché, sans pouvoir le modifier. Payé en ligne, le livre s’ouvre tout seul ; payé autrement (sans ces frais), il s’ouvre quand vous confirmez dans « Finances › Ventes de livres ».</p>
+        <p class="small muted mt-2 mb-0">Indiquez le montant que vous voulez recevoir. En ligne, l’étudiant paie le total affiché, sans pouvoir le modifier. Dès que le paiement est confirmé, le livre s’ouvre dans son espace et il peut le télécharger.</p>
       @endif
     </x-panel>
     @endif

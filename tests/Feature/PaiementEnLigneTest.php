@@ -95,6 +95,7 @@ class PaiementEnLigneTest extends TestCase
         Livewire::actingAs($s->user)->test(PaiementRetour::class, ['paiement' => $x])->assertSee('votre livre est disponible')->assertSee('Télécharger mon livre');
         $this->artisan('evc:paiements')->assertSuccessful();
         $a = ResourcePurchase::sole();
+        Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('choisirRayon', 'mes')->assertSee($r->title)->call('voir', $r->id)->assertSee('Dans mon étagère')->assertDontSee('Payer en ligne');
         $this->assertSame([7500, 'XPaye', 'valide', null], [(int) $a->amount, $a->method, $a->status, $a->decided_by]);
         $this->actingAs($s->user)->get(route('etudiant.ressource', $r))->assertRedirect('https://exemple.ci/livre');
         $this->actingAs($this->makeStaff('Super Administrateur'))->get(route('admin.paiements-en-ligne'))->assertOk()->assertSee($x->reference)->assertSee('7 895')->assertSee('livre 7 500');
@@ -117,7 +118,8 @@ class PaiementEnLigneTest extends TestCase
         Setting::put('xpaye_frais', '5');
         $s = $this->makeStudent();
         $r = $this->livre(5500);
-        Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('voir', $r->id)->assertSee('Frais de paiement en ligne')->assertSee('290 FCFA')->assertSee('Payer en ligne · 5 790 FCFA');
+        Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('voir', $r->id)->assertSee('Frais de paiement en ligne')->assertSee('290 FCFA')->assertSee('Payer en ligne · 5 790 FCFA')
+            ->assertDontSee('Payer autrement')->call('acheter')->assertDontSee('J’ai payé, envoyer')->set('moyen', 'Espèces')->call('envoyerAchat')->assertForbidden();
         $this->payer($s, $r);
         $this->etat['status'] = 'succeeded';
         $this->webhook()->assertOk();

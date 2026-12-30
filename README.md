@@ -195,8 +195,8 @@ Règles métier principales :
 - **Web TV** : tutoriels, replays liés aux séances et masterclass, en fichier MP4 (lecture protégée, réservée
   aux inscrits de la formation) ou en lien YouTube / Vimeo. La progression est enregistrée ; une vidéo est
   « vue » à 90 %, et l'étudiant reprend là où il s'était arrêté.
-- **Bibliothèque** : couverture en image (WebP 720 × 1080), description mise en forme et livres payants. L'étudiant déclare son
-  paiement depuis la fiche du livre ; l'administration le confirme dans « Finances › Ventes de livres », ce qui ouvre le
+- **Bibliothèque** : couverture en image (WebP 720 × 1080), description mise en forme et livres payants. Avec XPaye,
+  l'achat est automatique. Sans clé XPaye, l'étudiant déclare son paiement ; l'administration le confirme dans « Finances › Ventes de livres », ce qui ouvre le
   téléchargement. Ces ventes ne comptent pas dans les versements de la formation (`LibrairieService`).
 - **Paiement en ligne (XPaye)** : livres payants uniquement, au prix fixé par l'administration, sur la page de paiement hébergée. Les frais XPaye (5 % par défaut,
   modifiable) s'ajoutent au prix et sont payés par l'étudiant. La clé secrète se
