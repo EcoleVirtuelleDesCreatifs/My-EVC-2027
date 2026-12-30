@@ -175,7 +175,7 @@ class ExcellenceService
     }
 
     /**
-     * Programme les passages : ordre tiré au sort, un étudiant par créneau, du lundi au vendredi.
+     * Programme les passages : ordre tiré au sort, un étudiant par créneau, tous les jours, week-ends compris.
      *
      * @param  array<string>  $heures  créneaux de début (« 09:00 »)
      * @param  array<string>  $briefs  un brief est tiré au sort pour chaque étudiant
@@ -197,9 +197,6 @@ class ExcellenceService
         $passages = DB::transaction(function () use ($etudiants, $f, $heures, $briefs, $lieu, $jour) {
             $out = collect();
             foreach ($etudiants->shuffle()->values()->chunk(count($heures)) as $lot) {
-                while ($jour->isWeekend()) {
-                    $jour->addDay();
-                }
                 foreach ($lot->values() as $i => $s) {
                     $out->push(StudioIntensif::create(['student_id' => $s->id, 'formation_id' => $f->id, 'starts_at' => $jour->copy()->setTimeFromTimeString($heures[$i]), 'ordre' => $out->count() + 1,
                         'brief' => $briefs ? $briefs[array_rand($briefs)] : null, 'lieu' => $lieu]));

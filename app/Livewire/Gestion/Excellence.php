@@ -201,7 +201,7 @@ class Excellence extends Page
 
     public function ouvrirProgrammation(): void
     {
-        $this->ouvrir('programmer', null, ['etudiant' => '', 'premier' => today()->addDays(Regles::PREAVIS_J)->nextWeekday()->toDateString(), 'heures' => '09:00, 14:00', 'lieu' => '', 'briefs' => '']);
+        $this->ouvrir('programmer', null, ['etudiant' => '', 'premier' => today()->addDays(Regles::PREAVIS_J)->toDateString(), 'heures' => '09:00, 14:00', 'lieu' => '', 'briefs' => '']);
     }
 
     public function programmer(ExcellenceService $svc): void

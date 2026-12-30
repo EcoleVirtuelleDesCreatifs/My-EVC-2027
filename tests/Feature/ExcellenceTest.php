@@ -101,7 +101,7 @@ class ExcellenceTest extends TestCase
         $page = $this->gestion()->call('voir', 'intensif')->call('ouvrirProgrammation')->set('f.premier', '2027-03-05')->call('programmer')->assertHasErrors('premier');
         $page->set('f.premier', '2027-03-12')->set('f.heures', '09:00, 10:00')->call('programmer')->assertHasErrors('heures');
         $page->set('f.heures', '14:00, 09:00')->set('f.briefs', "Brief secret A\n---\nBrief secret B")->call('programmer')->assertHasNoErrors();
-        $this->assertSame(['2027-03-12 09:00', '2027-03-12 14:00', '2027-03-15 09:00'], StudioIntensif::orderBy('ordre')->get()->map(fn ($p) => $p->starts_at->format('Y-m-d H:i'))->all());   // week-end sauté
+        $this->assertSame(['2027-03-12 09:00', '2027-03-12 14:00', '2027-03-13 09:00'], StudioIntensif::orderBy('ordre')->get()->map(fn ($p) => $p->starts_at->format('Y-m-d H:i'))->all());   // le samedi compte
 
         $p = StudioIntensif::with('student.user')->orderBy('ordre')->first();
         $lui = $p->student->user;
