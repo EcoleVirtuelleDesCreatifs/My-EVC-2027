@@ -60,36 +60,53 @@ class PaiementEnLigneTest extends TestCase
             'HTTP_XPAYE_SIGNATURE' => "t=$t,v1=".hash_hmac('sha256', "$t.$corps", $secret ?? 'whsec_secret12345')], $corps);
     }
 
-    private function payer(Student $s, int $montant = 10000): OnlinePayment
+    private function livre(int $prix = 5000): Resource
     {
-        Livewire::actingAs($s->user)->test(Paiements::class)->assertSee('Payer en ligne')->set('montant', $montant)->call('payerEnLigne')->assertHasNoErrors()->assertRedirect('https://pay-v2.xpaye.africa/c/'.$this->etat['id']);
+        return Resource::create(['category' => 'ebooks', 'title' => 'Livre '.$prix, 'description' => 'd', 'format' => 'PDF', 'url' => 'https://exemple.ci/livre', 'price' => $prix]);
+    }
+
+    private function payer(Student $s, ?Resource $r = null): OnlinePayment
+    {
+        $r ??= Resource::first() ?? $this->livre();
+        Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('voir', $r->id)->assertSee('Payer en ligne')->call('payerEnLigne')->assertHasNoErrors()->assertRedirect('https://pay-v2.xpaye.africa/c/'.$this->etat['id']);
 
         return OnlinePayment::latest('id')->first();
     }
 
-    public function test_formation_payee_puis_confirmee_une_seule_fois(): void
+    public function test_livre_paye_au_prix_fixe_puis_ouvert_une_seule_fois(): void
     {
         $s = $this->makeStudent();
         $solde = $s->balance();
-        $x = $this->payer($s);
-        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r->url() === 'https://api-v2.xpaye.africa/v1/checkout/sessions' && $r->hasHeader('Authorization', 'Bearer '.self::CLE)
-            && $r->hasHeader('Idempotency-Key', $x->reference) && $r['currency'] === 'XOF' && $r['amount'] === 10000 && ! str_contains(strtolower($r['merchant_reference']), 'test'));
+        $r = $this->livre(7500);
+        $x = $this->payer($s, $r);
+        Http::assertSent(fn (Request $q) => $q->method() === 'POST' && $q->url() === 'https://api-v2.xpaye.africa/v1/checkout/sessions' && $q->hasHeader('Authorization', 'Bearer '.self::CLE)
+            && $q->hasHeader('Idempotency-Key', $x->reference) && $q['currency'] === 'XOF' && $q['amount'] === 7500 && ! str_contains(strtolower($q['merchant_reference']), 'test'));
 
-        // Retour sans avoir payé, ou webhook annonçant une réussite que XPaye ne confirme pas : rien n'est enregistré
+        // Retour sans avoir payé, ou webhook annonçant une réussite que XPaye ne confirme pas : rien ne s'ouvre
         Livewire::actingAs($s->user)->test(PaiementRetour::class, ['paiement' => $x])->assertSee('Confirmation en attente');
         $this->webhook()->assertOk();
-        $this->assertSame(0, Payment::count());
+        $this->assertSame(0, ResourcePurchase::count());
+        $this->actingAs($s->user)->get(route('etudiant.ressource', $r))->assertRedirect(route('etudiant.bibliotheque', ['livre' => $r->id]));
 
         $this->etat['status'] = 'succeeded';
         $this->webhook()->assertOk();
         $this->webhook()->assertOk();
-        Livewire::actingAs($s->user)->test(PaiementRetour::class, ['paiement' => $x])->assertSee('votre paiement est confirmé')->assertSee('Mon reçu');
+        Livewire::actingAs($s->user)->test(PaiementRetour::class, ['paiement' => $x])->assertSee('votre livre est disponible')->assertSee('Télécharger mon livre');
         $this->artisan('evc:paiements')->assertSuccessful();
-        $p = Payment::sole();
-        $this->assertSame([10000, 'XPaye', null], [(int) $p->amount, $p->method, $p->recorded_by]);
-        $this->assertStringContainsString('Wave', $p->note);
-        $this->assertSame($solde - 10000, $s->fresh()->balance());
-        $this->actingAs($this->makeStaff('Super Administrateur'))->get(route('admin.paiements-en-ligne'))->assertOk()->assertSee($x->reference)->assertSee('10 000');
+        $a = ResourcePurchase::sole();
+        $this->assertSame([7500, 'XPaye', 'valide', null], [(int) $a->amount, $a->method, $a->status, $a->decided_by]);
+        $this->actingAs($s->user)->get(route('etudiant.ressource', $r))->assertRedirect('https://exemple.ci/livre');
+        $this->actingAs($this->makeStaff('Super Administrateur'))->get(route('admin.paiements-en-ligne'))->assertOk()->assertSee($x->reference)->assertSee('7 500');
+        $this->assertSame([0, $solde], [Payment::count(), $s->fresh()->balance()]);
+    }
+
+    public function test_la_formation_ne_se_paie_pas_en_ligne(): void
+    {
+        $s = $this->makeStudent();
+        Livewire::actingAs($s->user)->test(Paiements::class)->assertDontSee('Payer en ligne')->assertDontSee('Payer maintenant')->assertSee('Comment payer');
+        $gratuit = $this->livre(0);
+        Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('voir', $gratuit->id)->assertDontSee('Payer en ligne')->call('payerEnLigne')->assertNotFound();
+        $this->assertSame(0, OnlinePayment::count());
     }
 
     public function test_signature_exigee(): void
@@ -99,7 +116,7 @@ class PaiementEnLigneTest extends TestCase
         $this->webhook(secret: 'whsec_faux')->assertUnauthorized();
         $this->webhook(t: time() - 600)->assertUnauthorized();
         $this->postJson(route('webhook.xpaye'), [])->assertUnauthorized();
-        $this->assertSame(0, Payment::count());
+        $this->assertSame(0, ResourcePurchase::count());
         $this->webhook('pay_inconnu')->assertOk();   // autre site du même compte marchand
     }
 
@@ -110,19 +127,16 @@ class PaiementEnLigneTest extends TestCase
         $this->etat = ['status' => 'succeeded', 'amount' => 100] + $this->etat;
         $this->webhook()->assertOk();
         $this->assertSame('a_verifier', $x->fresh()->status);
-        $y = $this->payer($s, 20000);
+        $y = $this->payer($s, $this->livre(9000));
         $this->etat = ['status' => 'succeeded', 'merchant_reference' => 'AUTRE'] + $this->etat;
         $this->webhook()->assertStatus(503);
         $this->assertSame('cree', $y->fresh()->status);
-        $this->assertSame(0, Payment::count());
+        $this->assertSame(0, ResourcePurchase::count());
     }
 
-    public function test_montants_refuses_page_reprise_et_cloisonnement(): void
+    public function test_page_reprise_cloisonnement_et_nouveau_prix(): void
     {
         $s = $this->makeStudent();
-        foreach ([0, 100, $s->balance() + 1] as $m) {
-            Livewire::actingAs($s->user)->test(Paiements::class)->set('montant', $m)->call('payerEnLigne')->assertHasErrors('montant');
-        }
         $x = $this->payer($s);
         $this->payer($s);
         $this->assertSame(1, OnlinePayment::count());
@@ -130,12 +144,14 @@ class PaiementEnLigneTest extends TestCase
         $this->etat['status'] = 'failed';
         $this->webhook()->assertOk();
         $this->actingAs($s->user)->get(route('etudiant.paiement.retour', $x))->assertOk()->assertSee('n’a pas abouti');
+        Resource::first()->update(['price' => 6500]);   // l'administration change le prix
+        $this->assertSame(6500, (int) $this->payer($s)->amount);
     }
 
     public function test_livre_achete_en_ligne_et_double_paiement_signale(): void
     {
         $s = $this->makeStudent();
-        $r = Resource::create(['category' => 'ebooks', 'title' => 'Livre', 'description' => 'd', 'format' => 'PDF', 'url' => 'https://exemple.ci/livre', 'price' => 5000]);
+        $r = $this->livre();
         $solde = $s->balance();
         Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('voir', $r->id)->assertSee('Payer en ligne')->call('payerEnLigne')->assertRedirect();
         $premier = $this->etat;
@@ -156,13 +172,14 @@ class PaiementEnLigneTest extends TestCase
         XpayeClient::ranger('xpaye_cle', 'xp_test_sk_abcdefgh12345678');
         [$essai, $autre] = [$this->makeStudent(), $this->makeStudent()];
         Setting::put('xpaye_matricule_test', $essai->matricule);
-        Livewire::actingAs($autre->user)->test(Paiements::class)->assertDontSee('Payer en ligne')->set('montant', 5000)->call('payerEnLigne')->assertHasErrors('xpaye');
+        $r = $this->livre();
+        Livewire::actingAs($autre->user)->test(Bibliotheque::class)->call('voir', $r->id)->assertDontSee('Payer en ligne')->call('payerEnLigne')->assertHasErrors('xpaye');
         $x = $this->payer($essai);
         $this->etat['status'] = 'succeeded';
         $this->webhook()->assertOk();
         $this->assertSame('reussi', $x->fresh()->status);
-        $this->assertSame(0, Payment::count());
-        Livewire::actingAs($essai->user)->test(PaiementRetour::class, ['paiement' => $x])->assertSee('Paiement d’essai réussi')->assertDontSee('Mon reçu');
+        $this->assertSame(0, ResourcePurchase::count());
+        Livewire::actingAs($essai->user)->test(PaiementRetour::class, ['paiement' => $x])->assertSee('Paiement d’essai réussi')->assertDontSee('Télécharger mon livre');
     }
 
     public function test_reglages_cle_essayee_chiffree_et_jamais_renvoyee(): void
@@ -180,6 +197,6 @@ class PaiementEnLigneTest extends TestCase
         Livewire::test(Parametres::class)->call('deconnecterXpaye');
         $this->assertFalse(app(XpayeClient::class)->configured());
         $s = $this->makeStudent();
-        Livewire::actingAs($s->user)->test(Paiements::class)->assertDontSee('Payer en ligne')->assertSee('Comment payer');
+        Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('voir', $this->livre()->id)->assertDontSee('Payer en ligne')->assertSee('Acheter');
     }
 }

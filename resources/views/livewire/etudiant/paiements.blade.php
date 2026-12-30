@@ -8,20 +8,6 @@
     <x-kpi label="Versements" :value="$s->payments->count()" icon="fa-receipt" tone="info" sub="Reçus disponibles" />
   </div>
 
-    @if ($enLigne && $s->balance())
-    <x-panel title="Payer en ligne">
-      <form wire:submit="payerEnLigne" class="pay-form">
-        <div class="pay-champ"><label class="form-label" for="pay-montant">Montant à payer</label>
-        <div class="input-group"><input id="pay-montant" class="form-control @error('montant') is-invalid @enderror" type="number" inputmode="numeric" min="1" max="{{ $s->balance() }}" wire:model="montant"><span class="input-group-text">FCFA</span></div>
-        @error('montant')<div class="small text-danger mt-1">{{ $message }}</div>@enderror
-        @error('xpaye')<div class="small text-danger mt-1" role="alert">{{ $message }}</div>@enderror
-        </div>
-        <button class="btn btn-primary" type="submit" wire:loading.attr="disabled"><i class="fa-solid fa-lock"></i><span wire:loading.remove wire:target="payerEnLigne">Payer maintenant</span><span wire:loading wire:target="payerEnLigne">Ouverture…</span></button>
-        <p class="small muted mt-2 mb-0">Vous payez sur la page sécurisée de XPaye, avec les moyens proposés. Votre solde et votre reçu se mettent à jour dès la confirmation.</p>
-      </form>
-    </x-panel>
-    @endif
-
   <x-panel title="Mon solde après versements">
     <div class="lib-dl mb-3">
       <div class="lib-dl-row"><span>Montant total des formations</span><b>{{ fcfa($due) }}</b></div>
@@ -52,7 +38,7 @@
         @endforelse
       </x-panel>
     </div>
-    <x-panel :title="$enLigne ? 'Payer autrement' : 'Comment payer ?'">
+    <x-panel title="Comment payer ?">
       <ol class="ps-3 mb-3 small d-flex flex-column gap-2">
         <li>Payez par <b>Orange Money, MTN MoMo, Moov Money ou Wave</b>, ou en espèces à l'accueil.</li>
         <li>Indiquez votre matricule <b class="mono">{{ $s->matricule }}</b> en motif.</li>

@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Paiement en ligne passé par XPaye. Il ne devient un versement ou un achat qu'une fois confirmé par XPaye. */
+/** Paiement en ligne passé par XPaye. Il sert uniquement aux livres et n'ouvre l'achat qu'une fois confirmé par XPaye. */
 class OnlinePayment extends Model
 {
     protected $guarded = ['id'];
@@ -37,14 +37,9 @@ class OnlinePayment extends Model
         return $this->belongsTo(Resource::class);
     }
 
-    public function payment(): BelongsTo
-    {
-        return $this->belongsTo(Payment::class);
-    }
-
     public function objet(): string
     {
-        return $this->kind === 'livre' ? 'Livre : '.($this->resource?->title ?? 'retiré') : 'Formation';
+        return 'Livre : '.($this->resource?->title ?? 'retiré');
     }
 
     /** « wave_ci » → « Wave ». */

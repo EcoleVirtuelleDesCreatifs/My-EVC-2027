@@ -41,7 +41,7 @@
         <div class="mt-3" style="max-width:280px"><label class="form-label" for="resource-price">Montant *</label>
           <div class="input-group"><input id="resource-price" class="form-control @error('r.price') is-invalid @enderror" type="number" inputmode="numeric" min="100" max="1000000" step="1" wire:model="r.price" placeholder="5000"><span class="input-group-text">FCFA</span></div>
           @error('r.price')<div class="small text-danger mt-1">{{ $message }}</div>@enderror</div>
-        <p class="small muted mt-2 mb-0">L’étudiant déclare son paiement depuis la bibliothèque. Le téléchargement s’ouvre quand vous le confirmez dans « Finances › Ventes de livres ».</p>
+        <p class="small muted mt-2 mb-0">L’étudiant paie ce montant exact, sans pouvoir le modifier. Payé en ligne, le livre s’ouvre tout seul ; payé autrement, il s’ouvre quand vous confirmez dans « Finances › Ventes de livres ».</p>
       @endif
     </x-panel>
     @endif

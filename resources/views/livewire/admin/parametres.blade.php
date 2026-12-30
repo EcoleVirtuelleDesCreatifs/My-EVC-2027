@@ -16,7 +16,7 @@
       <div><button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk"></i>Enregistrer</button></div>
     </form>
   </x-panel>
-  <div id="xpaye"><x-panel title="Paiement en ligne XPaye" sub="Les étudiants paient leur formation et leurs livres ; les paiements confirmés sont enregistrés automatiquement.">
+  <div id="xpaye"><x-panel title="Paiement en ligne XPaye" sub="Pour les livres payants de la bibliothèque uniquement, au prix que vous fixez sur chaque livre. Le téléchargement s’ouvre dès le paiement confirmé.">
     @if ($xp['cle'])
       @php($live = str_starts_with($xp['cle'], 'xp_live_'))
       <div class="lib-dl mb-3">

@@ -17,10 +17,10 @@
         <td class="small">{{ $x->method ? $x->moyen() : '—' }}</td>
         <td class="text-end fw-sb text-nowrap">{{ fcfa($x->amount) }}@if ($x->fee)<div class="small muted">frais {{ fcfa($x->fee) }}</div>@endif</td>
         <td><x-pill :tone="\App\Models\OnlinePayment::STATUSES[$x->status][1]">{{ \App\Models\OnlinePayment::STATUSES[$x->status][0] }}</x-pill></td>
-        <td class="table-actions text-nowrap">@if ($x->payment)<a class="btn btn-quiet btn-sm" href="{{ route('pdf.recu', $x->payment) }}" target="_blank"><i class="fa-solid fa-file-pdf"></i>Reçu</a>@elseif (! in_array($x->status, ['reussi', 'a_verifier']) && $x->provider_id)<button class="btn btn-ghost btn-sm" wire:click="verifier({{ $x->id }})" wire:loading.attr="disabled">Vérifier</button>@endif</td>
+        <td class="table-actions text-nowrap">@if (! in_array($x->status, ['reussi', 'a_verifier']) && $x->provider_id)<button class="btn btn-ghost btn-sm" wire:click="verifier({{ $x->id }})" wire:loading.attr="disabled">Vérifier</button>@endif</td>
       </tr>
     @empty
-      <tr><td colspan="7"><x-empty title="Aucun paiement en ligne" text="Les paiements des étudiants par XPaye s’afficheront ici." /></td></tr>
+      <tr><td colspan="7"><x-empty title="Aucun paiement en ligne" text="Les livres payés par XPaye s’afficheront ici." /></td></tr>
     @endforelse
   </tbody></table></div></div>
   <div class="mt-3">{{ $items->links() }}</div>
