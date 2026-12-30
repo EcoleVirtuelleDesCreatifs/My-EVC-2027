@@ -159,6 +159,16 @@ class FileController extends Controller
         abort_unless($allowed, 403);
     }
 
+    public function studio(Request $request, \App\Models\StudioGroupe $groupe)
+    {
+        $u = $request->user();
+        abort_unless($u->can('admin.projets') || ($u->space() === 'formateur' && in_array($groupe->formation_id, $u->taughtFormationIds()))
+            || ($u->student && $groupe->membres()->where('student_id', $u->student->id)->exists()), 403);
+        abort_unless($groupe->path && Storage::disk('local')->exists($groupe->path), 404, 'Ce fichier n’est plus disponible.');
+
+        return Storage::disk('local')->download($groupe->path, $groupe->original_name);
+    }
+
     public function finalReport(Request $request, \App\Models\FinalReport $report)
     {
         $u = $request->user();

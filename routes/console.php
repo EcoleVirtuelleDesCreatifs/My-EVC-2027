@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Schedule;
    * * * * * cd /chemin/vers/my-evc && php artisan schedule:run >> /dev/null 2>&1 */
 Schedule::command('evc:penalites')->dailyAt('06:00')->timezone('Africa/Abidjan')->withoutOverlapping();
 Schedule::command('evc:relances')->dailyAt('08:30')->timezone('Africa/Abidjan')->withoutOverlapping();
+Schedule::command('evc:excellence')->dailyAt('08:50')->timezone('Africa/Abidjan')->withoutOverlapping();
 Schedule::command('evc:stages')->dailyAt('08:40')->timezone('Africa/Abidjan')->withoutOverlapping();
 Schedule::command('evc:projets-auto')->everyMinute()->withoutOverlapping();
 Schedule::command('evc:paiements')->everyFiveMinutes()->withoutOverlapping();

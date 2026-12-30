@@ -13,7 +13,7 @@ class Promotion extends Model
 
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'ends_on' => 'date'];
+        return ['starts_on' => 'date', 'ends_on' => 'date', 'excellence' => 'boolean'];
     }
 
     public function students(): HasMany

@@ -42,7 +42,7 @@ class Formations extends Page
 
     public function nouvelleSession(): void
     {
-        $this->p = ['name' => 'Session '.ucfirst(now()->addMonth()->translatedFormat('F Y')), 'starts_on' => now()->addMonth()->startOfMonth()->toDateString(), 'ends_on' => now()->addMonths(5)->startOfMonth()->toDateString(), 'status' => 'ouverte'];
+        $this->p = ['name' => 'Session '.ucfirst(now()->addMonth()->translatedFormat('F Y')), 'starts_on' => now()->addMonth()->startOfMonth()->toDateString(), 'ends_on' => now()->addMonths(5)->startOfMonth()->toDateString(), 'status' => 'ouverte', 'excellence' => false];
         $this->editP = null;
         $this->newP = true;
     }
@@ -50,14 +50,14 @@ class Formations extends Page
     public function modifierSession(int $id): void
     {
         $x = Promotion::findOrFail($id);
-        $this->p = ['name' => $x->name, 'starts_on' => $x->starts_on->toDateString(), 'ends_on' => $x->ends_on->toDateString(), 'status' => $x->status];
+        $this->p = ['name' => $x->name, 'starts_on' => $x->starts_on->toDateString(), 'ends_on' => $x->ends_on->toDateString(), 'status' => $x->status, 'excellence' => $x->excellence];
         $this->editP = $id;
         $this->newP = true;
     }
 
     public function enregistrerSession(): void
     {
-        $this->validate(['p.name' => 'required|string|max:80', 'p.starts_on' => 'required|date', 'p.ends_on' => 'required|date|after:p.starts_on', 'p.status' => 'required|in:'.implode(',', array_keys(Promotion::STATUSES))],
+        $this->validate(['p.name' => 'required|string|max:80', 'p.starts_on' => 'required|date', 'p.ends_on' => 'required|date|after:p.starts_on', 'p.status' => 'required|in:'.implode(',', array_keys(Promotion::STATUSES)), 'p.excellence' => 'boolean'],
             [], ['p.ends_on' => 'date de fin', 'p.starts_on' => 'date de début']);
         $x = Promotion::updateOrCreate(['id' => $this->editP], $this->p);
         AuditLog::record($this->editP ? 'Session modifiée' : 'Session créée', $x->name);

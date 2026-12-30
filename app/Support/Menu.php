@@ -51,13 +51,14 @@ class Menu
         $reco = $s && RecoProject::ouvertsPour($s->id)->isNotEmpty();   // masqué tant qu'aucune entreprise n'est attribuée
         $rapport = $s ? max(0, $s->formations->count() - $s->finalReports()->whereIn('formation_id', $fids)->whereIn('status', ['depose', 'valide'])->count()) : 0;
 
+        $excellence = $s && \App\Livewire\Etudiant\Excellence::visible($s);
         $stage = $s && $s->formations->contains(fn ($f) => $s->stageRequis($f));
         $stageAFaire = $s ? $s->conventions->filter->attendEtudiant()->count() : 0;
 
         $flat = array_values(array_filter([['etudiant.accueil', 'Accueil', 'fa-house-chimney'], ['etudiant.cours', 'Mes cours', 'fa-calendar-days'], ['etudiant.projets', 'Mes projets', 'fa-pen-nib', $open],
             ['myevc.messagerie', 'Messages', 'fa-message', Conversation::unreadCount($u)], ['etudiant.paiements', 'Paiements', 'fa-credit-card']]));
         $formation = array_values(array_filter([['etudiant.demarrage', 'Outils de démarrage', 'fa-toolbox'], ['etudiant.quiz', 'Quiz', 'fa-list-check', $quiz], ['etudiant.webtv', 'Vidéos des cours', 'fa-tv'],
-            $reco ? ['etudiant.reco', 'RECO 60', 'fa-hourglass-half'] : null, $stage ? ['etudiant.convention', 'E-convention', 'fa-file-contract', $stageAFaire] : null, ['etudiant.rapport', 'Rapport de fin', 'fa-file-signature', $rapport], ['etudiant.bibliotheque', 'Bibliothèque', 'fa-book-bookmark', $new]]));
+            $excellence ? ['etudiant.excellence', 'EVC Excellence', 'fa-trophy'] : null, $reco ? ['etudiant.reco', 'RECO 60', 'fa-hourglass-half'] : null, $stage ? ['etudiant.convention', 'E-convention', 'fa-file-contract', $stageAFaire] : null, ['etudiant.rapport', 'Rapport de fin', 'fa-file-signature', $rapport], ['etudiant.bibliotheque', 'Bibliothèque', 'fa-book-bookmark', $new]]));
         $vitrine = [['etudiant.portfolio', 'Mon portfolio', 'fa-swatchbook'], ['etudiant.publications', 'Mes publications', 'fa-images'], ['etudiant.dossier', 'Mon dossier pro', 'fa-id-card-clip'], ['etudiant.offres', 'Offres d’emploi', 'fa-briefcase'], ['etudiant.certificat', 'Certificat', 'fa-award']];
 
         if (LectureSeule::applies($u)) {
@@ -84,10 +85,19 @@ class Menu
         return [
             ['', [['formateur.accueil', 'Accueil', 'fa-house-chimney'], ['formateur.seances', 'Séances et appel', 'fa-calendar-days'], ['formateur.corrections', 'Corrections', 'fa-pen-to-square', $pending],
                 ['projets.echanges', 'Échanges projets', 'fa-comments'], ['myevc.messagerie', 'Messages', 'fa-message', Conversation::unreadCount($u)]], false],
-            ['Pédagogie', array_values(array_filter([$hasReco ? ['formateur.reco', 'RECO 60', 'fa-hourglass-half', $reco] : null, ['formateur.quiz', 'Quiz', 'fa-list-check'], ['formateur.webtv', 'Web TV', 'fa-tv'],
+            ['Pédagogie', array_values(array_filter([['formateur.excellence', 'EVC Excellence', 'fa-trophy', self::excellence($fids)], $hasReco ? ['formateur.reco', 'RECO 60', 'fa-hourglass-half', $reco] : null, ['formateur.quiz', 'Quiz', 'fa-list-check'], ['formateur.webtv', 'Web TV', 'fa-tv'],
                 ['formateur.bibliotheque', 'Bibliothèque', 'fa-book-bookmark']])), true],
             ['Plus', [['myevc.profil', 'Mon profil', 'fa-user']], true],
         ];
+    }
+
+    /** Dépôts à contrôler, projets au jury, reports demandés et passages à noter. */
+    private static function excellence(?array $fids = null): int
+    {
+        $f = fn ($q) => $q->when($fids !== null, fn ($w) => $w->whereIn('formation_id', $fids));
+
+        return $f(\App\Models\StudioGroupe::whereIn('status', ['depose', 'jury']))->count()
+            + $f(\App\Models\StudioIntensif::where(fn ($q) => $q->where('status', 'report_demande')->orWhere(fn ($w) => $w->where('status', 'convoque')->where('starts_at', '<', now()))))->count();
     }
 
     private static function entreprise(): array
@@ -121,6 +131,7 @@ class Menu
                 ['admin.projets', 'Projets', 'fa-palette', fn () => Assignment::where('status', 'soumis')->count(), 'projets'],
                 ['projets.echanges', 'Échanges projets', 'fa-comments', null, 'projets'],
                 ['admin.disponibilite', 'Disponibilité', 'fa-user-clock', null, 'projets'],
+                ['admin.excellence', 'EVC Excellence', 'fa-trophy', fn () => self::excellence(), 'projets'],
                 ['admin.reco', 'RECO 60', 'fa-hourglass-half', fn () => RecoProject::where('status', 'rendu')->count(), 'reco'],
                 ['admin.quiz', 'Quiz', 'fa-list-check', null, 'qcm'],
                 ['admin.webtv', 'Web TV', 'fa-tv', null, 'webtv'],

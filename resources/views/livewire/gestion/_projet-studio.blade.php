@@ -1,0 +1,3 @@
+<div class="col-12"><label class="form-label" for="gp">Projet</label><input class="form-control @error('f.projet') is-invalid @enderror" id="gp" wire:model="f.projet" placeholder="Ex. Campagne de lancement d’une marque locale">@error('f.projet')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+<div class="col-12"><label class="form-label" for="gb">Brief</label><textarea class="form-control" id="gb" rows="4" wire:model="f.brief"></textarea></div>
+<div class="col-sm-6"><label class="form-label" for="gd">Dépôt attendu le</label><input class="form-control @error('f.due_on') is-invalid @enderror" type="date" id="gd" wire:model="f.due_on">@error('f.due_on')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>

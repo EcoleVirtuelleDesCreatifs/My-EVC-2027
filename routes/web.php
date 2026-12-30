@@ -103,6 +103,7 @@ Route::prefix('myevc')->group(function () {
         Route::get('/fichiers/outil/{tool}', [FileController::class, 'starterTool'])->name('fichier.outil');
         Route::get('/fichiers/depense/{expense}', [FileController::class, 'expenseReceipt'])->name('fichier.depense');
         Route::get('/fichiers/achat-livre/{achat}', [FileController::class, 'achat'])->name('fichier.achat');
+        Route::get('/fichiers/studio/{groupe}', [FileController::class, 'studio'])->name('fichier.studio');
         Route::get('/fichiers/rapport/{report}', [FileController::class, 'finalReport'])->name('fichier.rapport');
         Route::get('/fichiers/convention/{file}', [\App\Http\Controllers\ConventionController::class, 'fichier'])->name('fichier.convention');
         Route::get('/fichiers/dossier/{student}/{kind}', [FileController::class, 'dossier'])->name('fichier.dossier');
@@ -146,6 +147,7 @@ Route::prefix('myevc')->group(function () {
             Route::get('/certificat', Etudiant\Certificat::class)->name('certificat');
             Route::get('/videos', Etudiant\WebTv::class)->name('webtv');
             Route::get('/videos/{video}', Etudiant\Video::class)->name('video');
+            Route::get('/excellence', Etudiant\Excellence::class)->name('excellence');
             Route::get('/reco-60', Etudiant\Reco::class)->name('reco');
             Route::get('/quiz', Etudiant\Quiz::class)->middleware('formation.active')->name('quiz');
             Route::get('/quiz/{quiz}', Etudiant\QuizPassage::class)->middleware('formation.active')->name('quiz.passer');
@@ -161,6 +163,7 @@ Route::prefix('myevc')->group(function () {
             Route::get('/bibliotheque/nouvelle', Admin\RessourceEditeur::class)->name('ressource.nouvelle');
             Route::get('/bibliotheque/{resource}/modifier', Admin\RessourceEditeur::class)->name('ressource.modifier');
             Route::get('/webtv', Gestion\WebTv::class)->name('webtv');
+            Route::get('/excellence', Gestion\Excellence::class)->name('excellence');
             Route::get('/reco-60', Gestion\Reco::class)->name('reco');
             Route::get('/reco-60/{project}', Gestion\RecoFiche::class)->name('reco.fiche');
             Route::get('/quiz', Gestion\Quiz::class)->name('quiz');
@@ -187,6 +190,7 @@ Route::prefix('myevc')->group(function () {
             Route::get('/projets', Admin\Projets::class)->middleware('can:admin.projets')->name('projets');
             Route::get('/projets/nouveau', Admin\ProjetEditeur::class)->middleware('can:admin.projets')->name('projet.nouveau');
             Route::get('/projets/{project}/modifier', Admin\ProjetEditeur::class)->middleware('can:admin.projets')->name('projet.modifier');
+            Route::get('/excellence', Gestion\Excellence::class)->middleware('can:admin.projets')->name('excellence');
             Route::get('/portfolios', Admin\Portfolios::class)->middleware('can:admin.etudiants')->name('portfolios');
             Route::get('/portfolios/{student}', Admin\PortfolioEtudiant::class)->middleware('can:admin.etudiants')->name('portfolio');
             Route::get('/dossiers-publications', Admin\DossiersPublications::class)->middleware('can:admin.etudiants')->name('dossiers');

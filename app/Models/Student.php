@@ -424,6 +424,13 @@ class Student extends Model
             $checks['Stage validé (convention et rapport)'] = $this->conventions()->where('formation_id', $f->id)->whereIn('status', Convention::ACQUIS)->exists();
         }
 
+        if (\App\Services\ExcellenceService::concerne($this, $f)) {
+            unset($checks['RECO 60 évalué']);   // remplacé par « Studio Creative ou RECO 60 »
+            foreach (array_slice(app(\App\Services\ExcellenceService::class)->bilan($this, $f)['conditions'], 3) as [$label, $ok]) {
+                $checks[$label] = $ok;
+            }
+        }
+
         return $checks;
     }
 

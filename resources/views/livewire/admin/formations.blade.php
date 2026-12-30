@@ -21,7 +21,7 @@
     <x-slot:tools><button class="btn btn-primary btn-sm" wire:click="nouvelleSession"><i class="fa-solid fa-plus"></i>Nouvelle session</button></x-slot:tools>
     <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Session</th><th>Début</th><th>Fin</th><th class="text-end">Étudiants</th><th>Statut</th><th></th></tr></thead><tbody>
       @foreach ($promotions as $p)
-        <tr><td class="fw-sb">{{ $p->name }}</td><td>{{ $p->starts_on->translatedFormat('j M Y') }}</td><td>{{ $p->ends_on->translatedFormat('j M Y') }}</td><td class="text-end">{{ $p->students_count }}</td>
+        <tr><td class="fw-sb">{{ $p->name }}@if ($p->excellence) <x-pill tone="info" nodot>Excellence</x-pill>@endif</td><td>{{ $p->starts_on->translatedFormat('j M Y') }}</td><td>{{ $p->ends_on->translatedFormat('j M Y') }}</td><td class="text-end">{{ $p->students_count }}</td>
           <td><x-pill :tone="['ouverte' => 'info', 'en_cours' => 'ok', 'terminee' => 'mute'][$p->status]">{{ \App\Models\Promotion::STATUSES[$p->status] }}</x-pill></td>
           <td class="table-actions"><button class="btn btn-quiet btn-sm btn-icon" wire:click="modifierSession({{ $p->id }})" aria-label="Modifier"><i class="fa-solid fa-pen"></i></button><button class="btn btn-quiet btn-sm btn-icon text-danger" wire:click="supprimerSession({{ $p->id }})" wire:confirm="Supprimer définitivement la session « {{ $p->name }} » ? Les sessions utilisées ne peuvent pas être supprimées." wire:loading.attr="disabled" aria-label="Supprimer la session" title="Supprimer la session"><i class="fa-solid fa-trash-can"></i></button></td></tr>
       @endforeach
@@ -51,6 +51,7 @@
         <div class="col-sm-6"><label class="form-label">Début</label><input class="form-control" type="date" wire:model="p.starts_on"></div>
         <div class="col-sm-6"><label class="form-label">Fin</label><input class="form-control" type="date" wire:model="p.ends_on">@error('p.ends_on')<div class="small text-danger">{{ $message }}</div>@enderror</div>
         <div class="col-12"><label class="form-label">Statut</label><select class="form-select" wire:model="p.status">@foreach (\App\Models\Promotion::STATUSES as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></div>
+        <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="exc" wire:model="p.excellence"><label class="form-check-label" for="exc">Programme EVC Excellence</label></div><div class="form-text">Les 8 conditions de certification s’appliquent à cette session. À activer avant les inscriptions : rien n’est rétroactif.</div></div>
       </div>
       <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="enregistrerSession">Enregistrer</button></x-slot:footer>
     </x-modal>
