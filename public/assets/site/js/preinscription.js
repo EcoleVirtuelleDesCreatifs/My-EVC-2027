@@ -52,7 +52,7 @@ const miss=document.createElement('p');miss.className='pi-miss';miss.setAttribut
 const NAMES={c1:'conditions d’inscription',c2:'données personnelles',c4:'conditions du certificat',c3:'droit à l’image',Photo:'photo d’identité',Formations:'formation'};
 const nameOf=el=>NAMES[el.id]||NAMES[el.name]||el.name.replace(/^Contact - (.+)$/,(m,x)=>x+' (contact d’urgence)').toLowerCase();
 function why(el){const v=el.validity;
-  if(v.valueMissing) return el.type==='checkbox'?'Cochez cette case pour continuer.':'Ce champ est obligatoire.';
+  if(v.valueMissing) return el.type==='checkbox'?'Cochez cette case pour continuer.':'Champ obligatoire.';
   if(v.typeMismatch) return 'Vérifiez l’adresse e-mail (exemple : nom@gmail.com).';
   if(v.tooShort) return `Écrivez au moins ${el.minLength} caractères (${el.value.length} pour le moment).`;
   if(v.rangeUnderflow) return 'Choisissez la date d’aujourd’hui ou une date à venir.';
@@ -72,7 +72,7 @@ function valid(i){const s=steps[i],manque=[],seen=new Set();
       box.classList.toggle('bad',!ok);fieldMsg(box,ok?'':'Choisissez une réponse.');if(!ok) manque.push(nameOf(el));return}
     const ok=el.checkValidity();mark(el,ok);if(!ok) manque.push(nameOf(el))});
   $$('[data-need-files]',s).filter(g=>!g.closest('[hidden]')).forEach(g=>{const n=g.dataset.needFiles,ok=(files[n]||[]).length>0;g.classList.toggle('bad',!ok);err(n,!ok);if(!ok) manque.push(n.toLowerCase())});
-  miss.hidden=!manque.length;
+  miss.hidden=true;void miss.offsetWidth;miss.hidden=!manque.length;   // relance l'animation à chaque essai
   miss.textContent=manque.length?`Pour continuer, complétez : ${manque.slice(0,3).join(', ')}${manque.length>3?` et ${manque.length-3} autre${manque.length>4?'s':''}`:''}.`:'';
   if(manque.length){const b=s.querySelector('.is-invalid,.bad,.pi-err.on');if(b) b.scrollIntoView({behavior:'smooth',block:'center'})}
   return !manque.length}
@@ -100,7 +100,7 @@ function render(name){const list=files[name]||[];const inp=form.querySelector(`i
 const LIMIT={file:+form.dataset.maxFile||10485760,total:+form.dataset.maxTotal||8388608};
 const MARGIN=262144;
 function note(msg){let box=$('#piErr');if(!box){box=document.createElement('div');box.id='piErr';box.className='alert alert-danger mt-3';box.setAttribute('role','alert');form.appendChild(box)}
-  box.hidden=!msg;box.textContent=msg||''}
+  box.hidden=!msg;box.textContent=msg||'';if(msg) box.scrollIntoView({behavior:'smooth',block:'center'})}
 async function shrink(f){
   if(f.type==='application/pdf'||(f.type&&!/^image\//.test(f.type))||(f.size<=700*1024&&/^image\/(jpeg|png|webp)$/.test(f.type)))return f;
   try{const bmp=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
