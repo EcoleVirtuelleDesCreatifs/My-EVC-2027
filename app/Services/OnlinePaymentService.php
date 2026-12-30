@@ -29,7 +29,31 @@ class OnlinePaymentService
             && ($this->client->live() || ($student->matricule && $student->matricule === Setting::get('xpaye_matricule_test')));
     }
 
-    /** Le montant est toujours le prix fixé par l'administration ; l'étudiant ne le choisit pas. */
+    /** Taux des frais XPaye ajoutés au prix, en pourcentage ; 0 = l'école les prend à sa charge. */
+    public static function taux(): float
+    {
+        return min(20.0, max(0.0, (float) Setting::get('xpaye_frais', '5')));
+    }
+
+    /**
+     * Total à payer pour que l'école reçoive au moins le prix du livre une fois les frais retenus.
+     * XPaye prélève son pourcentage sur le total : 5 500 FCFA à 5 % donnent 5 790 FCFA. Arrondi à 5 FCFA.
+     */
+    public static function total(int $prix): int
+    {
+        $taux = (int) round(self::taux() * 100);   // centièmes de pourcent : calcul en entiers
+        if ($prix < 1 || $taux === 0) {
+            return $prix;
+        }
+        $total = intdiv(intdiv($prix * 10000, 10000 - $taux), 5) * 5;
+        while ($total - (int) ceil($total * $taux / 10000) < $prix) {
+            $total += 5;
+        }
+
+        return $total;
+    }
+
+    /** Le montant est toujours calculé à partir du prix fixé par l'administration ; l'étudiant ne le choisit pas. */
     public function payerLivre(Student $student, Resource $livre): string
     {
         if ($student->aAchete($livre->id)) {
@@ -45,12 +69,13 @@ class OnlinePaymentService
     /** Adresse de la page de paiement ; reprend celle déjà ouverte pour le même livre au même prix. */
     private function ouvrir(Student $student, Resource $livre): string
     {
-        $montant = (int) $livre->price;
-        abort_unless($montant > 0, 404);
+        abort_unless($livre->isPaid(), 404);
+        $prix = (int) $livre->price;
+        $montant = self::total($prix);
         if (! $this->disponiblePour($student)) {
             throw ValidationException::withMessages(['xpaye' => 'Le paiement en ligne n’est pas disponible pour le moment.']);
         }
-        $ouvert = OnlinePayment::where(['student_id' => $student->id, 'kind' => 'livre', 'resource_id' => $livre->id, 'amount' => $montant, 'status' => 'cree', 'livemode' => $this->client->live()])
+        $ouvert = OnlinePayment::where(['student_id' => $student->id, 'kind' => 'livre', 'resource_id' => $livre->id, 'amount' => $montant, 'price' => $prix, 'status' => 'cree', 'livemode' => $this->client->live()])
             ->whereNotNull('checkout_url')->where('expires_at', '>', now()->addMinutes(3))->latest('id')->first();
         if ($ouvert) {
             return $ouvert->checkout_url;
@@ -60,7 +85,7 @@ class OnlinePaymentService
         }
         // Chiffres et lettres a-f seulement : XPaye refuse les références contenant le mot « test ».
         $x = OnlinePayment::create(['reference' => 'EVC-'.now()->format('ymd').'-'.strtoupper(bin2hex(random_bytes(6))), 'student_id' => $student->id, 'kind' => 'livre',
-            'resource_id' => $livre->id, 'amount' => $montant, 'livemode' => $this->client->live()]);
+            'resource_id' => $livre->id, 'amount' => $montant, 'price' => $prix, 'livemode' => $this->client->live()]);
         $retour = route('etudiant.paiement.retour', $x);
         try {
             $r = $this->client->appel('post', '/checkout/sessions', [
@@ -145,7 +170,7 @@ class OnlinePaymentService
             return;
         }
         $ref = $x->operator_reference ?: $x->provider_id;
-        $achat = $x->resource ? app(LibrairieService::class)->acheterEnLigne($x->student, $x->resource, $x->amount, $ref) : null;
+        $achat = $x->resource ? app(LibrairieService::class)->acheterEnLigne($x->student, $x->resource, $x->prix(), $ref) : null;
         if (! $achat) {
             $this->signaler($x, 'Ce livre était déjà acheté ou a été retiré : paiement reçu en double, à rembourser.');
 

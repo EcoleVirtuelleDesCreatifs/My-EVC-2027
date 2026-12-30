@@ -37,6 +37,12 @@ class OnlinePayment extends Model
         return $this->belongsTo(Resource::class);
     }
 
+    /** Prix du livre, hors frais de paiement. */
+    public function prix(): int
+    {
+        return (int) ($this->price ?? $this->amount);
+    }
+
     public function objet(): string
     {
         return 'Livre : '.($this->resource?->title ?? 'retiré');

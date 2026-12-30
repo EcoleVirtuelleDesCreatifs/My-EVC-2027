@@ -38,10 +38,18 @@
         <label class="form-check"><input class="form-check-input" type="radio" name="prix" wire:model.live.boolean="r.paid" value="1" @checked($r['paid'] ?? false)> Payant</label>
       </div>
       @if ($r['paid'] ?? false)
-        <div class="mt-3" style="max-width:280px"><label class="form-label" for="resource-price">Montant *</label>
-          <div class="input-group"><input id="resource-price" class="form-control @error('r.price') is-invalid @enderror" type="number" inputmode="numeric" min="100" max="1000000" step="1" wire:model="r.price" placeholder="5000"><span class="input-group-text">FCFA</span></div>
-          @error('r.price')<div class="small text-danger mt-1">{{ $message }}</div>@enderror</div>
-        <p class="small muted mt-2 mb-0">L’étudiant paie ce montant exact, sans pouvoir le modifier. Payé en ligne, le livre s’ouvre tout seul ; payé autrement, il s’ouvre quand vous confirmez dans « Finances › Ventes de livres ».</p>
+        @php($prix = is_numeric($r['price'] ?? null) && $r['price'] > 0 && $r['price'] <= 1000000 ? (int) $r['price'] : 0)
+        @php($totalPaye = \App\Services\OnlinePaymentService::total($prix))
+        <div class="prix-calc mt-3">
+          <div><label class="form-label" for="resource-price">Montant du livre *</label>
+            <div class="input-group"><input id="resource-price" class="form-control @error('r.price') is-invalid @enderror" type="number" inputmode="numeric" min="100" max="1000000" step="1" wire:model.live.debounce.250ms="r.price" placeholder="5000"><span class="input-group-text">FCFA</span></div></div>
+          <span class="prix-signe" aria-hidden="true">+</span>
+          <div><span class="form-label d-block">Frais XPaye ({{ str_replace('.', ',', (string) \App\Services\OnlinePaymentService::taux()) }} %)</span><output class="prix-val" for="resource-price">{{ $prix ? number_format($totalPaye - $prix, 0, ',', ' ').' FCFA' : '—' }}</output></div>
+          <span class="prix-signe" aria-hidden="true">=</span>
+          <div><span class="form-label d-block">Total payé par l’étudiant</span><output class="prix-val is-total" for="resource-price" aria-live="polite">{{ $prix ? number_format($totalPaye, 0, ',', ' ').' FCFA' : '—' }}</output></div>
+        </div>
+        @error('r.price')<div class="small text-danger mt-1">{{ $message }}</div>@enderror
+        <p class="small muted mt-2 mb-0">Indiquez le montant que vous voulez recevoir. En ligne, l’étudiant paie le total affiché, sans pouvoir le modifier. Payé en ligne, le livre s’ouvre tout seul ; payé autrement (sans ces frais), il s’ouvre quand vous confirmez dans « Finances › Ventes de livres ».</p>
       @endif
     </x-panel>
     @endif

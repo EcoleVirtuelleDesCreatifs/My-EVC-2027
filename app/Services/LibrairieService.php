@@ -72,7 +72,7 @@ class LibrairieService
             route('etudiant.ressource', $r), 'fa-book', 'ok', true, mailData: [
                 'titre' => 'Votre livre est prêt', 'categorie' => 'BIBLIOTHÈQUE EVC',
                 'introduction' => 'Merci pour votre achat. Votre paiement est confirmé et « '.$r->title.' » vous attend.',
-                'libelleMiseEnAvant' => 'MONTANT PAYÉ', 'miseEnAvant' => fcfa($achat->amount),
+                'libelleMiseEnAvant' => 'PRIX DU LIVRE', 'miseEnAvant' => fcfa($achat->amount),
                 'details' => array_filter(['Référence de l’achat' => $achat->reference(), 'Livre' => $r->title, 'Moyen de paiement' => $achat->method, 'Référence de transaction' => $achat->transaction_ref]),
                 'actionLabel' => 'Télécharger mon livre', 'conseil' => 'Ce livre reste téléchargeable depuis votre compte MY EVC, même après votre formation. Merci de ne pas le partager.',
             ])));

@@ -688,3 +688,7 @@ img.reco-logo.xl { background: #fff; }
 .bf-desc.project-brief { margin-bottom: 18px; } .bf-desc.project-brief > :last-child { margin-bottom: 0; }
 .pay-retour { max-width: 560px; margin: 24px auto; text-align: center; } .pay-retour h2 { font-size: 24px; margin: 16px 0 8px; } .pay-retour p { color: var(--muted); max-width: 44ch; margin-inline: auto; margin-bottom: 20px; }
 .pay-ico { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; font-size: 26px; padding: 0; }
+.prix-calc { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; } .prix-calc > div { flex: 1 1 180px; max-width: 260px; min-width: 0; }
+.prix-signe { font-weight: 700; font-size: 20px; line-height: 46px; color: var(--muted); }
+.prix-val { display: flex; align-items: center; min-height: 46px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2, rgba(128,128,128,.08)); font-weight: 600; white-space: nowrap; } .prix-val.is-total { background: var(--ok-soft); color: var(--ok); border-color: transparent; font-size: 17px; }
+@media (max-width: 575px) { .prix-calc { flex-direction: column; align-items: stretch; } .prix-calc > div { max-width: none; flex: none; } .prix-signe { line-height: 1; text-align: center; } }

@@ -15,7 +15,7 @@
         <td>{{ $x->student->user->name }}<div class="small muted mono">{{ $x->student->matricule }}</div></td>
         <td class="small">{{ $x->objet() }}@if (! $x->livemode) <x-pill tone="warn" nodot>Essai</x-pill>@endif @if ($x->message)<div class="muted">{{ $x->message }}</div>@endif</td>
         <td class="small">{{ $x->method ? $x->moyen() : '—' }}</td>
-        <td class="text-end fw-sb text-nowrap">{{ fcfa($x->amount) }}@if ($x->fee)<div class="small muted">frais {{ fcfa($x->fee) }}</div>@endif</td>
+        <td class="text-end fw-sb text-nowrap">{{ fcfa($x->amount) }}<div class="small muted">livre {{ fcfa($x->prix()) }}@if ($x->fee) · frais {{ fcfa($x->fee) }}@endif</div></td>
         <td><x-pill :tone="\App\Models\OnlinePayment::STATUSES[$x->status][1]">{{ \App\Models\OnlinePayment::STATUSES[$x->status][0] }}</x-pill></td>
         <td class="table-actions text-nowrap">@if (! in_array($x->status, ['reussi', 'a_verifier']) && $x->provider_id)<button class="btn btn-ghost btn-sm" wire:click="verifier({{ $x->id }})" wire:loading.attr="disabled">Vérifier</button>@endif</td>
       </tr>

@@ -45,7 +45,8 @@ class LibrairieTest extends TestCase
             ->set('r.title', 'La Carte')->set('r.description', '<h2>Sommaire</h2><p><b>Couleur</b><script>alert(1)</script></p>')
             ->set('couverture', UploadedFile::fake()->image('c.jpg', 1600, 2400))->set('fichier', UploadedFile::fake()->create('l.pdf', 20, 'application/pdf'))
             ->set('r.paid', true)->call('enregistrer')->assertHasErrors('r.price');
-        $ed->set('r.price', 7500)->call('enregistrer')->assertHasNoErrors();
+        $ed->set('r.price', 5500)->assertSee('290 FCFA')->assertSee('5 790 FCFA')->set('r.price', 'abc')->assertDontSee('5 790 FCFA');
+        $ed->set('r.price', 7500)->assertSee('7 895 FCFA')->call('enregistrer')->assertHasNoErrors();
         $r = Resource::where('title', 'La Carte')->firstOrFail();
         $this->assertSame(7500, (int) $r->price);
         $this->assertStringContainsString('<h2>Sommaire</h2>', $r->details);
@@ -77,7 +78,7 @@ class LibrairieTest extends TestCase
     {
         $r = $this->livre(['formation_id' => Formation::where('code', 'DG')->value('id')]);
         $this->actingAs($this->makeStaff('formateur', 'DG'));
-        Livewire::test(RessourceEditeur::class, ['resource' => $r])->assertDontSee('Montant *')->set('r.paid', false)->call('enregistrer')->assertHasNoErrors();
+        Livewire::test(RessourceEditeur::class, ['resource' => $r])->assertDontSee('Montant du livre')->set('r.paid', false)->call('enregistrer')->assertHasNoErrors();
         $this->assertSame(5000, (int) $r->fresh()->price);
     }
 

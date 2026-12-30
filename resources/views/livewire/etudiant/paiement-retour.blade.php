@@ -12,7 +12,9 @@
     <h2>{{ $titre }}</h2><p>{{ $texte }}</p>
     <div class="lib-dl text-start">
       <div class="lib-dl-row"><span>Objet</span><b>{{ $x->objet() }}</b></div>
-      <div class="lib-dl-row"><span>Montant</span><b>{{ fcfa($x->amount) }}</b></div>
+      @if ($x->amount > $x->prix())<div class="lib-dl-row"><span>Prix du livre</span><b>{{ fcfa($x->prix()) }}</b></div>
+      <div class="lib-dl-row"><span>Frais de paiement en ligne</span><b>{{ fcfa($x->amount - $x->prix()) }}</b></div>@endif
+      <div class="lib-dl-row"><span>Total</span><b>{{ fcfa($x->amount) }}</b></div>
       @if ($x->method)<div class="lib-dl-row"><span>Moyen</span><b>{{ $x->moyen() }}</b></div>@endif
       <div class="lib-dl-row"><span>Référence</span><b class="mono">{{ $x->reference }}</b></div>
     </div>

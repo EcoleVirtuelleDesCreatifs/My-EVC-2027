@@ -19,12 +19,15 @@ class Parametres extends Page
 
     public string $xpMatricule = '';
 
+    public string $xpFrais = '';
+
     public function mount(): void
     {
         foreach (array_keys(Setting::DEFAULTS) as $k) {
             $this->values[$k] = (string) Setting::get($k);
         }
         $this->xpMatricule = (string) Setting::get('xpaye_matricule_test');
+        $this->xpFrais = str_replace('.', ',', (string) OnlinePaymentService::taux());
     }
 
     public function enregistrer(): void
@@ -60,6 +63,13 @@ class Parametres extends Page
 
             return;
         }
+        $frais = str_replace(',', '.', trim($this->xpFrais));
+        if (! preg_match('/\A\d{1,2}(\.\d{1,2})?\z/', $frais) || (float) $frais > 20) {
+            $this->addError('xpFrais', 'Indiquez un pourcentage entre 0 et 20.');
+
+            return;
+        }
+        Setting::put('xpaye_frais', $frais);
         Setting::put('xpaye_matricule_test', $matricule ?: null);
         if ($cle !== '') {
             try {

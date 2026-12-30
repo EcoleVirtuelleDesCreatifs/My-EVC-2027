@@ -7,7 +7,14 @@
     @if ($enLigne)
       @error('xpaye')<p class="small text-danger mt-3 mb-0" role="alert">{{ $message }}</p>@enderror
       @error('achat')<p class="small text-danger mt-3 mb-0" role="alert">{{ $message }}</p>@enderror
-      <div class="bf-act"><button type="button" class="btn btn-primary btn-lg" wire:click="payerEnLigne" wire:loading.attr="disabled" wire:target="payerEnLigne"><i class="fa-solid fa-lock"></i>Payer en ligne · {{ fcfa($fiche->price) }}</button><button type="button" class="btn btn-quiet" wire:click="acheter">Payer autrement</button></div>
+      @if ($total > $fiche->price)
+      <div class="lib-dl mt-3">
+        <div class="lib-dl-row"><span>Prix du livre</span><b>{{ fcfa($fiche->price) }}</b></div>
+        <div class="lib-dl-row"><span>Frais de paiement en ligne</span><b>{{ fcfa($total - $fiche->price) }}</b></div>
+        <div class="lib-dl-row"><span>Total à payer</span><b>{{ fcfa($total) }}</b></div>
+      </div>
+      @endif
+      <div class="bf-act"><button type="button" class="btn btn-primary btn-lg" wire:click="payerEnLigne" wire:loading.attr="disabled" wire:target="payerEnLigne"><i class="fa-solid fa-lock"></i>Payer en ligne · {{ fcfa($total) }}</button><button type="button" class="btn btn-quiet" wire:click="acheter">Payer autrement</button></div>
     @else
     <div class="bf-act"><button type="button" class="btn btn-primary btn-lg" wire:click="acheter"><i class="fa-solid fa-cart-shopping"></i>Acheter · {{ fcfa($fiche->price) }}</button></div>
     @endif
