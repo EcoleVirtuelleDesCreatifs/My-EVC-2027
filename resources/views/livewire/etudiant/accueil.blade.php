@@ -52,7 +52,6 @@
     @foreach ($progress as $p)
       <div class="ep-row"><span class="ep-f"><x-fchip :code="$p['f']->code" /><span class="d-none d-sm-inline">{{ $p['f']->short_name }}</span></span><span class="ep-bar"><x-bar :pct="$p['pct']" :tone="'c-'.$p['f']->code" /></span><span class="ep-n">{{ $p['pct'] }} %</span></div>
     @endforeach
-    <div class="ep-foot"><span><i class="fa-solid fa-check"></i>{{ $validated }} / {{ $total }} projets validés</span><span><i class="fa-solid fa-user-check"></i>Assiduité {{ $s->attendanceRate() !== null ? $s->attendanceRate().' %' : 'pas de relevé' }}</span>
-      @if ($s->promotion)<span><i class="fa-regular fa-hourglass-half"></i>Fin de formation le {{ $s->promotion->ends_on->translatedFormat('j F Y') }}</span>@endif</div>
+    <div class="ep-foot"><span><i class="fa-solid fa-check"></i>{{ $validated }} / {{ $total }} projets validés</span><span><i class="fa-solid fa-user-check"></i>Assiduité {{ $s->attendanceRate() !== null ? $s->attendanceRate().' %' : 'pas de relevé' }}</span></div>
   </section>
 </div>

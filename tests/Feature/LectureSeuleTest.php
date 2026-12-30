@@ -56,4 +56,15 @@ class LectureSeuleTest extends TestCase
         $this->assertFalse($s->fresh()->isReadOnly());
         $this->actingAs($u->fresh())->get(route('etudiant.projets'))->assertOk();
     }
+
+    public function test_la_date_de_fin_de_formation_est_en_haut_de_l_accueil(): void
+    {
+        $this->seedBase();
+        $s = $this->makeStudent(['DG']);
+        $s->update(['access_until' => today()->addDays(10)]);
+        $this->actingAs($s->user)->get(route('etudiant.accueil'))->assertOk()
+            ->assertSeeInOrder(['Fin de votre formation', today()->addDays(10)->translatedFormat('F Y'), 'Dans 10 jours', 'Bonjour ', 'Ma progression']);
+        $s->update(['access_until' => today()->subDay()]);
+        $this->actingAs($s->user->fresh())->get(route('etudiant.accueil'))->assertDontSee('Fin de votre formation')->assertSee('Formation terminée le');
+    }
 }

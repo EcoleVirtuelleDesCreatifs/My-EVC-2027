@@ -85,6 +85,13 @@
           <a class="btn btn-primary btn-sm" href="{{ route('myevc.messagerie') }}" wire:navigate><i class="fa-solid fa-message"></i>Écrire à l’équipe</a>
         </div>
       @endif
+      @if ($current === 'etudiant.accueil' && ($fin = $u->student?->accessEndsOn()) && ! $u->student->isReadOnly())
+        @php($jours = (int) today()->diffInDays($fin->copy()->startOfDay()))
+        <section class="fin-form {{ $jours <= 14 ? 'is-near' : '' }}" aria-label="Fin de votre formation"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
+          <div><span>Fin de votre formation</span><b>{{ ($fin->day === 1 ? '1er' : $fin->day).' '.$fin->translatedFormat('F Y') }}</b></div>
+          <strong>{{ match (true) { $jours === 0 => 'Aujourd’hui', $jours === 1 => 'Demain', default => 'Dans '.$jours.' jours' } }}</strong>
+        </section>
+      @endif
       @if ($u->space() === 'etudiant' && $current !== 'myevc.notifications')
         <livewire:etudiant.alertes />
       @endif
