@@ -130,7 +130,7 @@ class WebTv extends Page
         $isNew = ! $x->exists;
         $x->save();
         if ($isNew && $x->published && $this->notifier) {
-            User::whereIn('id', \App\Models\Student::whereHas('enrollments', fn ($q) => $q->where('formation_id', $x->formation_id))->where('status', 'actif')->pluck('user_id'))->get()
+            User::whereIn('id', \App\Models\Student::whereHas('enrollments', fn ($q) => $q->where('formation_id', $x->formation_id)->where('enrollments.status', 'en_cours'))->actifs()->pluck('user_id'))->get()
                 ->each->notify(new Avis('Nouvelle vidéo', '« '.$x->title.' » est disponible dans la Web TV.', route('etudiant.video', $x), 'fa-tv', 'info'));
         }
         AuditLog::record($isNew ? 'Vidéo publiée' : 'Vidéo modifiée', 'Web TV — '.$x->title);

@@ -61,7 +61,7 @@ class QuizEditeur extends Page
         }
         $this->quiz->update(['published' => ! $this->quiz->published]);
         if ($this->quiz->published) {
-            User::whereIn('id', Student::whereHas('enrollments', fn ($q) => $q->where('formation_id', $this->quiz->formation_id))->where('status', 'actif')->pluck('user_id'))->get()
+            User::whereIn('id', Student::whereHas('enrollments', fn ($q) => $q->where('formation_id', $this->quiz->formation_id)->where('enrollments.status', 'en_cours'))->actifs()->pluck('user_id'))->get()
                 ->each->notify(new Avis('Nouveau quiz', '« '.$this->quiz->title.' » est disponible ('.$this->quiz->duration_min.' min).', route('etudiant.quiz.passer', $this->quiz), 'fa-list-check', 'cor'));
         }
         AuditLog::record($this->quiz->published ? 'Quiz publié' : 'Quiz dépublié', $this->quiz->title);

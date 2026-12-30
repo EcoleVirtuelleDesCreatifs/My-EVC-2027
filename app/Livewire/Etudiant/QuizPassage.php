@@ -23,7 +23,7 @@ class QuizPassage extends Page
 
     public function mount(Quiz $quiz): void
     {
-        abort_unless($quiz->published && $this->student()->formations->contains('id', $quiz->formation_id), 403);
+        abort_unless($quiz->published && $this->student()->enrollments()->where('formation_id', $quiz->formation_id)->where('status', 'en_cours')->exists(), 403);
         $open = $quiz->attempts()->where('student_id', $this->student()->id)->whereNull('submitted_at')->latest()->first();
         if ($open) {
             $this->attemptId = $open->id;

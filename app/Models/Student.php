@@ -38,7 +38,7 @@ class Student extends Model
 
     public function formations(): BelongsToMany
     {
-        return $this->belongsToMany(Formation::class, 'enrollments')->withPivot(['mode', 'status', 'promotion_id'])->orderBy('position');
+        return $this->belongsToMany(Formation::class, 'enrollments')->withPivot(['mode', 'status', 'promotion_id', 'ended_on'])->orderBy('position');
     }
 
     public function assignments(): HasMany
@@ -81,13 +81,21 @@ class Student extends Model
 
     private bool $accessEndComputed = false;
 
-    /** Fin de l'accès complet : date de prolongation fixée par l'administration, sinon fin de la dernière session suivie. */
+    /** Fin de l'accès complet : date de prolongation fixée par l'administration, sinon la fin la plus tardive parmi les formations de l'étudiant. */
     public function accessEndsOn(): ?\Illuminate\Support\Carbon
     {
         if (! $this->accessEndComputed) {
             $this->accessEndComputed = true;
-            $ids = $this->enrollments()->pluck('promotion_id')->map(fn ($id) => $id ?? $this->promotion_id)->push($this->promotion_id)->filter()->unique();
-            $end = Promotion::whereIn('id', $ids)->max('ends_on');
+            $ens = $this->enrollments()->with('promotion:id,ends_on')->get();
+            if ($ens->isEmpty()) {
+                $end = $this->promotion_id ? Promotion::whereKey($this->promotion_id)->value('ends_on') : null;
+            } else {
+                $ends = $ens->map(fn ($e) => $e->ended_on
+                    ?? ($e->status === 'en_cours'
+                        ? ($e->promotion_id ? $e->promotion?->ends_on : ($this->promotion_id ? Promotion::whereKey($this->promotion_id)->value('ends_on') : null))
+                        : $e->updated_at->toDateString()));
+                $end = $ends->contains(null) ? null : $ends->max();
+            }
             $this->accessEndCache = $this->access_until?->copy() ?? ($end ? \Illuminate\Support\Carbon::parse($end) : null);
         }
 
@@ -97,7 +105,57 @@ class Student extends Model
     /** Formation terminée : connexion possible, consultation seule, messagerie uniquement. */
     public function isReadOnly(): bool
     {
-        return ($end = $this->accessEndsOn()) !== null && $end->endOfDay()->isPast();
+        if (($end = $this->accessEndsOn()) !== null && $end->endOfDay()->isPast()) {
+            return true;
+        }
+        $ens = $this->enrollments()->select('status')->get();
+
+        return $ens->isNotEmpty() && $ens->every(fn ($e) => $e->status !== 'en_cours');
+    }
+
+    /**
+     * SQL : fin d'accès calculée par formation (comme accessEndsOn) — fin manuelle (ended_on) ou
+     * fin de la session de chaque inscription ; NULL si au moins une formation n'a pas de fin.
+     */
+    private const PROMO_END_SQL = "(SELECT CASE
+        WHEN COUNT(e.id) = 0 THEN (SELECT sp.ends_on FROM promotions sp WHERE sp.id = students.promotion_id)
+        WHEN SUM(COALESCE(e.ended_on, CASE WHEN e.status = 'en_cours' THEN p.ends_on ELSE DATE(e.updated_at) END) IS NULL) > 0 THEN NULL
+        ELSE MAX(COALESCE(e.ended_on, CASE WHEN e.status = 'en_cours' THEN p.ends_on ELSE DATE(e.updated_at) END))
+        END FROM enrollments e
+        LEFT JOIN promotions p ON p.id = COALESCE(e.promotion_id, students.promotion_id)
+        WHERE e.student_id = students.id)";
+
+    /** Étudiants dont la formation est terminée (access_until ou dernière session passée) — isReadOnly en SQL. */
+    public function scopeFormationTerminee(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
+    {
+        $today = now()->toDateString();
+
+        return $q->where(function ($w) use ($today) {
+            $w->where(fn ($x) => $x->whereNotNull('access_until')->whereDate('access_until', '<', $today))
+                ->orWhere(fn ($x) => $x->whereNull('access_until')->whereRaw(self::PROMO_END_SQL.' < ?', [$today]))
+                ->orWhere(fn ($x) => $x->whereHas('enrollments')
+                    ->whereDoesntHave('enrollments', fn ($e) => $e->where('status', 'en_cours')));
+        });
+    }
+
+    /** Étudiants encore en formation : pas de fin d'accès passée (ou prolongée à une date future). */
+    public function scopeFormationEnCours(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
+    {
+        $today = now()->toDateString();
+
+        return $q->where(fn ($w) => $w->whereNull('access_until')->orWhereDate('access_until', '>=', $today))
+            ->where(fn ($w) => $w->whereNotNull('access_until')
+                ->orWhereRaw(self::PROMO_END_SQL.' IS NULL')
+                ->orWhereRaw(self::PROMO_END_SQL.' >= ?', [$today]))
+            ->where(fn ($w) => $w->whereDoesntHave('enrollments')
+                ->orWhereHas('enrollments', fn ($e) => $e->where('status', 'en_cours')));
+    }
+
+    /** Étudiants réellement actifs : statut actif + formation en cours + compte créé et activé. */
+    public function scopeActifs(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
+    {
+        return $q->where('status', 'actif')->formationEnCours()
+            ->whereHas('user', fn ($u) => $u->whereNotNull('email_verified_at'));
     }
 
     public function finalReports(): HasMany
@@ -261,7 +319,7 @@ class Student extends Model
     /* ---------- Séances ---------- */
     public function seancesQuery(?array $formationIds = null)
     {
-        $ids = $formationIds ?? $this->formations->pluck('id')->all();
+        $ids = $formationIds ?? $this->enrollments()->where('status', 'en_cours')->pluck('formation_id')->all();
 
         return Seance::whereIn('formation_id', $ids)
             ->where(fn ($q) => $q->whereNull('promotion_id')->orWhere('promotion_id', $this->promotion_id))

@@ -82,6 +82,46 @@ class EtudiantFiche extends Page
     public function mount(): void
     {
         $this->accesJusquau = $this->student->access_until?->toDateString();
+        $this->sessionEdit = $this->student->promotion_id;
+    }
+
+    /** Session/promotion de l'étudiant : déplace l'étudiant et toutes ses inscriptions vers une autre session. */
+    public ?int $sessionEdit = null;
+
+    public function enregistrerSession(): void
+    {
+        abort_unless(auth()->user()->can('admin.etudiants'), 403);
+        $this->validate(['sessionEdit' => 'required|exists:promotions,id'], [], ['sessionEdit' => 'session']);
+        $p = \App\Models\Promotion::findOrFail($this->sessionEdit);
+        DB::transaction(function () use ($p) {
+            $this->student->update(['promotion_id' => $p->id]);
+            $this->student->enrollments()->update(['promotion_id' => $p->id]);
+            AuditLog::record('Session étudiant modifiée', $this->student->matricule.' — '.$p->name);
+        });
+        $this->student = $this->student->fresh();
+        $this->toast('Session mise à jour : '.$p->name.'. Les séances et la fin d’accès suivent la nouvelle session.');
+    }
+
+    /** Clôture une formation de l'étudiant (fin anticipée) — séances, projets et notifications de cette formation s'arrêtent. */
+    public function terminerFormation(int $formationId): void
+    {
+        abort_unless(auth()->user()->can('admin.etudiants'), 403);
+        $e = $this->student->enrollments()->where('formation_id', $formationId)->where('status', 'en_cours')->firstOrFail();
+        $e->update(['status' => 'terminee', 'ended_on' => now()->toDateString()]);
+        AuditLog::record('Formation terminée', $this->student->matricule.' — '.$e->formation->code.' (fin anticipée)');
+        $this->student->refresh();
+        $this->toast('Formation « '.$e->formation->code.' » clôturée pour cet étudiant.');
+    }
+
+    /** Rouvre une formation clôturée : l'étudiant la reprend là où elle en était. */
+    public function rouvrirFormation(int $formationId): void
+    {
+        abort_unless(auth()->user()->can('admin.etudiants'), 403);
+        $e = $this->student->enrollments()->where('formation_id', $formationId)->where('status', '!=', 'en_cours')->firstOrFail();
+        $e->update(['status' => 'en_cours', 'ended_on' => null]);
+        AuditLog::record('Formation rouverte', $this->student->matricule.' — '.$e->formation->code);
+        $this->student->refresh();
+        $this->toast('Formation « '.$e->formation->code.' » rouverte.');
     }
 
     public function relireRapport(int $reportId, bool $valide, \App\Services\FinalReportService $svc): void
@@ -112,6 +152,13 @@ class EtudiantFiche extends Page
     public string $reference = '';
 
     public string $date = '';
+
+    /* Échéancier : modification d'une échéance (acompte, solde…) */
+    public ?int $echEditId = null;
+
+    public ?int $echMontant = null;
+
+    public string $echDate = '';
 
     /* Attribution d'un projet */
     public bool $attribution = false;
@@ -238,6 +285,58 @@ class EtudiantFiche extends Page
         $this->toast('Versement enregistré : reçu '.$p->receipt_number.'.');
     }
 
+    public function ouvrirEcheance(int $id): void
+    {
+        abort_unless(auth()->user()->can('admin.finances'), 403);
+        $x = $this->student->schedules->firstWhere('id', $id);
+        abort_unless($x, 404);
+        $this->resetErrorBag();
+        $this->echEditId = $x->id;
+        $this->echMontant = $x->amount;
+        $this->echDate = $x->due_on->toDateString();
+    }
+
+    /**
+     * Modifie le montant et la date d'une échéance (acompte ou solde) : l'écart est reporté
+     * sur les autres échéances de la même formation pour garder le total inchangé.
+     */
+    public function enregistrerEcheance(): void
+    {
+        abort_unless(auth()->user()->can('admin.finances'), 403);
+        $x = $this->student->schedules->firstWhere('id', $this->echEditId);
+        abort_unless($x, 404);
+        $siblings = $this->student->schedules->where('formation_id', $x->formation_id)->where('id', '!=', $x->id);
+        $max = $siblings->isEmpty() ? 100_000_000 : (int) $siblings->sum('amount') + $x->amount;
+        $this->validate([
+            'echMontant' => 'required|integer|min:0|max:'.$max,
+            'echDate' => 'required|date',
+        ], ['echMontant.max' => 'Le montant ne peut pas dépasser le total de la formation ('.number_format($max, 0, ',', ' ').' FCFA).'],
+            ['echMontant' => 'montant', 'echDate' => 'date']);
+
+        DB::transaction(function () use ($x, $siblings) {
+            $delta = $this->echMontant - $x->amount;
+            $avant = $x->amount.' FCFA / '.$x->due_on->toDateString();
+            $x->update(['amount' => $this->echMontant, 'due_on' => $this->echDate]);
+            foreach ($siblings->sortBy([['due_on', 'desc'], ['id', 'desc']]) as $s) {
+                if ($delta === 0) {
+                    break;
+                }
+                if ($delta > 0) {
+                    $cut = min($delta, $s->amount);
+                    $s->decrement('amount', $cut);
+                    $delta -= $cut;
+                } else {
+                    $s->increment('amount', -$delta);
+                    $delta = 0;
+                }
+            }
+            AuditLog::record('Échéance modifiée', $this->student->matricule.' — '.$x->label.' : '.$avant.' → '.$this->echMontant.' FCFA / '.$this->echDate.($siblings->isNotEmpty() ? ' (écart reporté sur les autres échéances)' : ''));
+        });
+        $this->reset('echEditId', 'echMontant', 'echDate');
+        $this->student->refreshAllocation();
+        $this->toast('Échéance « '.$x->label.' » mise à jour'.($siblings->isNotEmpty() ? ' — le solde a été réajusté automatiquement' : '').'.');
+    }
+
     public function ouvrirAttribution(): void
     {
         abort_unless(auth()->user()->can('admin.projets'), 403);
@@ -258,7 +357,7 @@ class EtudiantFiche extends Page
     public function closeModal(): void
     {
         $this->versement = $this->attribution = $this->editionProfil = $this->inscription = $this->remise = false;
-        $this->reset('profil');
+        $this->reset('profil', 'echEditId', 'echMontant', 'echDate');
         $this->resetErrorBag();
         $this->corrige = null;
     }
@@ -293,7 +392,7 @@ class EtudiantFiche extends Page
 
     public function render(AvailabilityService $dispo)
     {
-        $s = $this->student->load(['user', 'formations', 'promotion', 'assignments' => fn ($q) => $q->with('project.formation')->withCount('submissions'),
+        $s = $this->student->load(['user', 'formations', 'promotion', 'enrollments.formation', 'enrollments.promotion', 'assignments' => fn ($q) => $q->with('project.formation')->withCount('submissions'),
             'payments.recorder', 'schedules.formation', 'certificates', 'finalReports.reviewer', 'discounts.formation', 'discounts.creator']);
         /* Données chargées seulement quand elles sont affichées (la fiche s'actualise toutes les 15 s) */
         $presences = $this->onglet === 'presences' ? $s->presences()->with('seance.formation')->latest('created_at')->take(30)->get() : collect();
@@ -314,7 +413,7 @@ class EtudiantFiche extends Page
 
         return $this->page('livewire.admin.etudiant', ['s' => $s, 'etat' => $dispo->row($s), 'presences' => $presences, 'projects' => $projects, 'pubs' => $pubs, 'schedules' => $s->scheduleRows(),
             'simulation' => $simulation, 'parFormation' => $parFormation, 'catalogue' => $this->inscription ? \App\Models\Formation::active()->orderBy('position')->get() : collect(),
-            'sessions' => $this->inscription ? \App\Models\Promotion::orderByDesc('starts_on')->get() : collect()],
+            'sessions' => ($this->inscription || $this->onglet === 'compte') ? \App\Models\Promotion::orderByDesc('starts_on')->get() : collect()],
             $s->user->name, 'Administration <span class="sep">›</span> <a href="'.route('admin.etudiants').'" wire:navigate>Étudiants</a> <span class="sep">›</span> '.$s->matricule);
     }
 }

@@ -260,14 +260,33 @@ class InvitationEtudiantTest extends TestCase
         $this->assertNull($invite->user->email_verified_at);
         $this->assertNotNull($actif->user->email_verified_at);
 
-        // Filtre « compte » : activés d'un côté, en attente de l'autre
-        $page->set('compte', 'active')->assertSee($actif->user->name)->assertDontSee($invite->user->name)
-            ->set('compte', 'attente')->assertSee($invite->user->name)->assertDontSee($actif->user->name);
+        // Onglets : étudiants en cours de formation d'un côté, comptes en attente de l'autre
+        $page->set('vue', 'encours')->assertSee($actif->user->name)->assertDontSee($invite->user->name)
+            ->set('vue', 'attente')->assertSee($invite->user->name)->assertDontSee($actif->user->name);
 
-        // Une fois l'activation faite (mot de passe choisi), la pastille passe en « activé »
+        // Une fois l'activation faite (mot de passe choisi), l'étudiant rejoint « En cours de formation »
         $invite->user->forceFill(['email_verified_at' => now()])->save();
         Livewire::actingAs($admin)->test(\App\Livewire\Admin\Etudiants::class)
-            ->assertDontSee('En attente d\'activation');
+            ->assertSee($invite->user->name)
+            ->set('vue', 'attente')->assertDontSee($invite->user->name);
+    }
+
+    public function test_cloture_puis_reouverture_d_une_formation(): void
+    {
+        $this->seedBase();
+        $s = $this->makeStudent(['DG']);
+        $admin = $this->makeStaff('Super Administrateur');
+        $id = $s->formations->first()->id;
+
+        $fiche = Livewire::actingAs($admin)->test(\App\Livewire\Admin\EtudiantFiche::class, ['student' => $s])->call('terminerFormation', $id);
+        $this->assertSame('terminee', $s->enrollments()->first()->status);
+        $this->assertNotNull($s->enrollments()->first()->ended_on);
+        Livewire::actingAs($admin)->test(\App\Livewire\Admin\Etudiants::class)->assertDontSee($s->user->name)
+            ->set('vue', 'terminees')->assertSee($s->user->name);
+
+        $fiche->call('rouvrirFormation', $id);
+        $this->assertSame('en_cours', $s->enrollments()->first()->status);
+        $this->assertNull($s->enrollments()->first()->ended_on);
     }
 
     public function test_relance_du_lien_d_activation_pour_un_compte_en_attente(): void

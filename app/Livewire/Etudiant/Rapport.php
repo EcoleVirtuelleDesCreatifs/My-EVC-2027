@@ -22,14 +22,14 @@ class Rapport extends Page
     {
         $s = $this->student();
         $valid = $s->finalReports()->where('status', 'valide')->pluck('formation_id');
-        $this->formationId = $s->formations->first(fn ($f) => ! $valid->contains($f->id))?->id ?? $s->formations->first()?->id;
+        $this->formationId = $s->formations->first(fn ($f) => $f->pivot->status === 'en_cours' && ! $valid->contains($f->id))?->id ?? $s->formations->first()?->id;
     }
 
     public function deposer(FinalReportService $svc): void
     {
         $s = $this->student();
         $this->validate([
-            'formationId' => 'required|in:'.$s->formations->pluck('id')->implode(','),
+            'formationId' => 'required|in:'.$s->formations->where('pivot.status', 'en_cours')->pluck('id')->implode(','),
             'fichier' => 'required|file|max:'.FinalReport::MAX_KB.'|mimes:'.FinalReport::MIMES,
             'message' => 'nullable|string|max:2000',
         ], ['fichier.required' => 'Joignez votre rapport.', 'fichier.mimes' => 'Formats acceptés : PDF, Word, OpenDocument ou PowerPoint.',

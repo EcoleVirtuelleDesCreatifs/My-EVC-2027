@@ -85,8 +85,9 @@
           <button class="btn btn-ghost btn-sm" wire:click="ouvrirRemise"><i class="fa-solid fa-percent"></i>Remise</button>
           <button class="btn btn-primary btn-sm" wire:click="ouvrirVersement"><i class="fa-solid fa-plus"></i>Enregistrer un versement</button>
         @endcan</x-slot:tools>
-        <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Échéance</th><th>Date</th><th class="text-end">Montant</th><th>État</th></tr></thead><tbody>
-          @foreach ($schedules as $x)@php([$l, $t] = $x->state())<tr><td><x-fchip :code="$x->formation->code" /> {{ $x->label }}</td><td>{{ $x->due_on->translatedFormat('j M Y') }}</td><td class="text-end">{{ fcfa($x->amount) }}<div class="small muted">réglé {{ fcfa($x->paid()) }}</div></td><td><x-pill :tone="$t">{{ $l }}</x-pill></td></tr>@endforeach
+        <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Échéance</th><th>Date</th><th class="text-end">Montant</th><th>État</th><th></th></tr></thead><tbody>
+          @foreach ($schedules as $x)@php([$l, $t] = $x->state())<tr><td><x-fchip :code="$x->formation->code" /> {{ $x->label }}</td><td>{{ $x->due_on->translatedFormat('j M Y') }}</td><td class="text-end">{{ fcfa($x->amount) }}<div class="small muted">réglé {{ fcfa($x->paid()) }}</div></td><td><x-pill :tone="$t">{{ $l }}</x-pill></td>
+            <td class="table-actions">@can('admin.finances')<button class="btn btn-quiet btn-sm" wire:click="ouvrirEcheance({{ $x->id }})"><i class="fa-solid fa-pen"></i></button>@endcan</td></tr>@endforeach
         </tbody></table></div>
         @if ($s->discounts->isNotEmpty())
           <div class="p-3 border-top small muted">
@@ -160,7 +161,29 @@
         <div class="lib-dl-row"><span>Compte créé le</span><b>{{ $s->created_at->translatedFormat('j F Y') }}</b></div>
         <div class="lib-dl-row"><span>Accès à l’espace</span><b>@if ($s->isReadOnly())<x-pill tone="warn">Lecture seule depuis le {{ $s->accessEndsOn()->translatedFormat('j F Y') }}</x-pill>@elseif ($s->accessEndsOn())<x-pill tone="ok">Complet jusqu’au {{ $s->accessEndsOn()->translatedFormat('j F Y') }}</x-pill>@else<x-pill tone="ok">Complet</x-pill>@endif</b></div>
       </div>
+      <div class="mb-3">
+        @foreach ($s->enrollments as $e)
+          <div class="d-flex align-items-center flex-wrap gap-2 py-1">
+            <x-fchip :code="$e->formation->code" /> <b>{{ $e->formation->name }}</b>
+            <span class="small muted">{{ $e->promotion?->name ?? '—' }} · {{ $e->mode }}</span>
+            @if ($e->status === 'en_cours')
+              <x-pill tone="ok">En cours</x-pill>
+              @can('admin.etudiants')<button class="btn btn-quiet btn-sm ms-auto" wire:click="terminerFormation({{ $e->formation_id }})" wire:confirm="Clôturer la formation {{ $e->formation->code }} pour cet étudiant ? Séances, projets et notifications de cette formation s'arrêteront."><i class="fa-solid fa-flag-checkered"></i>Mettre fin</button>@endcan
+            @else
+              <x-pill tone="warn">{{ $e->status === 'abandon' ? 'Abandon' : 'Terminée' }}{{ $e->ended_on ? ' le '.$e->ended_on->translatedFormat('j M Y') : '' }}</x-pill>
+              @can('admin.etudiants')<button class="btn btn-quiet btn-sm ms-auto" wire:click="rouvrirFormation({{ $e->formation_id }})"><i class="fa-solid fa-rotate-left"></i>Rouvrir</button>@endcan
+            @endif
+          </div>
+        @endforeach
+      </div>
       @can('admin.etudiants')
+        <form wire:submit="enregistrerSession" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+          <div><label class="form-label" for="sess">Session de l’étudiant</label><select class="form-select @error('sessionEdit') is-invalid @enderror" id="sess" wire:model="sessionEdit">
+            @foreach ($sessions as $p)<option value="{{ $p->id }}">{{ $p->name }} · {{ $p->starts_on->translatedFormat('M Y') }}–{{ $p->ends_on->translatedFormat('M Y') }}</option>@endforeach
+          </select>@error('sessionEdit')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+          <button class="btn btn-ghost btn-sm" type="submit" @disabled($sessionEdit === $s->promotion_id)>Modifier</button>
+          <span class="small muted w-100">Déplace l’étudiant et toutes ses inscriptions vers la session choisie : séances visibles et fin d’accès suivent la nouvelle session. L’échéancier n’est pas modifié.</span>
+        </form>
         <form wire:submit="enregistrerAcces" class="d-flex flex-wrap align-items-end gap-2 mb-3">
           <div><label class="form-label" for="acc">Prolonger l’accès complet jusqu’au</label><input class="form-control @error('accesJusquau') is-invalid @enderror" type="date" id="acc" wire:model="accesJusquau">@error('accesJusquau')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
           <button class="btn btn-ghost btn-sm" type="submit">Enregistrer</button>
@@ -215,7 +238,7 @@
             <select class="form-select @error('nouvelle') is-invalid @enderror" id="fn" wire:model.live="nouvelle"><option value="">Choisir…</option>
               @foreach ($catalogue->reject(fn ($f) => $s->formations->contains('id', $f->id)) as $f)<option value="{{ $f->id }}">{{ $f->name }} — {{ fcfa($f->price) }} ({{ $f->months }} mois)</option>@endforeach</select>
             @error('nouvelle')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-          <div class="col-sm-6"><label class="form-label" for="fs">Session</label><select class="form-select" id="fs" wire:model="sessionId">@foreach ($sessions as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></div>
+          <div class="col-sm-6"><label class="form-label" for="fs">Session de la nouvelle formation</label><select class="form-select" id="fs" wire:model="sessionId">@foreach ($sessions as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></div>
           <div class="col-sm-6"><label class="form-label" for="fm">Modalité</label><select class="form-select" id="fm" wire:model="modeInscription"><option>En ligne</option><option>Présentiel</option></select></div>
         @endif
       </div>
@@ -261,6 +284,17 @@
       </div>
       <p class="small muted mt-3 mb-0">La remise est retranchée des échéances de la formation, en commençant par la plus tardive (le solde). Elle s’affiche sur l’échéancier et l’étudiant est prévenu par e-mail.</p>
       <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="enregistrerRemise" wire:loading.attr="disabled"><i class="fa-solid fa-check"></i>Appliquer la remise</button></x-slot:footer>
+    </x-modal>
+  @endif
+  @if ($echEditId && ($ex = $schedules->firstWhere('id', $echEditId)))
+    <x-modal title="Modifier l’échéance" icon="fa-pen">
+      <div class="alert-strip as-info mb-3"><i class="fa-solid fa-calendar-day"></i><span><x-fchip :code="$ex->formation->code" /> <b>{{ $ex->label }}</b> · déjà réglé {{ fcfa($ex->paid()) }}</span></div>
+      <div class="row g-3">
+        <div class="col-sm-6"><label class="form-label" for="em">Montant (FCFA)</label><input class="form-control @error('echMontant') is-invalid @enderror" type="number" id="em" wire:model="echMontant" min="0">@error('echMontant')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+        <div class="col-sm-6"><label class="form-label" for="ed">Date d'échéance</label><input class="form-control @error('echDate') is-invalid @enderror" type="date" id="ed" wire:model="echDate">@error('echDate')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+      </div>
+      <p class="small muted mt-3 mb-0">L'écart est <b>reporté automatiquement</b> sur l'autre échéance de la formation (acompte ↔ solde) : le total reste inchangé. Les versements déjà imputés sont conservés — un montant inférieur au réglé crée un avoir. Pour réduire le prix total, utilisez plutôt la Remise.</p>
+      <x-slot:footer><button class="btn btn-ghost" wire:click="closeModal">Annuler</button><button class="btn btn-primary" wire:click="enregistrerEcheance" wire:loading.attr="disabled"><i class="fa-solid fa-check"></i>Enregistrer</button></x-slot:footer>
     </x-modal>
   @endif
   @if ($attribution)

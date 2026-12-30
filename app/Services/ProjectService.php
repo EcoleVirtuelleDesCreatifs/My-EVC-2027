@@ -64,8 +64,9 @@ class ProjectService
     public function nextAuto(Student $student, int $formationId): ?array
     {
         $config = self::autoConfig();
-        $student->loadMissing('formations', 'user');
-        if (! $config['enabled'] || $student->status !== 'actif' || $student->isReadOnly() || ! $student->formations->contains('id', $formationId)) {
+        $student->loadMissing('formations', 'user', 'enrollments');
+        if (! $config['enabled'] || $student->status !== 'actif' || $student->isReadOnly()
+            || $student->enrollments->where('formation_id', $formationId)->where('status', 'en_cours')->isEmpty()) {
             return null;
         }
         $projects = self::autoProjects($formationId);
@@ -98,8 +99,8 @@ class ProjectService
             return collect();
         }
         $rows = collect();
-        Student::where('status', 'actif')->with('formations', 'user')->each(function (Student $s) use ($rows) {
-            foreach ($s->formations as $f) {
+        Student::actifs()->with('formations', 'user', 'enrollments')->each(function (Student $s) use ($rows) {
+            foreach ($s->formations->where('pivot.status', 'en_cours') as $f) {
                 if ($n = $this->nextAuto($s, $f->id)) {
                     $rows->push(['student' => $s, 'formation' => $f, 'project' => $n['project'], 'at' => $n['at']]);
                 }

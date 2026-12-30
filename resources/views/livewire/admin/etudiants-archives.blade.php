@@ -31,7 +31,7 @@
           </td>
         </tr>
       @empty
-        <tr><td colspan="6"><x-empty title="Aucun étudiant" text="{{ $vue === 'suspendus' ? 'Les comptes suspendus apparaîtront ici.' : 'Les étudiants certifiés ou en abandon apparaîtront ici.' }}" /></td></tr>
+        <tr><td colspan="6"><x-empty title="Aucun étudiant" text="{{ $vue === 'suspendus' ? 'Les comptes suspendus apparaîtront ici.' : 'Les étudiants certifiés ou en abandon apparaîtront ici. Les formations terminées par la date sont dans l\'onglet « Formations terminées » de la liste Étudiants.' }}" /></td></tr>
       @endforelse
     </tbody></table></div>
   </div>

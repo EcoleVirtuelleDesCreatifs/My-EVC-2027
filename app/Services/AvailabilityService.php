@@ -23,7 +23,7 @@ class AvailabilityService
 
     public function rows(?int $formationId = null): Collection
     {
-        return Student::with(['user', 'formations', 'assignments.project'])->where('status', 'actif')
+        return Student::with(['user', 'formations', 'assignments.project'])->actifs()
             ->when($formationId, fn ($q) => $q->whereHas('enrollments', fn ($e) => $e->where('formation_id', $formationId)))
             ->get()->map(fn (Student $s) => $this->row($s));
     }

@@ -20,7 +20,7 @@ class Dashboard extends Page
     public function render(AvailabilityService $dispo)
     {
         $u = auth()->user();
-        $actifs = Student::where('status', 'actif')->count();
+        $actifs = Student::actifs()->count();
         $aTraiter = Candidature::whereIn('stage', ['recue', 'paiement'])->count();
         // Agrégats coûteux mis en cache 60 s : la page reste fluide à chaque navigation.
         $caisse = $u->can('admin.finances')

@@ -59,8 +59,8 @@ class Seance extends Model
     /** Étudiants attendus à cette séance. */
     public function expectedStudents()
     {
-        return Student::whereHas('enrollments', fn ($q) => $q->where('formation_id', $this->formation_id))
+        return Student::whereHas('enrollments', fn ($q) => $q->where('formation_id', $this->formation_id)->where('enrollments.status', 'en_cours'))
             ->when($this->promotion_id, fn ($q) => $q->where('promotion_id', $this->promotion_id))
-            ->where('status', 'actif')->with('user');
+            ->where('status', 'actif')->formationEnCours()->with('user');
     }
 }

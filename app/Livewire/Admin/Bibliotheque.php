@@ -132,8 +132,8 @@ class Bibliotheque extends Page
         $x->formations()->sync($formationIds);
 
         if ($isNew && $x->published && $this->notifier) {
-            $users = User::role('etudiant')->whereHas('student', fn ($s) => $s->where('status', 'actif')
-                ->when($formationIds->isNotEmpty(), fn ($q) => $q->whereHas('enrollments', fn ($e) => $e->whereIn('formation_id', $formationIds))))->get();
+            $users = User::role('etudiant')->whereHas('student', fn ($s) => $s->actifs()
+                ->when($formationIds->isNotEmpty(), fn ($q) => $q->whereHas('enrollments', fn ($e) => $e->whereIn('formation_id', $formationIds)->where('enrollments.status', 'en_cours'))))->get();
             $users->each->notify(new Avis('Nouvelle ressource', '« '.$x->title.' » est disponible dans votre bibliothèque.', route('etudiant.bibliotheque'), 'fa-book-bookmark', 'lav'));
         }
         AuditLog::record($isNew ? 'Ressource ajoutée' : 'Ressource modifiée', 'Bibliothèque — '.$x->title);

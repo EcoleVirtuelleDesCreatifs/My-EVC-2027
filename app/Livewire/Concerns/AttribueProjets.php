@@ -54,8 +54,8 @@ trait AttribueProjets
     {
         $p = $this->aProjet ? Project::find($this->aProjet) : null;
 
-        return Student::with('user')->where('status', 'actif')
-            ->when($p, fn ($q) => $q->whereHas('enrollments', fn ($e) => $e->where('formation_id', $p->formation_id))
+        return Student::with('user')->actifs()
+            ->when($p, fn ($q) => $q->whereHas('enrollments', fn ($e) => $e->where('formation_id', $p->formation_id)->where('enrollments.status', 'en_cours'))
                 ->whereDoesntHave('assignments', fn ($a) => $a->where('project_id', $p->id)))
             ->get()->sortBy(fn ($s) => $s->user->name);
     }

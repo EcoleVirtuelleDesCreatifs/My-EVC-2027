@@ -25,7 +25,7 @@ class MessagingService
         $staff = User::where('status', 'actif')->whereHas('roles', fn ($q) => $q->whereNotIn('name', ['etudiant', 'formateur', 'entreprise']))->get();
         $list = match ($u->space()) {
             'etudiant' => User::whereIn('id', Trainer::whereIn('formation_id', $u->student->formations->pluck('id'))->pluck('user_id'))->get()->merge($staff),
-            'formateur' => User::whereIn('id', Student::whereHas('enrollments', fn ($q) => $q->whereIn('formation_id', $u->taughtFormationIds()))->where('status', 'actif')->pluck('user_id'))->get()
+            'formateur' => User::whereIn('id', Student::whereHas('enrollments', fn ($q) => $q->whereIn('formation_id', $u->taughtFormationIds())->where('enrollments.status', 'en_cours'))->actifs()->pluck('user_id'))->get()
                 ->merge(User::role('formateur')->get())->merge($staff),
             default => User::where('status', 'actif')->whereDoesntHave('roles', fn ($q) => $q->where('name', 'entreprise'))->get(),
         };
