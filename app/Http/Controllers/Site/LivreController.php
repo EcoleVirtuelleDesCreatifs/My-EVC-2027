@@ -9,7 +9,7 @@ use App\Models\Resource;
 use App\Services\LibrairieService;
 use App\Services\OnlinePaymentService;
 use App\Support\ApercuLivre;
-use App\Support\TexteRiche;
+use App\Support\PresentationLivre;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -35,12 +35,8 @@ class LivreController extends Controller
             return redirect()->to($resource->lienPublic(), 301);   // titre modifié depuis le partage
         }
 
-        $texte = TexteRiche::nettoyer($resource->presentation(), false);
-        // « Au programme : » saisi en simple paragraphe devient un vrai intertitre, lisible par les moteurs.
-        $texte = preg_replace('#<p>\s*(?:<(?:strong|b)>)?\s*Au programme\s*:?\s*(?:</(?:strong|b)>)?\s*:?\s*</p>#iu', '<h2>Au programme</h2>', $texte);
-
         return view('site.livre', ['r' => $resource, 'livreSeo' => $resource, 'autres' => $this->proches($resource), 'ouvert' => $svc->disponiblePublic(), 'zones' => $zones = $resource->papierDisponible() ? DeliveryZone::actives()->get() : collect(), 'grille' => $this->grille($resource, $zones),
-            'texte' => $texte, 'apercu' => route('livre.apercu', [$resource->id, ApercuLivre::cle($resource)])]);
+            'p' => PresentationLivre::lire($resource), 'apercu' => route('livre.apercu', [$resource->id, ApercuLivre::cle($resource)])]);
     }
 
     /** Montants affichés pendant le choix ; le prix payé est toujours recalculé à l'envoi. */
