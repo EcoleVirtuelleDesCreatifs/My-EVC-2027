@@ -225,7 +225,7 @@ class Student extends Model
 
     public function aAchete(int $resourceId): bool
     {
-        return $this->purchases()->where('resource_id', $resourceId)->where('status', 'valide')->exists();
+        return $this->purchases()->where('resource_id', $resourceId)->where('support', 'numerique')->where('status', 'valide')->exists();
     }
 
     public function downloads(): HasMany

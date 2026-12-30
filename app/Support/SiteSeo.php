@@ -135,13 +135,21 @@ class SiteSeo
         $images = array_values(array_filter([$r->cover_image ? self::absolute($r->cover_image) : null, self::absolute(route('livre.apercu', [$r->id, ApercuLivre::cle($r)], false))]));
 
         return ['@type' => ['Product', 'Book'], '@id' => $url.'#livre', 'url' => $url, 'name' => $r->title, 'description' => $description, 'image' => $images,
-            'sku' => 'LIVRE-'.$r->id, 'category' => 'Livres numériques', 'brand' => ['@type' => 'Brand', 'name' => 'École Virtuelle des Créatifs'],
-            'inLanguage' => 'fr', 'bookFormat' => 'https://schema.org/EBook', 'publisher' => ['@id' => $organization]]
+            'sku' => 'LIVRE-'.$r->id, 'category' => 'Livres', 'brand' => ['@type' => 'Brand', 'name' => 'École Virtuelle des Créatifs'],
+            'inLanguage' => 'fr', 'bookFormat' => count($formats = array_keys(array_filter(['https://schema.org/EBook' => $r->numerique(), 'https://schema.org/Paperback' => $r->papier()]))) > 1 ? $formats : $formats[0], 'publisher' => ['@id' => $organization]]
             + ($r->author ? ['author' => ['@type' => 'Person', 'name' => $r->author]] : [])
             + ($r->pages ? ['numberOfPages' => (int) $r->pages] : [])
-            + ['offers' => ['@type' => 'Offer', 'url' => $url, 'price' => OnlinePaymentService::total($r->prixPublic()), 'priceCurrency' => 'XOF',
-                'availability' => 'https://schema.org/'.(app(OnlinePaymentService::class)->disponiblePublic() ? 'InStock' : 'OutOfStock'),
-                'itemCondition' => 'https://schema.org/NewCondition', 'seller' => ['@id' => $organization]]];
+            + ['offers' => count($offres = self::offres($r, $url, $organization)) > 1 ? $offres : $offres[0]];
+    }
+
+    /** Une offre par format vendu ; pour le livre imprimé, hors frais de livraison, qui dépendent de la zone. */
+    private static function offres(Resource $r, string $url, string $organization): array
+    {
+        $ouvert = app(OnlinePaymentService::class)->disponiblePublic();
+        $offre = fn (string $nom, string $support, bool $dispo) => ['@type' => 'Offer', 'name' => $nom, 'url' => $url, 'price' => OnlinePaymentService::total($r->prix($support, true)), 'priceCurrency' => 'XOF',
+            'availability' => 'https://schema.org/'.($ouvert && $dispo ? 'InStock' : 'OutOfStock'), 'itemCondition' => 'https://schema.org/NewCondition', 'seller' => ['@id' => $organization]];
+
+        return array_values(array_filter([$r->numerique() ? $offre('Livre numérique', 'numerique', true) : null, $r->papier() ? $offre('Livre imprimé', 'papier', $r->papierDisponible()) : null]));
     }
 
     /** URL publique absolue, construite depuis APP_URL et non depuis l'hôte de la requête. */

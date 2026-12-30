@@ -13,9 +13,11 @@ class ResourcePurchase extends Model
 
     public const STATUSES = ['en_attente' => ['À vérifier', 'warn'], 'valide' => ['Payé', 'ok'], 'refuse' => ['Refusé', 'bad']];
 
+    public const LIVRAISON = ['a_preparer' => ['À préparer', 'warn'], 'expedie' => ['Expédiée', 'lav'], 'livre' => ['Livrée', 'ok']];
+
     protected function casts(): array
     {
-        return ['decided_at' => 'datetime'];
+        return ['decided_at' => 'datetime', 'delivery' => 'array', 'shipped_at' => 'datetime', 'delivered_at' => 'datetime'];
     }
 
     public function resource(): BelongsTo
@@ -32,6 +34,21 @@ class ResourcePurchase extends Model
     public function onlinePayment(): HasOne
     {
         return $this->hasOne(OnlinePayment::class)->where('status', 'reussi');
+    }
+
+    public function papier(): bool
+    {
+        return $this->support === 'papier';
+    }
+
+    /** « Expédiée » devient « Prête à retirer » pour un retrait sur place. */
+    public function etatLivraison(): string
+    {
+        $retrait = $this->delivery['retrait'] ?? false;
+
+        return match ($this->delivery_status) {
+            'expedie' => $retrait ? 'Prête à retirer' : 'Expédiée', 'livre' => $retrait ? 'Retirée' : 'Livrée', default => 'En préparation',
+        };
     }
 
     /** Étudiant, ou acheteur extérieur venu par un lien partagé. */

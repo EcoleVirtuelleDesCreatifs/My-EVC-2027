@@ -11,7 +11,7 @@ class ApercuLivre
     /** Change avec le titre ou la couverture : les réseaux gardent longtemps une image à la même adresse. */
     public static function cle(Resource $r): string
     {
-        return hash('crc32b', $r->title.'|'.$r->cover_image.'|1');
+        return hash('crc32b', $r->title.'|'.$r->cover_image.'|2');
     }
 
     public static function fichier(Resource $r): string
@@ -51,7 +51,7 @@ class ApercuLivre
         }
 
         $orange = $c('#F39822');
-        self::texte($im, 'LIVRE NUMÉRIQUE', 19, 500, 130, 620, 1, $orange);
+        self::texte($im, 'LIBRAIRIE EVC', 19, 500, 130, 620, 1, $orange);
         $bas = self::texte($im, $r->title, mb_strlen($r->title) > 60 ? 36 : 46, 500, 205, 620, 5, $c('#FFFFFF'));
         self::texte($im, 'École Virtuelle des Créatifs', 21, 500, max(540, $bas + 40), 620, 1, $c('#C7CFEA'));
 

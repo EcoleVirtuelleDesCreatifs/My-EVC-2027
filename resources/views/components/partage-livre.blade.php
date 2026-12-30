@@ -1,6 +1,6 @@
 @props(['r'])
 {{-- Partage du lien d'achat d'un livre : la page ouverte est publique et se paie sans compte. --}}
-@php($texte = '« '.$r->title.' », un livre numérique de l’École Virtuelle des Créatifs :')
+@php($texte = '« '.$r->title.' », un livre de l’École Virtuelle des Créatifs :')
 @php($u = fn ($reseau) => rawurlencode($r->lienPublic($reseau)))
 @php($reseaux = [
     ['WhatsApp', 'fa-whatsapp', 'https://wa.me/?text='.rawurlencode($texte.' ').$u('whatsapp')],
@@ -15,7 +15,7 @@
       const secours = () => { champ.focus(); champ.select(); if (document.execCommand('copy')) fait() };
       navigator.clipboard ? navigator.clipboard.writeText(this.lien).then(fait, secours) : secours() } }">
   <h4 id="partage-{{ $r->id }}">Partager ce livre</h4>
-  <p class="small muted mb-2">Prix pour vos contacts : <b>{{ fcfa($r->prixPublic()) }}</b> ; votre prix étudiant vous est réservé. Ils paient en ligne, sans compte, et reçoivent leur livre par e-mail. Partagez ce lien, jamais le fichier.</p>
+  <p class="small muted mb-2">Prix pour vos contacts : <b>{{ $r->prixAffiche(true) }}</b> ; votre prix étudiant vous est réservé. Ils paient en ligne, sans compte, et reçoivent leur livre par e-mail{{ $r->papier() ? ' ou en livraison' : '' }}. Partagez ce lien, jamais le fichier.</p>
   <div class="pl-boutons">
     @foreach ($reseaux as [$nom, $icone, $href])<a class="btn btn-ghost btn-sm" href="{{ $href }}" target="_blank" rel="noopener"><i class="fa-brands {{ $icone }}" aria-hidden="true"></i>{{ $nom }}</a>@endforeach
     <button type="button" class="btn btn-ghost btn-sm" x-show="natif" x-cloak x-on:click="navigator.share({ title: @js($r->title), text: @js($texte), url: lien }).catch(() => {})"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i>Autre appli</button>

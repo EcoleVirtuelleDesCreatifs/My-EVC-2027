@@ -17,8 +17,9 @@
 </table>
 <table class="t">
   <tr><th>Désignation</th><th class="right" style="text-align:right">Montant</th></tr>
-  <tr><td>{{ $a->resource->title }}<br><span class="muted">{{ $a->resource->categoryLabel() }} · {{ $a->resource->format }}</span></td><td class="right">{{ $m($a->amount) }}</td></tr>
-  @if ($total > $a->amount)<tr><td>Frais de paiement en ligne</td><td class="right">{{ $m($total - $a->amount) }}</td></tr>@endif
+  <tr><td>{{ $a->resource->title }}<br><span class="muted">{{ $a->papier() ? 'Livre imprimé · '.$a->quantity.' exemplaire'.($a->quantity > 1 ? 's' : '') : $a->resource->categoryLabel().' · '.$a->resource->format }}</span></td><td class="right">{{ $m($a->amount) }}</td></tr>
+  @if ($a->shipping)<tr><td>Livraison : {{ $a->delivery['zone'] ?? '' }}</td><td class="right">{{ $m($a->shipping) }}</td></tr>@endif
+  @if ($total > $a->amount + $a->shipping)<tr><td>Frais de paiement en ligne</td><td class="right">{{ $m($total - $a->amount - $a->shipping) }}</td></tr>@endif
   <tr><td><b>Total payé</b></td><td class="right"><b>{{ $m($total) }}</b></td></tr>
 </table>
 <table class="t">
@@ -28,7 +29,7 @@
   @if ($a->transaction_ref)<tr><td>Référence de transaction</td><td>{{ $a->transaction_ref }}</td></tr>@endif
   <tr><td>Statut</td><td>Payé</td></tr>
 </table>
-<div class="box">Ce livre est téléchargeable depuis {{ $s ? 'votre espace MY EVC' : 'le lien personnel reçu par e-mail' }}. Il est réservé à votre usage personnel.</div>
+<div class="box">@if ($a->papier())@foreach (\App\Support\CommandePapier::lignes($a->delivery) as $k => $v){{ $k }} : {{ $v }}<br>@endforeach @else Ce livre est téléchargeable depuis {{ $s ? 'votre espace MY EVC' : 'le lien personnel reçu par e-mail' }}. Il est réservé à votre usage personnel.@endif</div>
 <table style="width:100%;margin-top:26px"><tr>
   <td style="vertical-align:bottom"><img src="{{ public_path('assets/app/img/cachet.png') }}" style="height:96px" alt=""></td>
   <td class="right" style="vertical-align:bottom">

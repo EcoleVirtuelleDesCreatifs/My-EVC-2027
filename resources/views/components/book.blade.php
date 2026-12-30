@@ -10,7 +10,7 @@
   @if ($r->cover_image)
   <span class="book bk-photo {{ $size ? 'bk-'.$size : '' }}" style="{{ $size ? '' : "--w:{$w}px;--h:{$h}px;" }}--c:{{ $c }};--a:{{ $a }}">
     <img src="{{ $r->cover_image }}" alt="Couverture : {{ $r->title }}" loading="lazy">
-    @if ($prix)<span class="bk-prix">{{ fcfa($r->price) }}</span>@elseif ($r->isNew())<span class="bk-new">Nouveau</span>@endif
+    @if ($prix)<span class="bk-prix">{{ $r->prixAffiche() }}</span>@elseif ($r->isNew())<span class="bk-new">Nouveau</span>@endif
     @if ($got)<span class="bk-mark" title="Dans mon étagère"><i class="fa-solid fa-check"></i></span>@endif
   </span>
   @else
@@ -24,7 +24,7 @@
     @endswitch
     <span class="bk-t">{{ $r->coverTitle() }}</span>
     <span class="bk-f"><span>{{ $r->formationCode() }}</span><span>{{ $r->isExternal() ? 'Web' : explode(' · ', $r->format)[0] }}</span></span>
-    @if ($prix)<span class="bk-prix">{{ fcfa($r->price) }}</span>@elseif ($r->isNew())<span class="bk-new">Nouveau</span>@endif
+    @if ($prix)<span class="bk-prix">{{ $r->prixAffiche() }}</span>@elseif ($r->isNew())<span class="bk-new">Nouveau</span>@endif
     @if ($got)<span class="bk-mark" title="Téléchargé"><i class="fa-solid fa-check"></i></span>@endif
   </span>
   @endif

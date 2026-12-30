@@ -68,7 +68,8 @@
           <div class="bf-desc project-brief reco-texte">{!! \App\Support\TexteRiche::nettoyer($fiche->presentation(), false) !!}</div>
           <div class="lib-dl">
             <div class="lib-dl-row"><span>Formation(s)</span><b>@forelse ($fiche->formations as $f)<x-fchip :code="$f->code" /> {{ $f->short_name }}@if (! $loop->last)<br>@endif @empty Toutes les formations @endforelse</b></div>
-            @if ($fiche->isPaid())<div class="lib-dl-row"><span>Prix</span><b>{{ fcfa($fiche->price) }}</b></div>@endif
+            @if ($fiche->numerique())<div class="lib-dl-row"><span>{{ $fiche->papier() ? 'Prix, version numérique' : 'Prix' }}</span><b>{{ fcfa($fiche->price) }}</b></div>@endif
+            @if ($fiche->papier())<div class="lib-dl-row"><span>Prix, livre imprimé</span><b>{{ fcfa($fiche->paper_price) }}</b></div>@endif
             <div class="lib-dl-row"><span>Format</span><b>{{ $fiche->format }}</b></div>
             @if ($fiche->size)<div class="lib-dl-row"><span>Taille</span><b>{{ $fiche->size }}</b></div>@endif
             <div class="lib-dl-row"><span>Licence</span><b>{{ $fiche->licence }}</b></div>
@@ -79,10 +80,11 @@
           @if ($fiche->isExternal())<div class="alert-strip as-info mt-3"><i class="fa-solid fa-shield-halved"></i><span>Téléchargez toujours depuis le site officiel de l'éditeur.</span></div>@endif
           @if ($fiche->licence === 'Réservé EVC' && ! $partage)<p class="small muted mt-3 mb-0"><i class="fa-solid fa-lock me-1"></i>Ouvrage réservé aux étudiants de l'EVC : merci de ne pas le partager en dehors de l'école.</p>@endif
           @if ($fiche->isPaid() && ! in_array($fiche->id, $payes))
-            @include('livewire.etudiant._achat-livre', ['a' => $achats[$fiche->id] ?? null])
+            @if ($fiche->numerique())@if ($fiche->papier())<h4 class="bf-format"><i class="fa-solid fa-file-arrow-down"></i>Version numérique</h4>@endif @include('livewire.etudiant._achat-livre', ['a' => $achats[$fiche->id] ?? null])@endif
           @else
           <div class="bf-act">@include('livewire.etudiant._dl-button', ['r' => $fiche, 'cls' => 'btn-lg'])@if (in_array($fiche->id, $got))<span class="small muted"><i class="fa-solid fa-bookmark me-1"></i>Dans mon étagère</span>@endif @if (($achats[$fiche->id] ?? null)?->status === 'valide')<a class="btn btn-ghost" href="{{ route('pdf.recu.livre', $achats[$fiche->id]) }}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i>Mon reçu</a>@endif</div>
           @endif
+          @if ($fiche->papier())@include('livewire.etudiant._achat-papier')@endif
           @if ($partage)<x-partage-livre :r="$fiche" />@endif
         </div>
       </div>

@@ -215,6 +215,8 @@ Route::prefix('myevc')->group(function () {
             Route::get('/finances', Admin\Finances::class)->middleware('can:admin.finances')->name('finances');
             Route::get('/paiements-en-ligne', Admin\PaiementsEnLigne::class)->middleware('can:admin.finances')->name('paiements-en-ligne');
             Route::get('/ventes-livres', Admin\Ventes::class)->middleware('can:admin.finances')->name('ventes');
+            Route::get('/livraisons-livres', Admin\Livraisons::class)->middleware('can:admin.finances')->name('livraisons');
+            Route::get('/statistiques-livres', Admin\LivresStats::class)->middleware('can:admin.finances')->name('livres-stats');
             Route::get('/bibliotheque', Admin\Bibliotheque::class)->middleware('can:admin.bibliotheque')->name('bibliotheque');
             Route::get('/demarrage', Admin\Demarrage::class)->middleware('can:admin.bibliotheque')->name('demarrage');
             Route::get('/bibliotheque/nouvelle', Admin\RessourceEditeur::class)->middleware('can:admin.bibliotheque')->name('ressource.nouvelle');

@@ -1393,3 +1393,6 @@ span.flag svg{display:block}
 /* Menu avec « Librairie » : le logo garde ses proportions, le libellé du jury se raccourcit sous 1400 px */
 .navbar-evc .navbar-brand{flex-shrink:0}.navbar-evc .navbar-brand img{max-width:none}
 @media(min-width:992px) and (max-width:1399px){.nav-long{display:none}}
+.lv-choix{display:grid;grid-template-columns:1fr 1fr;gap:10px;border:0;padding:0}.lv-choix legend{grid-column:1/-1;margin-bottom:.4rem}.lv-choix .choice span{padding:.8rem}.lv-formats{font-size:.82rem;font-weight:600;color:var(--royal);margin:0 0 .4rem}
+.lv-total div[hidden]{display:none}
+.lv-achat .form-select{padding-right:2.6rem;text-overflow:ellipsis}

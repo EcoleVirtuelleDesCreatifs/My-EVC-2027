@@ -14,10 +14,10 @@
     <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Livre</th><th>Acheteur</th><th>Paiement</th><th class="text-end">Montant</th><th>Date</th><th></th></tr></thead><tbody>
       @forelse ($items as $x)
         <tr wire:key="v-{{ $x->id }}">
-          <td><div class="lib-adm-t"><x-book :r="$x->resource" size="xs" /><div class="lr-m"><b title="{{ $x->resource->title }}">{{ $x->resource->title }}</b><small>{{ $x->reference() }}</small></div></div></td>
+          <td><div class="lib-adm-t"><x-book :r="$x->resource" size="xs" /><div class="lr-m"><b title="{{ $x->resource->title }}">{{ $x->resource->title }}</b><small>{{ $x->reference() }} · {{ $x->papier() ? 'Imprimé × '.$x->quantity : 'Numérique' }}</small></div></div></td>
           <td>{{ $x->acheteur() }}@if ($x->student)<div class="small muted mono">{{ $x->student->matricule }}</div>@else<div class="small muted">{{ $x->buyer_email }}</div><x-pill tone="lav" nodot>Lien partagé</x-pill>@endif</td>
           <td class="small">{{ $x->method }}<div class="muted">{{ $x->transaction_ref ?: 'Sans référence' }}</div>@if ($x->reason)<div class="text-danger">{{ $x->reason }}</div>@endif</td>
-          <td class="text-end fw-sb text-nowrap">{{ fcfa($x->amount) }}</td>
+          <td class="text-end fw-sb text-nowrap">{{ fcfa($x->amount) }}@if ($x->shipping)<div class="small muted">+ livraison {{ fcfa($x->shipping) }}</div>@endif</td>
           <td class="small text-nowrap">{{ ($x->decided_at ?? $x->updated_at)->translatedFormat('j M Y') }}</td>
           <td class="table-actions text-nowrap">
             @if ($x->proof_path)<a class="btn btn-ghost btn-sm" href="{{ route('fichier.achat', $x) }}" target="_blank" rel="noopener"><i class="fa-solid fa-paperclip"></i>Preuve</a>@endif

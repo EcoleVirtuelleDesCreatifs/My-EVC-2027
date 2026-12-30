@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Site;
 
 use App\Http\Controllers\Controller;
+use App\Models\DeliveryZone;
 use App\Models\OnlinePayment;
 use App\Models\Resource;
 use App\Services\LibrairieService;
@@ -38,8 +39,22 @@ class LivreController extends Controller
         // « Au programme : » saisi en simple paragraphe devient un vrai intertitre, lisible par les moteurs.
         $texte = preg_replace('#<p>\s*(?:<(?:strong|b)>)?\s*Au programme\s*:?\s*(?:</(?:strong|b)>)?\s*:?\s*</p>#iu', '<h2>Au programme</h2>', $texte);
 
-        return view('site.livre', ['r' => $resource, 'livreSeo' => $resource, 'autres' => $this->proches($resource), 'ouvert' => $svc->disponiblePublic(), 'total' => OnlinePaymentService::total($resource->prixPublic()),
+        return view('site.livre', ['r' => $resource, 'livreSeo' => $resource, 'autres' => $this->proches($resource), 'ouvert' => $svc->disponiblePublic(), 'zones' => $zones = $resource->papierDisponible() ? DeliveryZone::actives()->get() : collect(), 'grille' => $this->grille($resource, $zones),
             'texte' => $texte, 'apercu' => route('livre.apercu', [$resource->id, ApercuLivre::cle($resource)])]);
+    }
+
+    /** Montants affichés pendant le choix ; le prix payé est toujours recalculé à l'envoi. */
+    private function grille(Resource $r, \Illuminate\Support\Collection $zones): array
+    {
+        $ligne = fn (int $livre, int $livraison) => [$livre, $livraison, OnlinePaymentService::total($livre + $livraison) - $livre - $livraison, OnlinePaymentService::total($livre + $livraison)];
+        $g = $r->numerique() ? ['numerique' => $ligne($r->prix('numerique', true), 0)] : [];
+        foreach ($zones as $z) {
+            foreach (range(1, $r->maxExemplaires()) as $n) {
+                $g['papier'][$z->id][$n] = $ligne($r->prix('papier', true) * $n, (int) $z->fee);
+            }
+        }
+
+        return $g;
     }
 
     /** Autres livres à proposer : d'abord ceux des mêmes formations. */
@@ -55,15 +70,16 @@ class LivreController extends Controller
     {
         abort_unless($resource->partageable(), 404);
         $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
-        $d = $request->validate(['nom' => 'required|string|min:3|max:120', 'email' => 'required|email|max:150'],
-            ['email.email' => 'Vérifiez votre adresse e-mail : votre livre y sera envoyé.'], ['nom' => 'nom complet', 'email' => 'e-mail']);
-        if ($librairie->renvoyerLien($resource, $d['email'])) {
+        $d = $request->validate(['support' => 'nullable|in:numerique,papier', 'nom' => 'required|string|min:3|max:120', 'email' => 'required|email|max:150'],
+            ['email.email' => 'Vérifiez votre adresse e-mail : votre confirmation y sera envoyée.'], ['nom' => 'nom complet', 'email' => 'e-mail']);
+        $papier = $request->input('support') === 'papier' || ! $resource->numerique();
+        if (! $papier && $librairie->renvoyerLien($resource, $d['email'])) {
             return redirect()->to($resource->lienPublic().'#acheter')->with('livre_renvoye', true);
         }
         try {
-            return redirect()->away($svc->payerLivrePublic($resource, trim($d['nom']), $d['email']));
+            return redirect()->away($svc->payerLivrePublic($resource, trim($d['nom']), $d['email'], $papier ? $request->only('quantite', 'zone', 'telephone', 'ville', 'adresse', 'precision') : null));
         } catch (ValidationException $e) {
-            return redirect()->to($resource->lienPublic().'#acheter')->withInput($d)->withErrors($e->errors());
+            return redirect()->to($resource->lienPublic().'#acheter')->withInput($request->except('_token'))->withErrors($e->errors());
         }
     }
 
@@ -78,7 +94,7 @@ class LivreController extends Controller
     public function telecharger(string $token)
     {
         $x = OnlinePayment::with('purchase.resource')->where('buyer_token', $token)->firstOrFail();
-        abort_unless($x->purchase?->status === 'valide', 403, 'Ce livre s’ouvre dès que le paiement est confirmé.');
+        abort_unless($x->purchase?->status === 'valide' && ! $x->purchase->papier(), 403, 'Ce livre s’ouvre dès que le paiement est confirmé.');
         $r = $x->purchase->resource;
         if ($r->isExternal()) {
             return redirect()->away($r->url);

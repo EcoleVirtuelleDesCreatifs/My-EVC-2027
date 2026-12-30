@@ -38,6 +38,12 @@
         <label class="form-check"><input class="form-check-input" type="radio" name="prix" wire:model.live.boolean="r.paid" value="1" @checked($r['paid'] ?? false)> Payant</label>
       </div>
       @if ($r['paid'] ?? false)
+        <div class="d-flex flex-wrap gap-3 mt-3">
+          <label class="form-check"><input class="form-check-input" type="checkbox" wire:model.live="r.numerique"> Version numérique</label>
+          <label class="form-check"><input class="form-check-input" type="checkbox" wire:model.live="r.paper"> Livre imprimé</label>
+        </div>
+        @error('r.numerique')<div class="small text-danger mt-1">{{ $message }}</div>@enderror
+        @if ($r['numerique'] ?? true)
         @php($prix = is_numeric($r['price'] ?? null) && $r['price'] > 0 && $r['price'] <= 1000000 ? (int) $r['price'] : 0)
         @php($totalPaye = \App\Services\OnlinePaymentService::total($prix))
         <div class="prix-calc mt-3">
@@ -50,8 +56,21 @@
         </div>
         @error('r.price')<div class="small text-danger mt-1">{{ $message }}</div>@enderror
         <p class="small muted mt-2 mb-0">Indiquez le montant que vous voulez recevoir. En ligne, l’étudiant paie le total affiché, sans pouvoir le modifier. Dès que le paiement est confirmé, le livre s’ouvre dans son espace et il peut le télécharger.</p>
+        <p class="small mt-2 mb-0" aria-live="polite">Prix public (vitrine et liens partagés), {{ \App\Models\Resource::COEF_PUBLIC }} fois le prix étudiant : <b>{{ $prix ? number_format($prix * \App\Models\Resource::COEF_PUBLIC, 0, ',', ' ').' FCFA' : '—' }}</b></p>
+        @endif
+        @if ($r['paper'] ?? false)
+        @php($imp = is_numeric($r['paper_price'] ?? null) && $r['paper_price'] > 0 && $r['paper_price'] <= 500000 ? (int) $r['paper_price'] : 0)
+        <h3 class="fs-6 mt-4">Livre imprimé</h3>
+        <div class="row g-3">
+          <div class="col-sm-6 col-lg-4"><label class="form-label" for="resource-paper">Prix étudiant du livre imprimé *</label>
+            <div class="input-group"><input id="resource-paper" class="form-control" type="number" inputmode="numeric" min="100" max="500000" wire:model.live.debounce.250ms="r.paper_price"><span class="input-group-text">FCFA</span></div>@error('r.paper_price')<div class="small text-danger mt-1">{{ $message }}</div>@enderror</div>
+          <div class="col-sm-6 col-lg-4"><label class="form-label" for="resource-stock">Exemplaires en stock</label>
+            <input id="resource-stock" class="form-control" type="number" inputmode="numeric" min="0" wire:model="r.stock" placeholder="Vide = sans limite">@error('r.stock')<div class="small text-danger mt-1">{{ $message }}</div>@enderror</div>
+        </div>
+        <p class="small mt-2 mb-0" aria-live="polite">Prix public, {{ \App\Models\Resource::COEF_PUBLIC }} fois le prix étudiant : <b>{{ $imp ? number_format($imp * \App\Models\Resource::COEF_PUBLIC, 0, ',', ' ').' FCFA' : '—' }}</b></p>
+        <p class="small muted mt-2 mb-0">Les frais de livraison s’ajoutent selon la zone choisie par l’acheteur, sans être doublés. @can('admin.finances')<a href="{{ route('admin.livraisons') }}#zones" target="_blank" rel="noopener">Gérer les zones de livraison</a>@endcan</p>
+        @endif
         <label class="form-check mt-3"><input class="form-check-input" type="checkbox" wire:model="r.public_sale"> Vente ouverte à tous : les étudiants peuvent partager un lien d’achat, et leurs contacts paient sans compte</label>
-        <p class="small mb-0" aria-live="polite">Prix public (vitrine et liens partagés), {{ \App\Models\Resource::COEF_PUBLIC }} fois le prix étudiant : <b>{{ $prix ? number_format($prix * \App\Models\Resource::COEF_PUBLIC, 0, ',', ' ').' FCFA' : '—' }}</b></p>
         @if ($existing?->partageable())<p class="small mt-2 mb-0"><a href="{{ $existing->lienPublic() }}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Voir la page de vente</a></p>@endif
       @endif
     </x-panel>
@@ -74,7 +93,7 @@
         </div>
         @if (($r['source'] ?? 'fichier') === 'fichier')
           <div class="col-12" x-data="{ uploading: false, progress: 0, error: false }" x-on:livewire-upload-start="uploading = true; progress = 0; error = false" x-on:livewire-upload-finish="uploading = false" x-on:livewire-upload-error="uploading = false; error = true" x-on:livewire-upload-progress="progress = $event.detail.progress">
-            <label for="resource-file" class="form-label">{{ $existing?->path ? 'Remplacer le fichier (facultatif)' : 'Fichier à télécharger *' }}</label>
+            <label for="resource-file" class="form-label">{{ $existing?->path ? 'Remplacer le fichier (facultatif)' : 'Fichier à télécharger'.(($r['paid'] ?? false) && ($r['paper'] ?? false) && ! ($r['numerique'] ?? true) ? ' (facultatif : livre imprimé seulement)' : ' *') }}</label>
             <input id="resource-file" type="file" wire:model="fichier" class="form-control @error('fichier') is-invalid @enderror">
             @error('fichier')<div class="invalid-feedback">{{ $message }}</div>@enderror
             <p class="small muted mt-2 mb-0">Limite de la bibliothèque : 50 Mo. Limite actuelle du serveur : {{ number_format($uploadLimit / 1048576, 0, ',', ' ') }} Mo.</p>

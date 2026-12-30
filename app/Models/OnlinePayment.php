@@ -19,7 +19,7 @@ class OnlinePayment extends Model
 
     protected function casts(): array
     {
-        return ['livemode' => 'boolean', 'expires_at' => 'datetime', 'paid_at' => 'datetime'];
+        return ['livemode' => 'boolean', 'expires_at' => 'datetime', 'paid_at' => 'datetime', 'delivery' => 'array'];
     }
 
     public function getRouteKeyName(): string
@@ -76,7 +76,7 @@ class OnlinePayment extends Model
             return 'Formation : '.($this->schedule?->label ?? 'versement');
         }
 
-        return 'Livre : '.($this->resource?->title ?? 'retiré');
+        return ($this->support === 'papier' ? 'Livre imprimé : ' : 'Livre : ').($this->resource?->title ?? 'retiré').($this->quantity > 1 ? ' × '.$this->quantity : '');
     }
 
     /** « wave_ci » → « Wave ». */

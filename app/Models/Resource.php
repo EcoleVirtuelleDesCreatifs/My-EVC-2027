@@ -32,7 +32,7 @@ class Resource extends Model
 
     protected function casts(): array
     {
-        return ['essential' => 'boolean', 'published' => 'boolean', 'public_sale' => 'boolean'];
+        return ['essential' => 'boolean', 'published' => 'boolean', 'public_sale' => 'boolean', 'paper' => 'boolean'];
     }
 
     /** Formation principale (legacy) — la liste complète passe par formations(). */
@@ -57,15 +57,51 @@ class Resource extends Model
         return $this->hasMany(ResourcePurchase::class);
     }
 
+    /** Vendu, sous une forme ou une autre : le fichier ne s'ouvre alors qu'aux acheteurs de la version numérique. */
     public function isPaid(): bool
+    {
+        return $this->numerique() || $this->papier();
+    }
+
+    /** Version numérique en vente. */
+    public function numerique(): bool
     {
         return (int) $this->price > 0;
     }
 
-    /** Prix de la vitrine et des liens partagés ; « price » reste le prix réservé aux étudiants. */
-    public function prixPublic(): int
+    /** Version imprimée proposée, même momentanément épuisée. */
+    public function papier(): bool
     {
-        return (int) $this->price * self::COEF_PUBLIC;
+        return $this->paper && (int) $this->paper_price > 0;
+    }
+
+    public function papierDisponible(): bool
+    {
+        return $this->papier() && ($this->stock === null || $this->stock > 0) && DeliveryZone::actives()->exists();
+    }
+
+    public function maxExemplaires(): int
+    {
+        return min(\App\Support\CommandePapier::MAX, $this->stock ?? \App\Support\CommandePapier::MAX);
+    }
+
+    /** Prix d'un exemplaire, hors livraison et frais de paiement. */
+    public function prix(string $support = 'numerique', bool $public = false): int
+    {
+        return (int) ($support === 'papier' ? $this->paper_price : $this->price) * ($public ? self::COEF_PUBLIC : 1);
+    }
+
+    /** « 5 500 FCFA », ou « dès 5 500 FCFA » si les deux formats n'ont pas le même prix. */
+    public function prixAffiche(bool $public = false): string
+    {
+        $prix = array_filter([$this->numerique() ? $this->prix('numerique', $public) : null, $this->papier() ? $this->prix('papier', $public) : null]);
+
+        return $prix ? (count(array_unique($prix)) > 1 ? 'dès ' : '').fcfa(min($prix)) : '';
+    }
+
+    public function formatsVendus(): string
+    {
+        return implode(' ou ', array_filter([$this->numerique() ? 'numérique' : null, $this->papier() ? 'imprimé' : null]));
     }
 
     /** Livre payant que l'on peut acheter sans compte, par le lien que les étudiants partagent. */
@@ -77,7 +113,7 @@ class Resource extends Model
     /** Livres de la librairie publique : mêmes conditions que partageable(). */
     public function scopeEnVente(Builder $q): Builder
     {
-        return $q->where('price', '>', 0)->where('published', true)->where('public_sale', true);
+        return $q->where(fn ($w) => $w->where('price', '>', 0)->orWhere(fn ($p) => $p->where('paper', true)->where('paper_price', '>', 0)))->where('published', true)->where('public_sale', true);
     }
 
     /** Page de vente publique ; $reseau sert à la mesure d'audience. */

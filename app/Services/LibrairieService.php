@@ -24,7 +24,7 @@ class LibrairieService
         try {
             $achat = DB::transaction(function () use ($student, $resource, $method, $reference, $path) {
                 Resource::lockForUpdate()->findOrFail($resource->id);
-                $achat = ResourcePurchase::firstOrNew(['resource_id' => $resource->id, 'student_id' => $student->id]);
+                $achat = ResourcePurchase::firstOrNew(['resource_id' => $resource->id, 'student_id' => $student->id, 'support' => 'numerique']);
                 if ($achat->exists && $achat->status !== 'refuse') {
                     throw ValidationException::withMessages(['achat' => $achat->status === 'valide' ? 'Vous avez déjà acheté ce livre.' : 'Votre paiement est déjà en cours de vérification.']);
                 }
@@ -55,9 +55,12 @@ class LibrairieService
     {
         return DB::transaction(function () use ($x, $resource, $amount, $reference) {
             Resource::lockForUpdate()->findOrFail($resource->id);
+            if ($x->support === 'papier') {
+                return $this->commanderPapier($x, $resource, $amount, $reference);
+            }
             $achat = $x->student_id
-                ? ResourcePurchase::firstOrNew(['resource_id' => $resource->id, 'student_id' => $x->student_id])
-                : ResourcePurchase::firstOrNew(['resource_id' => $resource->id, 'student_id' => null, 'buyer_email' => $x->buyer_email], ['buyer_name' => $x->buyer_name]);
+                ? ResourcePurchase::firstOrNew(['resource_id' => $resource->id, 'student_id' => $x->student_id, 'support' => 'numerique'])
+                : ResourcePurchase::firstOrNew(['resource_id' => $resource->id, 'student_id' => null, 'support' => 'numerique', 'buyer_email' => $x->buyer_email], ['buyer_name' => $x->buyer_name]);
             if ($achat->status === 'valide') {
                 return null;
             }
@@ -66,6 +69,53 @@ class LibrairieService
 
             return $achat;
         });
+    }
+
+    /** Livre imprimé payé : une commande à préparer, et le stock diminué. L'argent est reçu : elle est enregistrée même si le stock vient de s'épuiser. */
+    private function commanderPapier(OnlinePayment $x, Resource $resource, int $amount, string $reference): ResourcePurchase
+    {
+        $stock = Resource::whereKey($resource->id)->value('stock');
+        if ($stock !== null) {
+            Resource::whereKey($resource->id)->toBase()->update(['stock' => max(0, $stock - $x->quantity)]);
+        }
+        $achat = ResourcePurchase::create(['resource_id' => $resource->id, 'student_id' => $x->student_id, 'buyer_name' => $x->buyer_name, 'buyer_email' => $x->buyer_email, 'support' => 'papier',
+            'quantity' => $x->quantity, 'shipping' => $x->shipping, 'delivery' => $x->delivery, 'delivery_status' => 'a_preparer', 'amount' => $amount, 'method' => 'XPaye',
+            'transaction_ref' => mb_substr($reference, 0, 80), 'status' => 'en_attente']);
+        $this->decider($achat, 'valide', null, false);
+        $manque = $stock !== null && $stock < $x->quantity;
+        DB::afterCommit(function () use ($achat, $x, $manque) {
+            rescue(fn () => $this->ecrirePapier($achat->fresh(), 'Votre commande est confirmée', 'Merci pour votre achat. Votre paiement est confirmé et nous préparons votre livre.',
+                ($x->delivery['retrait'] ?? false) ? 'Vous recevrez un e-mail dès que votre livre peut être retiré.' : 'Vous recevrez un e-mail au départ de votre livre. Le livreur vous appellera au numéro indiqué.'));
+            rescue(fn () => User::permission('admin.finances')->where('status', 'actif')->get()->each->notify(new Avis($manque ? 'Livre à expédier, stock insuffisant' : 'Livre à expédier',
+                $achat->acheteur().' : « '.$achat->resource->title.' » × '.$achat->quantity.', '.($x->delivery['zone'] ?? '').'.'.($manque ? ' Il manque des exemplaires : prévenez l’acheteur.' : ''), route('admin.livraisons'), 'fa-truck', $manque ? 'bad' : 'cor', true)));
+        });
+
+        return $achat;
+    }
+
+    /** Étape suivante d'une commande imprimée ; l'acheteur est prévenu au départ ou à la mise à disposition. */
+    public function avancerLivraison(ResourcePurchase $achat, ?string $message = null): void
+    {
+        $suite = ['a_preparer' => ['expedie', 'shipped_at'], 'expedie' => ['livre', 'delivered_at']][$achat->delivery_status] ?? null;
+        abort_unless($achat->papier() && $achat->status === 'valide' && $suite, 409, 'Cette commande a déjà été traitée.');
+        $achat->update(['delivery_status' => $suite[0], $suite[1] => now()]);
+        AuditLog::record('Commande de livre : '.mb_strtolower($achat->etatLivraison()), $achat->reference().' — '.$achat->acheteur().' — '.$achat->resource->title);
+        if ($suite[0] === 'expedie') {
+            $retrait = $achat->delivery['retrait'] ?? false;
+            rescue(fn () => $this->ecrirePapier($achat, $retrait ? 'Votre livre est prêt à être retiré' : 'Votre livre est en route',
+                $retrait ? 'Votre livre vous attend : '.$achat->delivery['zone'].'.' : 'Votre livre vient de partir. Le livreur vous appellera au numéro indiqué.', $message));
+        }
+    }
+
+    private function ecrirePapier(ResourcePurchase $achat, string $titre, string $introduction, ?string $conseil): void
+    {
+        $r = $achat->resource;
+        $url = $achat->student_id ? route('etudiant.bibliotheque', ['rayon' => 'achats']) : $achat->onlinePayment->suivi();
+        $avis = new Avis($titre, '« '.$r->title.' » : '.$introduction, $url, 'fa-truck', 'ok', true, mailData: ($achat->student_id ? [] : ['nom' => $achat->buyer_name]) + [
+            'titre' => $titre, 'categorie' => 'LIBRAIRIE EVC', 'introduction' => $introduction, 'libelleMiseEnAvant' => 'VOTRE COMMANDE', 'miseEnAvant' => $r->title.' × '.$achat->quantity,
+            'details' => ['Référence' => $achat->reference()] + \App\Support\CommandePapier::lignes($achat->delivery), 'actionLabel' => 'Suivre ma commande', 'conseil' => $conseil,
+        ] + ($achat->student_id ? [] : ['aideAction' => 'Aucun compte n’est nécessaire.', 'signature' => 'Merci de votre confiance.']));
+        $achat->student_id ? $achat->student->user->notify($avis) : Notification::route('mail', $achat->buyer_email)->notify($avis);
     }
 
     public function valider(ResourcePurchase $achat, bool $manuel = true): void
@@ -91,7 +141,7 @@ class LibrairieService
     /** Achat déjà payé avec cet e-mail : le lien repart à cette adresse, jamais à l'écran. */
     public function renvoyerLien(Resource $livre, string $email): bool
     {
-        $achat = ResourcePurchase::where(['resource_id' => $livre->id, 'buyer_email' => $email, 'status' => 'valide'])->whereNull('student_id')->first();
+        $achat = ResourcePurchase::where(['resource_id' => $livre->id, 'buyer_email' => $email, 'support' => 'numerique', 'status' => 'valide'])->whereNull('student_id')->first();
         if ($achat) {
             $this->envoyerLien($achat);
         }

@@ -716,3 +716,6 @@ img.reco-logo.xl { background: #fff; }
 .pl-boutons { display: flex; flex-wrap: wrap; gap: 8px; } .partage-livre .input-group .form-control { min-width: 0; font-size: 13px; text-overflow: ellipsis; }
 .pay-retour .lib-dl { border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; } .pay-retour .lib-dl-row { display: flex; justify-content: space-between; gap: 16px; padding: 9px 14px; font-size: 13.5px; border-bottom: 1px solid var(--line); }
 .pay-retour .lib-dl-row:last-child { border-bottom: 0; } .pay-retour .lib-dl-row span { color: var(--muted); } .pay-retour .lib-dl-row b { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.bf-format { display: flex; align-items: center; gap: 8px; font-size: 17px; margin: 22px 0 6px; } .achat-papier { border-top: 1px solid var(--line); margin-top: 24px; } .achat-papier .bf-format { margin-top: 18px; }
+#zones .lib-dl-row b { text-align: left; }
+.achat-papier .form-select { padding-right: 2.6rem; text-overflow: ellipsis; }

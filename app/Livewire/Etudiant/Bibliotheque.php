@@ -9,6 +9,7 @@ use App\Models\Setting;
 use App\Services\LibrairieService;
 use App\Services\OnlinePaymentService;
 use App\Support\AchatsLivres;
+use App\Support\StatsLivres;
 use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
 
@@ -37,17 +38,53 @@ class Bibliotheque extends Page
 
     public $preuve;
 
+    /** Commande du livre imprimé. */
+    public bool $papier = false;
+
+    public array $commande = [];
+
     public function choisirRayon(string $k): void
     {
         $this->rayon = $k;
         $this->q = '';
     }
 
+    public function mount(): void
+    {
+        $this->compterConsultation();   // fiche ouverte directement par un lien
+    }
+
+    private function compterConsultation(): void
+    {
+        $s = $this->student();
+        if ($this->ficheId && Resource::visibleFor($s->formations->pluck('id')->all())->whereKey($this->ficheId)->exists()) {
+            StatsLivres::consulter($this->ficheId, $s->id);
+        }
+    }
+
     public function voir(int $id): void
     {
         $this->ficheId = $id;
         $this->reset('achat', 'moyen', 'reference', 'preuve');
+        $this->papier = false;
         $this->resetErrorBag();
+        $this->compterConsultation();
+    }
+
+    /** Ouvre la commande du livre imprimé, avec les coordonnées déjà connues. */
+    public function commanderPapier(): void
+    {
+        $s = $this->student();
+        $this->commande = ['quantite' => 1, 'zone' => '', 'telephone' => (string) $s->user->phone, 'ville' => (string) $s->city, 'adresse' => '', 'precision' => ''];
+        $this->papier = true;
+    }
+
+    public function payerPapier(OnlinePaymentService $svc): void
+    {
+        $s = $this->student();
+        $livre = Resource::visibleFor($s->formations->pluck('id')->all())->findOrFail((int) $this->ficheId);
+        abort_unless($livre->papier(), 404);
+        $this->redirect($svc->payerLivre($s, $livre, $this->commande));
     }
 
     /** Ouvre le formulaire de paiement dans la fiche du livre. */
@@ -60,7 +97,7 @@ class Bibliotheque extends Page
     {
         $s = $this->student();
         $livre = Resource::visibleFor($s->formations->pluck('id')->all())->findOrFail((int) $this->ficheId);
-        abort_unless($livre->isPaid(), 404);
+        abort_unless($livre->numerique(), 404);
         $this->redirect($svc->payerLivre($s, $livre));
     }
 
@@ -68,7 +105,7 @@ class Bibliotheque extends Page
     {
         $s = $this->student();
         $livre = Resource::visibleFor($s->formations->pluck('id')->all())->findOrFail((int) $this->ficheId);
-        abort_unless($livre->isPaid(), 404);
+        abort_unless($livre->numerique(), 404);
         abort_if(app(OnlinePaymentService::class)->disponiblePour($s), 403);   // paiement en ligne actif : seul chemin d'achat
         $this->validate([
             'moyen' => 'required|in:'.implode(',', Payment::METHODS),
@@ -83,14 +120,14 @@ class Bibliotheque extends Page
 
     public function closeModal(): void
     {
-        $this->reset('ficheId', 'achat', 'moyen', 'reference', 'preuve');
+        $this->reset('papier', 'ficheId', 'achat', 'moyen', 'reference', 'preuve');
         $this->resetErrorBag();
     }
 
     public function render()
     {
         $s = $this->student();
-        $achats = $s->purchases()->get()->keyBy('resource_id');
+        $achats = $s->purchases()->where('support', 'numerique')->get()->keyBy('resource_id');
         $payes = $achats->where('status', 'valide')->keys()->all();
         $all = Resource::where(fn ($q) => $q->where(fn ($w) => $w->visibleFor($this->formationIds()))->orWhereIn('id', $payes))->with('formation', 'formations')->get();
         $got = $s->downloads()->pluck('resource_id')->merge($payes)->unique()->values()->all();
@@ -122,7 +159,7 @@ class Bibliotheque extends Page
         $vitrine = $sort($all->where('category', 'ebooks'))->take(4);
         $lastUpdate = $all->max('created_at');
 
-        return $this->page('livewire.etudiant.bibliotheque', compact('s', 'all', 'got', 'view', 'shelves', 'counts', 'fiche', 'vitrine', 'lastUpdate', 'achats', 'payes', 'wa', 'historique') + ['partage' => $fiche?->partageable() && app(OnlinePaymentService::class)->disponiblePublic(), 'enLigne' => app(OnlinePaymentService::class)->disponiblePour($s), 'total' => $fiche?->isPaid() ? OnlinePaymentService::total((int) $fiche->price) : 0],
+        return $this->page('livewire.etudiant.bibliotheque', compact('s', 'all', 'got', 'view', 'shelves', 'counts', 'fiche', 'vitrine', 'lastUpdate', 'achats', 'payes', 'wa', 'historique') + ['zones' => $fiche?->papierDisponible() ? \App\Models\DeliveryZone::actives()->get() : collect(), 'partage' => $fiche?->partageable() && app(OnlinePaymentService::class)->disponiblePublic(), 'enLigne' => app(OnlinePaymentService::class)->disponiblePour($s), 'total' => $fiche?->numerique() ? OnlinePaymentService::total((int) $fiche->price) : 0],
             'Bibliothèque', 'Espace étudiant <span class="sep">›</span> Bibliothèque');
     }
 }

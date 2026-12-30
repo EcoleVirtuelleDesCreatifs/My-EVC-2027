@@ -10,6 +10,7 @@ use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
 use App\Notifications\Avis;
+use App\Support\CommandePapier;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -61,31 +62,38 @@ class OnlinePaymentService
     }
 
     /** Le montant est toujours calculé à partir du prix fixé par l'administration ; l'étudiant ne le choisit pas. */
-    public function payerLivre(Student $student, Resource $livre): string
+    public function payerLivre(Student $student, Resource $livre, ?array $papier = null): string
     {
+        if ($papier !== null) {
+            [$objet, $livraison] = CommandePapier::preparer($livre, $papier, false);
+
+            return $this->ouvrir($student, $objet, 'Livre EVC imprimé '.$livre->title, ['delivery' => $livraison]);
+        }
         if ($student->aAchete($livre->id)) {
             throw ValidationException::withMessages(['achat' => 'Vous avez déjà acheté ce livre.']);
         }
-        if ($student->purchases()->where('resource_id', $livre->id)->where('status', 'en_attente')->exists()) {
+        if ($student->purchases()->where('resource_id', $livre->id)->where('support', 'numerique')->where('status', 'en_attente')->exists()) {
             throw ValidationException::withMessages(['achat' => 'Votre paiement est déjà en cours de vérification.']);
         }
 
-        abort_unless($livre->isPaid(), 404);
+        abort_unless($livre->numerique(), 404);
 
-        return $this->ouvrir($student, ['kind' => 'livre', 'resource_id' => $livre->id, 'price' => (int) $livre->price], 'Livre EVC '.$livre->title);
+        return $this->ouvrir($student, ['kind' => 'livre', 'resource_id' => $livre->id, 'support' => 'numerique', 'price' => $livre->prix()], 'Livre EVC '.$livre->title);
     }
 
     /** Achat sans compte, depuis la page publique du livre. Le prix public vient toujours de l'administration. */
-    public function payerLivrePublic(Resource $livre, string $nom, string $email): string
+    public function payerLivrePublic(Resource $livre, string $nom, string $email, ?array $papier = null): string
     {
-        abort_unless($livre->partageable(), 404);
+        abort_unless($livre->partageable() && ($papier !== null || $livre->numerique()), 404);
+        [$objet, $livraison] = $papier !== null ? CommandePapier::preparer($livre, $papier, true)
+            : [['kind' => 'livre', 'resource_id' => $livre->id, 'support' => 'numerique', 'price' => $livre->prix('numerique', true)], null];
         // Jamais de reprise d'une commande par simple e-mail : son adresse privée donne accès au livre.
         if (OnlinePayment::where(['buyer_email' => $email, 'resource_id' => $livre->id, 'status' => 'en_cours'])->where('expires_at', '>', now())->exists()) {
             throw ValidationException::withMessages(['xpaye' => 'Un paiement attend déjà votre validation sur votre téléphone. Ne payez pas une seconde fois ; sinon, réessayez dans quelques minutes.']);
         }
 
-        return $this->ouvrir(null, ['kind' => 'livre', 'resource_id' => $livre->id, 'price' => $livre->prixPublic()], 'Livre EVC '.$livre->title,
-            ['buyer_name' => $nom, 'buyer_email' => $email, 'buyer_token' => str()->random(40)]);
+        return $this->ouvrir(null, $objet, 'Livre EVC '.($papier !== null ? 'imprimé ' : '').$livre->title,
+            ['buyer_name' => $nom, 'buyer_email' => $email, 'buyer_token' => str()->random(40), 'delivery' => $livraison]);
     }
 
     /**
@@ -157,6 +165,9 @@ class OnlinePaymentService
         if ($attente) {
             return $attente->suivi();
         }
+        if (($objet['support'] ?? null) === 'papier') {
+            return null;   // l'adresse a pu changer : nouvelle commande
+        }
         $ouvert = $memes()->where(['status' => 'cree', 'amount' => $montant])->where('expires_at', '>', now()->addMinutes(3))->first();
 
         return $ouvert?->checkout_url;
@@ -226,7 +237,7 @@ class OnlinePaymentService
         if ($x->kind === 'formation') {
             $this->enregistrerTranche($x, $ref);
         } else {
-            $achat = $x->resource ? app(LibrairieService::class)->acheterEnLigne($x, $x->resource, $x->prix(), $ref) : null;
+            $achat = $x->resource ? app(LibrairieService::class)->acheterEnLigne($x, $x->resource, $x->prix() - $x->shipping, $ref) : null;
             if (! $achat) {
                 $this->signaler($x, 'Ce livre était déjà acheté ou a été retiré : paiement reçu en double, à rembourser.');
 
