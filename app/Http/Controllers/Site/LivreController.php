@@ -34,8 +34,21 @@ class LivreController extends Controller
             return redirect()->to($resource->lienPublic(), 301);   // titre modifié depuis le partage
         }
 
-        return view('site.livre', ['r' => $resource, 'ouvert' => $svc->disponiblePublic(), 'total' => OnlinePaymentService::total((int) $resource->price),
-            'texte' => TexteRiche::nettoyer($resource->presentation(), false), 'apercu' => route('livre.apercu', [$resource->id, ApercuLivre::cle($resource)])]);
+        $texte = TexteRiche::nettoyer($resource->presentation(), false);
+        // « Au programme : » saisi en simple paragraphe devient un vrai intertitre, lisible par les moteurs.
+        $texte = preg_replace('#<p>\s*(?:<(?:strong|b)>)?\s*Au programme\s*:?\s*(?:</(?:strong|b)>)?\s*:?\s*</p>#iu', '<h2>Au programme</h2>', $texte);
+
+        return view('site.livre', ['r' => $resource, 'livreSeo' => $resource, 'autres' => $this->proches($resource), 'ouvert' => $svc->disponiblePublic(), 'total' => OnlinePaymentService::total($resource->prixPublic()),
+            'texte' => $texte, 'apercu' => route('livre.apercu', [$resource->id, ApercuLivre::cle($resource)])]);
+    }
+
+    /** Autres livres à proposer : d'abord ceux des mêmes formations. */
+    private function proches(Resource $r): \Illuminate\Support\Collection
+    {
+        $ids = $r->formations->pluck('id');
+
+        return Resource::enVente()->whereKeyNot($r->id)->with('formations')->latest()->get()
+            ->sortByDesc(fn ($x) => $x->formations->pluck('id')->intersect($ids)->count())->take(4)->values();
     }
 
     public function acheter(Request $request, Resource $resource, OnlinePaymentService $svc, LibrairieService $librairie)

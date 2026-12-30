@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-@php($seo = \App\Support\SiteSeo::make($__env->yieldContent('title', 'École Virtuelle des Créatifs'), $__env->yieldContent('description'), $__env->yieldContent('content'), isset($news) && $news instanceof \App\Models\News ? $news : null, $publicCourse ?? null))
+@php($seo = \App\Support\SiteSeo::make($__env->yieldContent('title', 'École Virtuelle des Créatifs'), $__env->yieldContent('description'), $__env->yieldContent('content'), isset($news) && $news instanceof \App\Models\News ? $news : null, $publicCourse ?? null, $livreSeo ?? null))
 <title>{{ $seo['title'] }}</title>
 <meta name="description" content="{{ $seo['description'] }}">
 <meta property="og:title" content="{{ $seo['title'] }}">

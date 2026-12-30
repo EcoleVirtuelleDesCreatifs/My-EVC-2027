@@ -1,2 +1,2 @@
-@if ($r->cover_image)<img src="{{ $r->cover_image }}" alt="Couverture : {{ $r->title }}" loading="lazy" decoding="async">
+@if ($r->cover_image)<img src="{{ $r->cover_image }}" alt="Couverture du livre « {{ $r->title }} »{{ $r->author ? ' de '.$r->author : '' }}" width="720" height="1080" @if ($principale ?? false) fetchpriority="high" @else loading="lazy" @endif decoding="async">
 @else @php([$fond, $accent] = $r->cover())<div class="lv-aplat" style="background:{{ $fond }};color:{{ $accent }}" aria-hidden="true"><i></i>{{ $r->coverTitle() }}</div>@endif

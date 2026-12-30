@@ -66,10 +66,10 @@ class PartageLivreTest extends TestCase
         $s = $this->makeStudent();
         $lien = $r->lienPublic();
         $this->assertStringEndsWith('/livres/'.$r->id.'-la-carte-de-linfographiste', $lien);
-        Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('voir', $r->id)->assertSee('Partager ce livre')->assertSee($lien)
+        Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('voir', $r->id)->assertSee('Payer en ligne · 5 790 FCFA')->assertSee('11 000 FCFA')->assertSee('Partager ce livre')->assertSee($lien)
             ->assertSee('https://wa.me/?text=', false)->assertSee(rawurlencode('utm_source=whatsapp'), false)->assertDontSee('merci de ne pas le partager');
         auth()->logout();
-        $page = $this->get($lien)->assertOk()->assertSee('La Carte de l’infographiste')->assertSee('5 790 FCFA')->assertSee('Payer')->assertDontSee('library/livre.pdf');
+        $page = $this->get($lien)->assertOk()->assertSee('La Carte de l’infographiste')->assertSee('11 000 FCFA')->assertSee('Payer 11 580 FCFA')->assertDontSee('5 500 FCFA')->assertDontSee('library/livre.pdf');
         preg_match('#<meta property="og:image" content="[^"]+(/livres/[^"]+)">#', $page->getContent(), $m);
         $image = $this->get($m[1])->assertOk()->assertHeader('Content-Type', 'image/jpeg')->baseResponse->getFile()->getPathname();
         $this->assertSame([1200, 630], array_slice(getimagesize($image), 0, 2));
@@ -91,7 +91,7 @@ class PartageLivreTest extends TestCase
         $this->post(route('livre.acheter', $r), ['nom' => '', 'email' => 'faux'])->assertSessionHasErrors(['nom', 'email']);
         $x = $this->commander($r, ' AWA@exemple.ci ');
         $p = $this->etat[$x->provider_id];
-        $this->assertSame([5790, 5500, null, 'awa@exemple.ci'], [$x->amount, $x->prix(), $x->student_id, $x->buyer_email]);
+        $this->assertSame([11580, 11000, null, 'awa@exemple.ci'], [$x->amount, $x->prix(), $x->student_id, $x->buyer_email]);
         $this->assertSame([['email' => 'awa@exemple.ci', 'first_name' => 'Awa', 'last_name' => 'Koné'], $x->suivi()], [$p['customer'], $p['return_url']]);
 
         // Rien ne s'ouvre avant la confirmation, ni avec une autre adresse
@@ -102,7 +102,7 @@ class PartageLivreTest extends TestCase
         $this->etat[$x->provider_id]['status'] = 'succeeded';
         Livewire::test(CommandeLivre::class, ['token' => $x->buyer_token])->assertSee('votre livre est disponible')->assertSee('Télécharger mon livre')->call('verifier');
         $a = ResourcePurchase::sole();
-        $this->assertSame([5500, 'valide', null, 'Awa Koné'], [(int) $a->amount, $a->status, $a->student_id, $a->acheteur()]);
+        $this->assertSame([11000, 'valide', null, 'Awa Koné'], [(int) $a->amount, $a->status, $a->student_id, $a->acheteur()]);
         Notification::assertSentOnDemandTimes(Avis::class, 1);
         Notification::assertSentOnDemand(Avis::class, fn ($n, $via, $to) => $to->routes['mail'] === 'awa@exemple.ci' && $via === ['mail'] && $n->url === $x->suivi()
             && str_contains((string) $n->toMail($to)->render(), 'Bonjour Awa Koné') && ! str_contains((string) $n->toMail($to)->render(), 'Une connexion à votre compte'));
@@ -174,7 +174,7 @@ class PartageLivreTest extends TestCase
             $this->livre($x);
         }
         foreach (['/', '/livres'] as $page) {
-            $this->get($page)->assertOk()->assertSee('href="/livres"', false)->assertSee($a->lienPublic())->assertSee($b->lienPublic())->assertSee('5 500 FCFA')
+            $this->get($page)->assertOk()->assertSee('href="/livres"', false)->assertSee($a->lienPublic())->assertSee($b->lienPublic())->assertSee('11 000 FCFA')->assertDontSee('5 500 FCFA')
                 ->assertDontSee('Livre gratuit')->assertDontSee('Livre brouillon')->assertDontSee('Livre interne');
         }
         $this->get('/livres?rayon=modeles')->assertSee('Kit de modèles')->assertDontSee($a->lienPublic());

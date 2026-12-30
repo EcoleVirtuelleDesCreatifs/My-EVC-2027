@@ -32,7 +32,7 @@ class FileController extends Controller
         }
 
         if ($student->downloads()->firstOrCreate(['resource_id' => $resource->id])->wasRecentlyCreated) {
-            $resource->increment('downloads_count');
+            Resource::whereKey($resource->id)->toBase()->increment('downloads_count');   // sans toucher à la date de mise à jour, lue par Google
         }
         if ($resource->isExternal()) {
             return redirect()->away($resource->url);

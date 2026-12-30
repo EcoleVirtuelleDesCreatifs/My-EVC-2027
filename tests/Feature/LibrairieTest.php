@@ -78,7 +78,7 @@ class LibrairieTest extends TestCase
     {
         $r = $this->livre(['formation_id' => Formation::where('code', 'DG')->value('id')]);
         $this->actingAs($this->makeStaff('formateur', 'DG'));
-        Livewire::test(RessourceEditeur::class, ['resource' => $r])->assertDontSee('Montant du livre')->set('r.paid', false)->call('enregistrer')->assertHasNoErrors();
+        Livewire::test(RessourceEditeur::class, ['resource' => $r])->assertDontSee('Prix étudiant')->set('r.paid', false)->call('enregistrer')->assertHasNoErrors();
         $this->assertSame(5000, (int) $r->fresh()->price);
     }
 

@@ -1,6 +1,6 @@
 @extends('layouts.site')
 @section('title', 'Librairie : livres numériques · EVC — École Virtuelle des Créatifs')
-@section('description', 'Les livres numériques de l’École Virtuelle des Créatifs. Payez en ligne, sans compte, et recevez votre livre par e-mail.')
+@section('description', 'Livres PDF sur le logo, le design graphique, le social media, WhatsApp Business, l’IA, la bureautique et l’orientation. Paiement en ligne en FCFA.')
 @section('page', 'livre')
 
 @section('content')
@@ -9,7 +9,7 @@
   <div class="container">
     <nav class="crumb" aria-label="Fil d’Ariane"><a href="/">Accueil</a><span>/</span><span>Librairie</span></nav>
     <h1 class="mb-3">La librairie <span>de l’EVC</span></h1>
-    <p class="mb-0">Choisissez un livre, payez en ligne sans créer de compte et recevez-le par e-mail dès que le paiement est confirmé.</p>
+    <p class="mb-0">Livres numériques de design graphique, de marketing digital, d’intelligence artificielle et d’orientation. Choisissez un livre, payez en ligne sans créer de compte et recevez-le par e-mail dès que le paiement est confirmé.</p>
   </div>
 </header>
 <section class="section">
@@ -21,11 +21,24 @@
       </nav>
     @endif
     @if ($livres->isNotEmpty())
-      <h2 class="visually-hidden">Livres en vente</h2>
+      <h2 class="visually-hidden">Livres numériques en vente</h2>
       <div class="lv-rayon">@foreach ($livres as $r)@include('site._livre-carte')@endforeach</div>
     @else
       <p class="text-center text-muted-evc mb-0">Aucun livre n’est en vente pour le moment. <a href="/actualites">Suivez nos actualités</a> pour connaître les prochaines parutions.</p>
     @endif
   </div>
 </section>
+@if ($livres->isNotEmpty())
+<section class="section bg-cream">
+  <div class="container"><div class="row g-5">
+    <div class="col-lg-4"><h2 class="title">Acheter un livre, <span class="hl">mode d’emploi</span></h2></div>
+    <div class="col-lg-8"><div class="accordion faq" id="faqLivres">
+      <div class="accordion-item"><h3 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#fl0" aria-expanded="true">Faut-il un compte pour acheter un livre ?</button></h3><div id="fl0" class="accordion-collapse collapse show" data-bs-parent="#faqLivres"><div class="accordion-body">Non. Indiquez votre nom et votre e-mail, puis payez en ligne sur la page sécurisée de XPaye.</div></div></div>
+      <div class="accordion-item"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#fl1" aria-expanded="false">Comment vais-je recevoir mon livre ?</button></h3><div id="fl1" class="accordion-collapse collapse" data-bs-parent="#faqLivres"><div class="accordion-body">Dès que le paiement est confirmé, vous pouvez télécharger le livre. Le lien de téléchargement et votre reçu vous sont aussi envoyés par e-mail.</div></div></div>
+      <div class="accordion-item"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#fl2" aria-expanded="false">Dans quel format sont les livres ?</button></h3><div id="fl2" class="accordion-collapse collapse" data-bs-parent="#faqLivres"><div class="accordion-body">Ce sont des livres numériques. Le format et la taille du fichier sont indiqués sur la page de chaque livre.</div></div></div>
+      <div class="accordion-item"><h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#fl3" aria-expanded="false">J’ai perdu le lien de mon livre, que faire ?</button></h3><div id="fl3" class="accordion-collapse collapse" data-bs-parent="#faqLivres"><div class="accordion-body">Revenez sur la page du livre et saisissez l’e-mail utilisé pour l’achat : votre lien vous est renvoyé, sans nouveau paiement.</div></div></div>
+    </div></div>
+  </div></div>
+</section>
+@endif
 @endsection

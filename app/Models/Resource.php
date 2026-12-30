@@ -27,6 +27,9 @@ class Resource extends Model
 
     public const NEW_DAYS = 7;
 
+    /** Hors de l'espace étudiant, un livre coûte deux fois le prix étudiant fixé par l'administration. */
+    public const COEF_PUBLIC = 2;
+
     protected function casts(): array
     {
         return ['essential' => 'boolean', 'published' => 'boolean', 'public_sale' => 'boolean'];
@@ -57,6 +60,12 @@ class Resource extends Model
     public function isPaid(): bool
     {
         return (int) $this->price > 0;
+    }
+
+    /** Prix de la vitrine et des liens partagés ; « price » reste le prix réservé aux étudiants. */
+    public function prixPublic(): int
+    {
+        return (int) $this->price * self::COEF_PUBLIC;
     }
 
     /** Livre payant que l'on peut acheter sans compte, par le lien que les étudiants partagent. */

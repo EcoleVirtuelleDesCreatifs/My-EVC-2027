@@ -41,7 +41,7 @@
         @php($prix = is_numeric($r['price'] ?? null) && $r['price'] > 0 && $r['price'] <= 1000000 ? (int) $r['price'] : 0)
         @php($totalPaye = \App\Services\OnlinePaymentService::total($prix))
         <div class="prix-calc mt-3">
-          <div><label class="form-label" for="resource-price">Montant du livre *</label>
+          <div><label class="form-label" for="resource-price">Prix étudiant *</label>
             <div class="input-group"><input id="resource-price" class="form-control @error('r.price') is-invalid @enderror" type="number" inputmode="numeric" min="100" max="1000000" step="1" wire:model.live.debounce.250ms="r.price" placeholder="5000"><span class="input-group-text">FCFA</span></div></div>
           <span class="prix-signe" aria-hidden="true">+</span>
           <div><span class="form-label d-block">Frais XPaye ({{ str_replace('.', ',', (string) \App\Services\OnlinePaymentService::taux()) }} %)</span><output class="prix-val" for="resource-price">{{ $prix ? number_format($totalPaye - $prix, 0, ',', ' ').' FCFA' : '—' }}</output></div>
@@ -51,8 +51,19 @@
         @error('r.price')<div class="small text-danger mt-1">{{ $message }}</div>@enderror
         <p class="small muted mt-2 mb-0">Indiquez le montant que vous voulez recevoir. En ligne, l’étudiant paie le total affiché, sans pouvoir le modifier. Dès que le paiement est confirmé, le livre s’ouvre dans son espace et il peut le télécharger.</p>
         <label class="form-check mt-3"><input class="form-check-input" type="checkbox" wire:model="r.public_sale"> Vente ouverte à tous : les étudiants peuvent partager un lien d’achat, et leurs contacts paient sans compte</label>
+        <p class="small mb-0" aria-live="polite">Prix public (vitrine et liens partagés), {{ \App\Models\Resource::COEF_PUBLIC }} fois le prix étudiant : <b>{{ $prix ? number_format($prix * \App\Models\Resource::COEF_PUBLIC, 0, ',', ' ').' FCFA' : '—' }}</b></p>
         @if ($existing?->partageable())<p class="small mt-2 mb-0"><a href="{{ $existing->lienPublic() }}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Voir la page de vente</a></p>@endif
       @endif
+    </x-panel>
+    @endif
+    @if ($vente && ($r['paid'] ?? false))
+    <x-panel title="Référencement Google" sub="Ce que les moteurs de recherche affichent pour la page de vente. Sans saisie, le titre et le début de la description sont repris.">
+      <div class="row g-3">
+        <div class="col-md-8"><label class="form-label" for="resource-author">Auteur</label><input id="resource-author" class="form-control" wire:model="r.author" maxlength="120" placeholder="Bilé Bossombra">@error('r.author')<div class="small text-danger">{{ $message }}</div>@enderror</div>
+        <div class="col-md-4"><label class="form-label" for="resource-pages">Nombre de pages</label><input id="resource-pages" class="form-control" type="number" min="1" max="5000" wire:model="r.pages">@error('r.pages')<div class="small text-danger">{{ $message }}</div>@enderror</div>
+        <div class="col-12"><label class="form-label" for="resource-seo">Titre pour Google</label><input id="resource-seo" class="form-control" wire:model="r.seo_title" maxlength="60" placeholder="Sujet recherché + nom du livre, 54 caractères conseillés">@error('r.seo_title')<div class="small text-danger">{{ $message }}</div>@enderror</div>
+        <div class="col-12"><label class="form-label" for="resource-seo-d">Description pour Google</label><textarea id="resource-seo-d" class="form-control" rows="2" wire:model="r.seo_description" maxlength="160" placeholder="Ce que le lecteur va apprendre, en 160 caractères au plus"></textarea>@error('r.seo_description')<div class="small text-danger">{{ $message }}</div>@enderror</div>
+      </div>
     </x-panel>
     @endif
     <x-panel title="Fichier ou lien" sub="Les fichiers hébergés restent privés et sont téléchargés depuis un compte habilité.">

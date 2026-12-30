@@ -4,13 +4,15 @@ namespace App\Support;
 
 use App\Models\Formation;
 use App\Models\News;
+use App\Models\Resource;
+use App\Services\OnlinePaymentService;
 use Illuminate\Support\Str;
 
 class SiteSeo
 {
     public const COURSES = ['formation-design' => 'DG', 'formation-community-management' => 'CM', 'formation-bureautique' => 'GIA'];
 
-    public static function make(string $rawTitle, string $description, string $content, ?News $news = null, ?Formation $formation = null): array
+    public static function make(string $rawTitle, string $description, string $content, ?News $news = null, ?Formation $formation = null, ?Resource $livre = null): array
     {
         $page = trim(request()->path(), '/');
         $label = self::text(preg_replace('/ · EVC — École Virtuelle des Créatifs$/u', '', $rawTitle));
@@ -19,6 +21,7 @@ class SiteSeo
         $pager = $page === 'actualites' ? max(1, request()->integer('page')) : 1;
         $title = match (true) {
             $news !== null => self::titre($news->seo_title ?: $news->title),
+            $livre !== null => self::titre($livre->seo_title ?: $livre->title),
             $pager > 1 => 'Actualités de l’école, page '.$pager.' | EVC Abidjan',
             default => match ($page) {
                 '' => 'École de design graphique à Abidjan et en ligne | EVC',
@@ -31,11 +34,12 @@ class SiteSeo
                 'actualites' => 'Actualités de l’école de design à Abidjan | EVC Abidjan',
                 'formations' => 'Formations design graphique, CM, bureautique | EVC Abidjan',
                 'preinscription' => 'Préinscription en ligne aux formations à Abidjan | EVC',
+                'livres' => 'Livres PDF : design graphique, marketing, IA | EVC Abidjan',
                 'conditions-generales-vente' => 'Conditions d’inscription et de vente | EVC Abidjan',
                 default => $label.' | EVC Abidjan',
             },
         };
-        $description = self::resume($description);
+        $description = self::resume($livre?->seo_description ?: $description);
         $url = self::absolute(request()->path());
         $organization = self::absolute('/').'#organization';
         $graph = [[
@@ -62,8 +66,11 @@ class SiteSeo
         if ($news || $formation) {
             $crumbs[] = ['@type' => 'ListItem', 'position' => 2, 'name' => $news ? 'Actualités' : 'Formations', 'item' => self::absolute($news ? '/actualites' : '/formations')];
         }
+        if ($livre) {
+            $crumbs[] = ['@type' => 'ListItem', 'position' => 2, 'name' => 'Librairie', 'item' => self::absolute('/livres')];
+        }
         if ($page !== '') {
-            $crumbs[] = ['@type' => 'ListItem', 'position' => count($crumbs) + 1, 'name' => $news?->title ?? $label, 'item' => $url];
+            $crumbs[] = ['@type' => 'ListItem', 'position' => count($crumbs) + 1, 'name' => $news?->title ?? $livre?->title ?? $label, 'item' => $url];
         }
         $webPage = ['@type' => 'WebPage', '@id' => $url.'#webpage', 'url' => $url, 'name' => $title, 'description' => self::text($description), 'inLanguage' => 'fr', 'publisher' => ['@id' => $organization]];
         if (count($crumbs) > 1) {
@@ -91,6 +98,16 @@ class SiteSeo
                 'author' => ['@type' => 'Organization', 'name' => 'Rédaction EVC', 'url' => self::absolute('/ecole')],
                 'publisher' => ['@id' => $organization], 'mainEntityOfPage' => ['@id' => $url.'#webpage'], 'inLanguage' => 'fr'];
         }
+        if ($livre) {
+            $graph[] = self::livre($livre, $url, $organization, self::text($description));
+        }
+        if ($page === 'livres' && ! request()->filled('rayon')) {
+            $livres = Resource::enVente()->latest()->get()->values();
+            if ($livres->isNotEmpty()) {
+                $graph[] = ['@type' => 'ItemList', '@id' => $url.'#livres', 'name' => 'Livres de l’École Virtuelle des Créatifs', 'numberOfItems' => $livres->count(),
+                    'itemListElement' => $livres->map(fn ($l, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $l->title, 'url' => self::absolute($l->lienPublic())])->all()];
+            }
+        }
         $dom = new \DOMDocument;
         $previous = libxml_use_internal_errors(true);
         $dom->loadHTML('<?xml encoding="UTF-8"><html><body>'.$content.'</body></html>', LIBXML_NONET);
@@ -110,6 +127,21 @@ class SiteSeo
         }
 
         return ['title' => $title, 'description' => self::text($description), 'graph' => ['@context' => 'https://schema.org', '@graph' => $graph]];
+    }
+
+    /** Livre vendu : le prix annoncé est celui réellement payé, frais compris, comme sur le bouton de la page. */
+    private static function livre(Resource $r, string $url, string $organization, string $description): array
+    {
+        $images = array_values(array_filter([$r->cover_image ? self::absolute($r->cover_image) : null, self::absolute(route('livre.apercu', [$r->id, ApercuLivre::cle($r)], false))]));
+
+        return ['@type' => ['Product', 'Book'], '@id' => $url.'#livre', 'url' => $url, 'name' => $r->title, 'description' => $description, 'image' => $images,
+            'sku' => 'LIVRE-'.$r->id, 'category' => 'Livres numériques', 'brand' => ['@type' => 'Brand', 'name' => 'École Virtuelle des Créatifs'],
+            'inLanguage' => 'fr', 'bookFormat' => 'https://schema.org/EBook', 'publisher' => ['@id' => $organization]]
+            + ($r->author ? ['author' => ['@type' => 'Person', 'name' => $r->author]] : [])
+            + ($r->pages ? ['numberOfPages' => (int) $r->pages] : [])
+            + ['offers' => ['@type' => 'Offer', 'url' => $url, 'price' => OnlinePaymentService::total($r->prixPublic()), 'priceCurrency' => 'XOF',
+                'availability' => 'https://schema.org/'.(app(OnlinePaymentService::class)->disponiblePublic() ? 'InStock' : 'OutOfStock'),
+                'itemCondition' => 'https://schema.org/NewCondition', 'seller' => ['@id' => $organization]]];
     }
 
     /** URL publique absolue, construite depuis APP_URL et non depuis l'hôte de la requête. */

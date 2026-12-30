@@ -26,6 +26,8 @@ class PageController extends Controller
             'registrationFormations' => $page === 'preinscription' ? Formation::active()->orderBy('position')->get() : collect(),
             'uploadLimits' => $page === 'preinscription' ? FormController::uploadLimits() : null,
             'saleFormations' => $page === 'conditions-generales-vente' ? Formation::active()->orderBy('position')->get() : collect(),
+            'livres' => isset(\App\Support\SiteSeo::COURSES[$page]) ? \App\Models\Resource::enVente()->withCount('formations')
+                ->whereHas('formations', fn ($q) => $q->where('code', \App\Support\SiteSeo::COURSES[$page]))->orderBy('formations_count')->latest()->limit(4)->get() : collect(),
             'publicCourse' => isset(\App\Support\SiteSeo::COURSES[$page]) ? Formation::where('code', \App\Support\SiteSeo::COURSES[$page])->firstOrFail() : null,
         ]);
     }

@@ -75,7 +75,7 @@ class OnlinePaymentService
         return $this->ouvrir($student, ['kind' => 'livre', 'resource_id' => $livre->id, 'price' => (int) $livre->price], 'Livre EVC '.$livre->title);
     }
 
-    /** Achat sans compte, depuis la page publique du livre. Le prix vient toujours de l'administration. */
+    /** Achat sans compte, depuis la page publique du livre. Le prix public vient toujours de l'administration. */
     public function payerLivrePublic(Resource $livre, string $nom, string $email): string
     {
         abort_unless($livre->partageable(), 404);
@@ -84,7 +84,7 @@ class OnlinePaymentService
             throw ValidationException::withMessages(['xpaye' => 'Un paiement attend déjà votre validation sur votre téléphone. Ne payez pas une seconde fois ; sinon, réessayez dans quelques minutes.']);
         }
 
-        return $this->ouvrir(null, ['kind' => 'livre', 'resource_id' => $livre->id, 'price' => (int) $livre->price], 'Livre EVC '.$livre->title,
+        return $this->ouvrir(null, ['kind' => 'livre', 'resource_id' => $livre->id, 'price' => $livre->prixPublic()], 'Livre EVC '.$livre->title,
             ['buyer_name' => $nom, 'buyer_email' => $email, 'buyer_token' => str()->random(40)]);
     }
 
