@@ -32,7 +32,7 @@ class PaiementRetour extends Page
 
     private function paiement(): OnlinePayment
     {
-        return OnlinePayment::with('resource')->where('student_id', $this->student()->id)->findOrFail($this->id);
+        return OnlinePayment::with('resource', 'purchase')->where('student_id', $this->student()->id)->findOrFail($this->id);
     }
 
     public function render()

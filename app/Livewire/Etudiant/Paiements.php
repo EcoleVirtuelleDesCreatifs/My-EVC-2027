@@ -15,6 +15,6 @@ class Paiements extends Page
         $schedules = $s->scheduleRows();
         $wa = Setting::get('whatsapp_ci');
 
-        return $this->page('livewire.etudiant.paiements', compact('s', 'schedules', 'wa'), 'Paiements', 'Espace étudiant <span class="sep">›</span> Paiements');
+        return $this->page('livewire.etudiant.paiements', compact('s', 'schedules', 'wa') + ['historique' => \App\Support\AchatsLivres::pour($s)->where('paye', '>', 0)], 'Paiements', 'Espace étudiant <span class="sep">›</span> Paiements');
     }
 }

@@ -20,6 +20,16 @@ class PdfController extends Controller
         return $this->pdf('pdf.recu', ['p' => $payment], 'recu-'.$payment->receipt_number);
     }
 
+    /** Reçu d'un livre payé : l'acheteur ou l'équipe des finances. */
+    public function bookReceipt(Request $request, \App\Models\ResourcePurchase $achat)
+    {
+        $this->authorizeStudent($request, $achat->student, 'admin.finances');
+        abort_unless($achat->status === 'valide', 404);
+        $achat->load('student.user', 'resource', 'onlinePayment');
+
+        return $this->pdf('pdf.recu-livre', ['a' => $achat], 'recu-'.$achat->reference());
+    }
+
     public function certificate(Request $request, Certificate $certificate)
     {
         $this->authorizeStudent($request, $certificate->student, 'admin.certificats');

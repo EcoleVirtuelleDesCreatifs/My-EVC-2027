@@ -37,6 +37,11 @@ class OnlinePayment extends Model
         return $this->belongsTo(Resource::class);
     }
 
+    public function purchase(): BelongsTo
+    {
+        return $this->belongsTo(ResourcePurchase::class, 'resource_purchase_id');
+    }
+
     /** Prix du livre, hors frais de paiement. */
     public function prix(): int
     {

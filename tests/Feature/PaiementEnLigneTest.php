@@ -129,6 +129,34 @@ class PaiementEnLigneTest extends TestCase
         $this->assertSame(2.5, OnlinePaymentService::taux());
     }
 
+    public function test_historique_et_recu(): void
+    {
+        [$s, $autre] = [$this->makeStudent(), $this->makeStudent()];
+        $r = $this->livre(5500);
+        Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('choisirRayon', 'achats')->assertSee('Aucun achat pour le moment');
+        $rate = $this->payer($s, $r);
+        $this->etat['status'] = 'failed';
+        $this->webhook()->assertOk();
+        $x = $this->payer($s, $r);
+        Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('choisirRayon', 'achats')->assertSee('Échoué')->assertSee('Reprendre')->assertDontSee('recus/livres');
+        $this->etat['status'] = 'succeeded';
+        $this->webhook()->assertOk();
+        $a = ResourcePurchase::sole();
+        $lien = route('pdf.recu.livre', $a);
+        Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('choisirRayon', 'achats')->assertSee($rate->reference)->assertSee($x->reference)->assertSee('5 790 FCFA')->assertSee('1 livre payé')->assertSee($lien)->assertDontSee('Reprendre');
+        Livewire::actingAs($s->user)->test(Paiements::class)->assertSee('Mes livres achetés')->assertSee($lien)->assertDontSee($rate->reference);
+        Livewire::actingAs($s->user)->test(PaiementRetour::class, ['paiement' => $x])->assertSee($lien);
+        $this->assertStringStartsWith('%PDF', $this->actingAs($s->user)->get($lien)->assertOk()->getContent());
+        $html = view('pdf.recu-livre', ['a' => $a->fresh(), 'address' => '', 'email' => '', 'phone' => '', 'rccm' => ''])->render();
+        foreach (['LIV-00001', $s->user->name, 'Livre 5500', '5 500 FCFA', '290 FCFA', '5 790 FCFA', 'Wave', $x->reference] as $texte) {
+            $this->assertStringContainsString(e($texte), $html);
+        }
+        $this->actingAs($autre->user)->get($lien)->assertForbidden();
+        $this->actingAs($this->makeStaff('Super Administrateur'))->get($lien)->assertOk();
+        $a->update(['status' => 'refuse']);
+        $this->actingAs($s->user)->get($lien)->assertNotFound();
+    }
+
     public function test_la_formation_ne_se_paie_pas_en_ligne(): void
     {
         $s = $this->makeStudent();

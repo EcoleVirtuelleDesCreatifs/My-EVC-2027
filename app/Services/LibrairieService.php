@@ -74,7 +74,8 @@ class LibrairieService
                 'introduction' => 'Merci pour votre achat. Votre paiement est confirmé et « '.$r->title.' » vous attend.',
                 'libelleMiseEnAvant' => 'PRIX DU LIVRE', 'miseEnAvant' => fcfa($achat->amount),
                 'details' => array_filter(['Référence de l’achat' => $achat->reference(), 'Livre' => $r->title, 'Moyen de paiement' => $achat->method, 'Référence de transaction' => $achat->transaction_ref]),
-                'actionLabel' => 'Télécharger mon livre', 'conseil' => 'Ce livre reste téléchargeable depuis votre compte MY EVC, même après votre formation. Merci de ne pas le partager.',
+                'actionLabel' => 'Télécharger mon livre',
+                'etapes' => ['Téléchargez votre livre avec le bouton ci-dessous.', 'Retrouvez votre reçu PDF dans MY EVC : Bibliothèque › Mes achats et reçus.'], 'conseil' => 'Ce livre reste téléchargeable depuis votre compte MY EVC, même après votre formation. Merci de ne pas le partager.',
             ])));
     }
 

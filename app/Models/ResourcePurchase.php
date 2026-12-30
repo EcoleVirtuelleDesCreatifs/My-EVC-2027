@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** Achat d'un livre payant : déclaré par l'étudiant, confirmé par l'administration, qui ouvre alors le téléchargement. */
 class ResourcePurchase extends Model
@@ -25,6 +26,12 @@ class ResourcePurchase extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);
+    }
+
+    /** Paiement XPaye à l'origine de l'achat ; absent si l'achat a été confirmé à la main. */
+    public function onlinePayment(): HasOne
+    {
+        return $this->hasOne(OnlinePayment::class)->where('status', 'reussi');
     }
 
     public function reference(): string

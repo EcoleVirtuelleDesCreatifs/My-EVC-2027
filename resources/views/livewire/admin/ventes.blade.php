@@ -21,6 +21,7 @@
           <td class="small text-nowrap">{{ ($x->decided_at ?? $x->updated_at)->translatedFormat('j M Y') }}</td>
           <td class="table-actions text-nowrap">
             @if ($x->proof_path)<a class="btn btn-ghost btn-sm" href="{{ route('fichier.achat', $x) }}" target="_blank" rel="noopener"><i class="fa-solid fa-paperclip"></i>Preuve</a>@endif
+            @if ($x->status === 'valide')<a class="btn btn-ghost btn-sm" href="{{ route('pdf.recu.livre', $x) }}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i>Reçu</a>@endif
             @if ($x->status === 'en_attente')
               <button class="btn btn-primary btn-sm" wire:click="valider({{ $x->id }})" wire:confirm="Confirmer que {{ fcfa($x->amount) }} ont bien été reçus de {{ $x->student->user->name }} ?" wire:loading.attr="disabled"><i class="fa-solid fa-check"></i>Confirmer</button>
               <button class="btn btn-quiet btn-sm" wire:click="ouvrirRefus({{ $x->id }})">Refuser</button>

@@ -219,6 +219,7 @@ Route::prefix('myevc')->group(function () {
         });
 
         /* ---------- Documents PDF ---------- */
+        Route::get('/recus/livres/{achat}.pdf', [PdfController::class, 'bookReceipt'])->name('pdf.recu.livre');
         Route::get('/recus/{payment}.pdf', [PdfController::class, 'receipt'])->name('pdf.recu');
         Route::get('/certificats/{certificate}.pdf', [PdfController::class, 'certificate'])->name('pdf.certificat');
         Route::get('/attestation/{student}.pdf', [PdfController::class, 'attestation'])->name('pdf.attestation');

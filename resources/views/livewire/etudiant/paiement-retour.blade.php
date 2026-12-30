@@ -20,6 +20,7 @@
     </div>
     <div class="d-flex flex-wrap gap-2 justify-content-center mt-4">
       @if ($x->status === 'reussi' && $x->livemode && $x->resource)<a class="btn btn-primary" href="{{ route('etudiant.ressource', $x->resource) }}"><i class="fa-solid fa-download"></i>Télécharger mon livre</a>@endif
+      @if ($x->purchase)<a class="btn btn-ghost" href="{{ route('pdf.recu.livre', $x->purchase) }}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i>Mon reçu</a>@endif
       @if ($x->status === 'cree' && $x->expires_at?->isFuture())<a class="btn btn-primary" href="{{ $x->checkout_url }}">Reprendre le paiement</a>@endif
       <a class="btn btn-ghost" href="{{ route('etudiant.bibliotheque', $x->resource_id ? ['livre' => $x->resource_id] : []) }}" wire:navigate>Retour à la bibliothèque</a>
     </div>

@@ -8,6 +8,7 @@ use App\Models\Resource;
 use App\Models\Setting;
 use App\Services\LibrairieService;
 use App\Services\OnlinePaymentService;
+use App\Support\AchatsLivres;
 use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
 
@@ -99,6 +100,7 @@ class Bibliotheque extends Page
         $q = mb_strtolower(trim($this->q));
         $view = match (true) {
             $q !== '' => ['mode' => 'grid', 'title' => 'Résultats pour « '.$this->q.' »', 'items' => $sort($all->filter(fn ($r) => str_contains(mb_strtolower($r->title.' '.$r->description.' '.$r->format.' '.$r->categoryLabel()), $q)))],
+            $this->rayon === 'achats' => ['mode' => 'achats'],
             $this->rayon === 'mes' => ['mode' => 'grid', 'title' => 'Mon étagère', 'plate' => '<i class="fa-solid fa-bookmark"></i>', 'items' => $sort($all->whereIn('id', $got))],
             $this->rayon !== '' => ['mode' => 'grid', 'title' => Resource::CATEGORIES[$this->rayon][0] ?? '', 'plate' => 'Rayon '.(array_search($this->rayon, array_keys(Resource::CATEGORIES)) + 1), 'items' => $sort($all->where('category', $this->rayon))],
             default => ['mode' => 'shelves'],
@@ -115,11 +117,12 @@ class Bibliotheque extends Page
         }
         $counts = $all->countBy('category');
         $fiche = $this->ficheId ? $all->firstWhere('id', $this->ficheId) : null;
+        $historique = AchatsLivres::pour($s);
         $wa = Setting::get('whatsapp_ci');
         $vitrine = $sort($all->where('category', 'ebooks'))->take(4);
         $lastUpdate = $all->max('created_at');
 
-        return $this->page('livewire.etudiant.bibliotheque', compact('s', 'all', 'got', 'view', 'shelves', 'counts', 'fiche', 'vitrine', 'lastUpdate', 'achats', 'payes', 'wa') + ['enLigne' => app(OnlinePaymentService::class)->disponiblePour($s), 'total' => $fiche?->isPaid() ? OnlinePaymentService::total((int) $fiche->price) : 0],
+        return $this->page('livewire.etudiant.bibliotheque', compact('s', 'all', 'got', 'view', 'shelves', 'counts', 'fiche', 'vitrine', 'lastUpdate', 'achats', 'payes', 'wa', 'historique') + ['enLigne' => app(OnlinePaymentService::class)->disponiblePour($s), 'total' => $fiche?->isPaid() ? OnlinePaymentService::total((int) $fiche->price) : 0],
             'Bibliothèque', 'Espace étudiant <span class="sep">›</span> Bibliothèque');
     }
 }

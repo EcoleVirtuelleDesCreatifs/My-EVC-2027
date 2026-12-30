@@ -37,6 +37,7 @@
           <div class="p-4"><x-empty title="Aucun versement enregistré" /></div>
         @endforelse
       </x-panel>
+      @if ($historique->isNotEmpty())<x-panel title="Mes livres achetés" sub="Payés à part de la formation" :p0="true">@include('livewire.etudiant._achats-livres')</x-panel>@endif
     </div>
     <x-panel title="Comment payer ?">
       <ol class="ps-3 mb-3 small d-flex flex-column gap-2">

@@ -1,3 +1,4 @@
+@php($payees = $historique->where('paye', '>', 0)->count())
 @php($n = fn ($c) => $c.' ouvrage'.($c > 1 ? 's' : ''))
 <div>
   @include('livewire.etudiant._fsel')
@@ -21,8 +22,16 @@
         <button type="button" class="ray {{ $rayon === $k && $q === '' ? 'on' : '' }}" wire:click="choisirRayon('{{ $k }}')"><i class="fa-solid {{ $c[2] }}"></i><span>{{ $c[0] }}</span><b>{{ $counts[$k] ?? 0 }}</b></button>
       @endforeach
       <button type="button" class="ray {{ $rayon === 'mes' && $q === '' ? 'on' : '' }}" wire:click="choisirRayon('mes')"><i class="fa-solid fa-bookmark"></i><span>Mon étagère</span><b>{{ count(array_intersect($got, $all->pluck('id')->all())) }}</b></button>
+      <button type="button" class="ray {{ $rayon === 'achats' && $q === '' ? 'on' : '' }}" wire:click="choisirRayon('achats')"><i class="fa-solid fa-receipt"></i><span>Mes achats et reçus</span><b>{{ $historique->count() }}</b></button>
     </nav>
 
+    @if ($view['mode'] === 'achats')
+    <div class="achats-vue">
+      <x-panel title="Mes achats et reçus" :sub="$historique->isNotEmpty() ? $payees.' livre'.($payees > 1 ? 's' : '').' payé'.($payees > 1 ? 's' : '').' · '.fcfa($historique->sum('paye')).' au total' : null" :p0="$historique->isNotEmpty()">
+        @if ($historique->isNotEmpty())@include('livewire.etudiant._achats-livres')@else<x-empty title="Aucun achat pour le moment" text="Vos paiements de livres et leurs reçus s’afficheront ici." />@endif
+      </x-panel>
+    </div>
+    @else
     <div class="bookcase" wire:loading.class="wire-loading" wire:target="q,tri,rayon,choisirRayon,choisirFormation">
       @if ($view['mode'] === 'shelves')
         @foreach ($shelves as [$plate, $title, $items, $key])
@@ -47,6 +56,7 @@
         @endif
       @endif
     </div>
+    @endif
   </div>
 
   @if ($fiche)
@@ -71,7 +81,7 @@
           @if ($fiche->isPaid() && ! in_array($fiche->id, $payes))
             @include('livewire.etudiant._achat-livre', ['a' => $achats[$fiche->id] ?? null])
           @else
-          <div class="bf-act">@include('livewire.etudiant._dl-button', ['r' => $fiche, 'cls' => 'btn-lg'])@if (in_array($fiche->id, $got))<span class="small muted"><i class="fa-solid fa-bookmark me-1"></i>Dans mon étagère</span>@endif</div>
+          <div class="bf-act">@include('livewire.etudiant._dl-button', ['r' => $fiche, 'cls' => 'btn-lg'])@if (in_array($fiche->id, $got))<span class="small muted"><i class="fa-solid fa-bookmark me-1"></i>Dans mon étagère</span>@endif @if (($achats[$fiche->id] ?? null)?->status === 'valide')<a class="btn btn-ghost" href="{{ route('pdf.recu.livre', $achats[$fiche->id]) }}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i>Mon reçu</a>@endif</div>
           @endif
         </div>
       </div>
