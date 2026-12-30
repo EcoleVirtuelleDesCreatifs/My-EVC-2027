@@ -77,12 +77,13 @@
             <div class="lib-dl-row"><span>Téléchargements</span><b>{{ number_format($fiche->downloads_count, 0, ',', ' ') }}</b></div>
           </div>
           @if ($fiche->isExternal())<div class="alert-strip as-info mt-3"><i class="fa-solid fa-shield-halved"></i><span>Téléchargez toujours depuis le site officiel de l'éditeur.</span></div>@endif
-          @if ($fiche->licence === 'Réservé EVC')<p class="small muted mt-3 mb-0"><i class="fa-solid fa-lock me-1"></i>Ouvrage réservé aux étudiants de l'EVC : merci de ne pas le partager en dehors de l'école.</p>@endif
+          @if ($fiche->licence === 'Réservé EVC' && ! $partage)<p class="small muted mt-3 mb-0"><i class="fa-solid fa-lock me-1"></i>Ouvrage réservé aux étudiants de l'EVC : merci de ne pas le partager en dehors de l'école.</p>@endif
           @if ($fiche->isPaid() && ! in_array($fiche->id, $payes))
             @include('livewire.etudiant._achat-livre', ['a' => $achats[$fiche->id] ?? null])
           @else
           <div class="bf-act">@include('livewire.etudiant._dl-button', ['r' => $fiche, 'cls' => 'btn-lg'])@if (in_array($fiche->id, $got))<span class="small muted"><i class="fa-solid fa-bookmark me-1"></i>Dans mon étagère</span>@endif @if (($achats[$fiche->id] ?? null)?->status === 'valide')<a class="btn btn-ghost" href="{{ route('pdf.recu.livre', $achats[$fiche->id]) }}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i>Mon reçu</a>@endif</div>
           @endif
+          @if ($partage)<x-partage-livre :r="$fiche" />@endif
         </div>
       </div>
     </x-modal>

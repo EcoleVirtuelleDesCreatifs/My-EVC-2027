@@ -1368,3 +1368,28 @@ span.flag svg{display:block}
 .nw-side{position:static}.nw-side-cta{position:sticky;top:120px}
 .h2-lead a{color:inherit;text-decoration:underline;text-decoration-color:var(--orange);text-underline-offset:.2em}
 .card-evc p a{font-weight:600}
+
+/* Page de vente d'un livre (lien partagé par les étudiants) */
+.lv-grille{display:grid;grid-template-columns:260px minmax(0,1fr) 360px;gap:48px;align-items:start}
+.lv-couv img,.lv-aplat{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:4px 10px 10px 4px;box-shadow:var(--shadow)}
+.lv-aplat{padding:28px 22px;font-weight:800;font-size:1.35rem;line-height:1.3;overflow:hidden;overflow-wrap:anywhere}.lv-aplat i{display:block;width:54px;height:5px;background:currentColor;margin-bottom:22px}
+.livre-vente h1{font-size:clamp(1.7rem,3vw,2.4rem);margin:.4rem 0 .8rem;overflow-wrap:anywhere}
+.lv-prix{font-weight:800;font-size:1.6rem;color:var(--navy);margin-bottom:.3rem}
+.lv-texte{overflow-wrap:anywhere}.lv-texte h2,.lv-texte h3{font-size:1.15rem;margin:1.4rem 0 .5rem}
+.lv-achat{padding:1.8rem;scroll-margin-top:110px}.lv-achat h2{font-size:1.3rem;margin-bottom:1.2rem}
+.lv-total{margin:0 0 1.2rem;font-size:.9rem}.lv-total div{display:flex;justify-content:space-between;gap:12px;padding:.45rem 0;border-bottom:1px solid var(--line)}.lv-total dt{font-weight:500}.lv-total dd{margin:0;font-weight:700;white-space:nowrap}.lv-total div:last-child{border-bottom:0;color:var(--navy);font-size:1rem}
+@media(max-width:1199px){.lv-grille{grid-template-columns:220px minmax(0,1fr);gap:36px}.lv-achat{grid-column:2}}
+@media(max-width:767px){.lv-grille{grid-template-columns:minmax(0,1fr);gap:26px}.lv-couv{width:190px;margin-inline:auto}.lv-aplat{font-size:1.05rem;padding:24px 18px}.lv-achat{grid-column:1}}
+/* Librairie : cartes de livres (page /livres et accueil) */
+.lv-rayon{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 28px}
+.lv-carte{position:relative;display:flex;flex-direction:column;min-width:0}.lv-carte .lv-couv{width:100%;margin:0 0 18px;transition:transform .25s}.lv-carte:hover .lv-couv{transform:translateY(-6px)}
+.lv-carte h3{font-size:1.05rem;line-height:1.35;margin:0 0 .4rem;overflow-wrap:anywhere}.lv-carte h3 a{color:var(--navy);text-decoration:none}.lv-carte h3 a::after{content:"";position:absolute;inset:0;z-index:1}.lv-carte:focus-within{outline:2px solid var(--royal);outline-offset:8px;border-radius:6px}
+.lv-resume{color:var(--muted);font-size:.88rem;line-height:1.55;margin:0 0 1rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lv-pied{margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;color:var(--navy)}.lv-pied b{white-space:nowrap}
+.lv-fil{display:flex;flex-wrap:wrap;gap:8px;font-size:.85rem;margin-bottom:28px;color:var(--muted)}.lv-fil a{color:var(--royal);font-weight:600}
+@media(max-width:991px){.lv-rayon{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:767px){.lv-rayon{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 18px}.lv-carte .lv-aplat{font-size:.95rem;padding:18px 14px}.lv-resume{display:none}}
+@media(prefers-reduced-motion:reduce){.lv-carte .lv-couv{transition:none}.lv-carte:hover .lv-couv{transform:none}}
+/* Menu avec « Librairie » : le logo garde ses proportions, le libellé du jury se raccourcit sous 1400 px */
+.navbar-evc .navbar-brand{flex-shrink:0}.navbar-evc .navbar-brand img{max-width:none}
+@media(min-width:992px) and (max-width:1399px){.nav-long{display:none}}

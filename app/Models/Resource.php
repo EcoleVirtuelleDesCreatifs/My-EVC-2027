@@ -29,7 +29,7 @@ class Resource extends Model
 
     protected function casts(): array
     {
-        return ['essential' => 'boolean', 'published' => 'boolean'];
+        return ['essential' => 'boolean', 'published' => 'boolean', 'public_sale' => 'boolean'];
     }
 
     /** Formation principale (legacy) — la liste complète passe par formations(). */
@@ -57,6 +57,25 @@ class Resource extends Model
     public function isPaid(): bool
     {
         return (int) $this->price > 0;
+    }
+
+    /** Livre payant que l'on peut acheter sans compte, par le lien que les étudiants partagent. */
+    public function partageable(): bool
+    {
+        return $this->isPaid() && $this->published && $this->public_sale;
+    }
+
+    /** Livres de la librairie publique : mêmes conditions que partageable(). */
+    public function scopeEnVente(Builder $q): Builder
+    {
+        return $q->where('price', '>', 0)->where('published', true)->where('public_sale', true);
+    }
+
+    /** Page de vente publique ; $reseau sert à la mesure d'audience. */
+    public function lienPublic(?string $reseau = null): string
+    {
+        return route('livre.public', ['resource' => $this->id, 'slug' => str($this->title)->slug()->value() ?: 'livre']
+            + ($reseau ? ['utm_source' => $reseau, 'utm_medium' => 'partage-etudiant', 'utm_campaign' => 'livre-'.$this->id] : []));
     }
 
     /** Présentation mise en forme ; les anciennes fiches n'ont que le résumé. */

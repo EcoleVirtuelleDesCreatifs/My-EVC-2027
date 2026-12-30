@@ -20,6 +20,11 @@ use Illuminate\Support\Facades\Storage;
 Route::get('/', [PageController::class, 'home'])->name('site.accueil');
 Route::get('/actualites', [NewsController::class, 'index'])->name('site.actualites');
 Route::get('/actualites/{news}', [NewsController::class, 'show'])->name('site.actualite');
+/* Librairie : livres vendus à tous, sans compte */
+Route::get('/livres', [\App\Http\Controllers\Site\LivreController::class, 'index'])->name('livres');
+Route::get('/livres/{resource}-{slug}', [\App\Http\Controllers\Site\LivreController::class, 'show'])->where(['resource' => '[0-9]+', 'slug' => '[a-z0-9-]+'])->name('livre.public');
+Route::post('/livres/{resource}/acheter', [\App\Http\Controllers\Site\LivreController::class, 'acheter'])->whereNumber('resource')->middleware('throttle:20,1')->name('livre.acheter');
+Route::get('/livres/{resource}/apercu-{cle}.jpg', [\App\Http\Controllers\Site\LivreController::class, 'apercu'])->where(['resource' => '[0-9]+', 'cle' => '[a-f0-9]{8}'])->middleware('throttle:60,1')->name('livre.apercu');
 Route::get('/candidature/suivi', [FormController::class, 'suivi'])->name('candidature.suivi');
 Route::middleware(['signed', 'throttle:120,1'])->group(function () {
     Route::get('/candidature/{candidature}/questionnaire', [\App\Http\Controllers\Site\SaopController::class, 'show'])->name('candidature.questionnaire');
@@ -87,6 +92,13 @@ Route::prefix('myevc')->group(function () {
     Route::post('/webhooks/xpaye', \App\Http\Controllers\XpayeWebhookController::class)->middleware('throttle:240,1')->name('webhook.xpaye');
     Route::get('/compte-suspendu', [AuthController::class, 'suspended'])->name('compte.suspendu');
     Route::post('/deconnexion', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+    /* Commande d'un livre par un acheteur sans compte : adresse privée, reçue par e-mail */
+    Route::where(['token' => '[A-Za-z0-9]{40}'])->middleware('throttle:60,1')->group(function () {
+        Route::get('/livre/commande/{token}', \App\Livewire\CommandeLivre::class)->name('livre.commande');
+        Route::get('/livre/commande/{token}/telecharger', [\App\Http\Controllers\Site\LivreController::class, 'telecharger'])->name('livre.telecharger');
+        Route::get('/livre/commande/{token}/recu.pdf', [PdfController::class, 'publicBookReceipt'])->name('livre.recu');
+    });
 
     /* Studio Creative : évaluation d'un membre du jury, par lien privé signé et sans compte */
     Route::get('/jury/{evaluation}', \App\Livewire\Jury\Evaluation::class)->middleware(['signed:relative', 'throttle:60,1'])->name('jury.evaluation');

@@ -22,6 +22,9 @@
 @if ($ogSize = \App\Support\ResponsiveImages::find($ogImage))
 <meta property="og:image:width" content="{{ $ogSize['width'] }}">
 <meta property="og:image:height" content="{{ $ogSize['height'] }}">
+@elseif ($__env->hasSection('og_image_carte'))
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 @endif
 <meta property="og:locale" content="fr_FR">
 <meta property="og:site_name" content="École Virtuelle des Créatifs">
@@ -120,7 +123,10 @@
             <li><a class="dropdown-item" href="/phototheque"><svg class="ico"><use href="#i-eye"/></svg>Photothèque · La vie à l'EVC</a></li>
           </ul>
         </li>
-        <li class="nav-item"><a class="nav-link" data-nav="jury" href="/jury-certification">Jury & certification</a></li>
+@endverbatim
+        @if ($librairie = \App\Models\Resource::enVente()->exists())<li class="nav-item"><a class="nav-link" data-nav="livre" href="/livres">Librairie</a></li>@endif
+@verbatim
+        <li class="nav-item"><a class="nav-link" data-nav="jury" href="/jury-certification">Jury<span class="nav-long"> & certification</span></a></li>
       </ul>
     </div>
     <div class="d-flex align-items-center gap-2">
@@ -145,6 +151,9 @@
     <div class="accordion" id="mAcc2">
       <div class="accordion-item"><p class="accordion-header mb-0"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#m4">Réalisations</button></p><div id="m4" class="accordion-collapse collapse" data-bs-parent="#mAcc2"><div class="accordion-body"><a href="/realisations#galerie">Créations des apprenants</a><a href="/realisations#temoignages">Témoignages</a><a href="/phototheque">Photothèque · La vie à l'EVC</a></div></div></div>
     </div>
+@endverbatim
+    @if ($librairie)<a class="solo" href="/livres">Librairie</a>@endif
+@verbatim
     <a class="solo" href="/actualites">Actualités</a>
     <a class="solo" href="/jury-certification">Jury & certification</a>
     <a class="solo" href="https://verification.ecolevirtuelledescreatifs.com/" target="_blank" rel="noopener">Vérifier un certificat</a>

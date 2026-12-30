@@ -23,7 +23,19 @@ class PdfController extends Controller
     /** Reçu d'un livre payé : l'acheteur ou l'équipe des finances. */
     public function bookReceipt(Request $request, \App\Models\ResourcePurchase $achat)
     {
-        $this->authorizeStudent($request, $achat->student, 'admin.finances');
+        $achat->student ? $this->authorizeStudent($request, $achat->student, 'admin.finances') : abort_unless($request->user()->can('admin.finances'), 403);
+
+        return $this->recuLivre($achat);
+    }
+
+    /** Reçu d'un acheteur sans compte, par l'adresse privée de sa commande. */
+    public function publicBookReceipt(string $token)
+    {
+        return $this->recuLivre(\App\Models\OnlinePayment::where('buyer_token', $token)->firstOrFail()->purchase ?? abort(404));
+    }
+
+    private function recuLivre(\App\Models\ResourcePurchase $achat)
+    {
         abort_unless($achat->status === 'valide', 404);
         $achat->load('student.user', 'resource', 'onlinePayment');
 

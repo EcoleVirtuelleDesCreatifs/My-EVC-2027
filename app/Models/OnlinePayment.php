@@ -52,6 +52,18 @@ class OnlinePayment extends Model
         return $this->belongsTo(ResourcePurchase::class, 'resource_purchase_id');
     }
 
+    /** Étudiant, ou acheteur extérieur venu par un lien partagé. */
+    public function acheteur(): string
+    {
+        return $this->student?->name ?? (string) $this->buyer_name;
+    }
+
+    /** Page de suivi : dans l'espace étudiant, ou adresse privée pour un acheteur sans compte. */
+    public function suivi(): string
+    {
+        return $this->student_id ? route('etudiant.paiement.retour', $this) : route('livre.commande', $this->buyer_token);
+    }
+
     /** Prix du livre ou montant de la tranche, hors frais de paiement. */
     public function prix(): int
     {

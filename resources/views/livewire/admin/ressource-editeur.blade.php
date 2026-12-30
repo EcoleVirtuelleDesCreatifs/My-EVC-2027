@@ -50,6 +50,8 @@
         </div>
         @error('r.price')<div class="small text-danger mt-1">{{ $message }}</div>@enderror
         <p class="small muted mt-2 mb-0">Indiquez le montant que vous voulez recevoir. En ligne, l’étudiant paie le total affiché, sans pouvoir le modifier. Dès que le paiement est confirmé, le livre s’ouvre dans son espace et il peut le télécharger.</p>
+        <label class="form-check mt-3"><input class="form-check-input" type="checkbox" wire:model="r.public_sale"> Vente ouverte à tous : les étudiants peuvent partager un lien d’achat, et leurs contacts paient sans compte</label>
+        @if ($existing?->partageable())<p class="small mt-2 mb-0"><a href="{{ $existing->lienPublic() }}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i>Voir la page de vente</a></p>@endif
       @endif
     </x-panel>
     @endif

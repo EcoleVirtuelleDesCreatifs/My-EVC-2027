@@ -34,6 +34,12 @@ class ResourcePurchase extends Model
         return $this->hasOne(OnlinePayment::class)->where('status', 'reussi');
     }
 
+    /** Étudiant, ou acheteur extérieur venu par un lien partagé. */
+    public function acheteur(): string
+    {
+        return $this->student?->name ?? (string) $this->buyer_name;
+    }
+
     public function reference(): string
     {
         return 'LIV-'.str_pad((string) $this->id, 5, '0', STR_PAD_LEFT);

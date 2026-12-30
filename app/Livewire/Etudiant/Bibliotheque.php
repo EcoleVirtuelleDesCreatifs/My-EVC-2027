@@ -122,7 +122,7 @@ class Bibliotheque extends Page
         $vitrine = $sort($all->where('category', 'ebooks'))->take(4);
         $lastUpdate = $all->max('created_at');
 
-        return $this->page('livewire.etudiant.bibliotheque', compact('s', 'all', 'got', 'view', 'shelves', 'counts', 'fiche', 'vitrine', 'lastUpdate', 'achats', 'payes', 'wa', 'historique') + ['enLigne' => app(OnlinePaymentService::class)->disponiblePour($s), 'total' => $fiche?->isPaid() ? OnlinePaymentService::total((int) $fiche->price) : 0],
+        return $this->page('livewire.etudiant.bibliotheque', compact('s', 'all', 'got', 'view', 'shelves', 'counts', 'fiche', 'vitrine', 'lastUpdate', 'achats', 'payes', 'wa', 'historique') + ['partage' => $fiche?->partageable() && app(OnlinePaymentService::class)->disponiblePublic(), 'enLigne' => app(OnlinePaymentService::class)->disponiblePour($s), 'total' => $fiche?->isPaid() ? OnlinePaymentService::total((int) $fiche->price) : 0],
             'Bibliothèque', 'Espace étudiant <span class="sep">›</span> Bibliothèque');
     }
 }

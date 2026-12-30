@@ -11,9 +11,9 @@
 </tr></table>
 <table class="t">
   <tr><th colspan="2">Acheteur</th></tr>
-  <tr><td style="width:35%">Nom</td><td>{{ $s->user->name }}</td></tr>
-  <tr><td>Matricule</td><td>{{ $s->matricule }}</td></tr>
-  <tr><td>E-mail</td><td>{{ $s->user->email }}</td></tr>
+  <tr><td style="width:35%">Nom</td><td>{{ $a->acheteur() }}</td></tr>
+  @if ($s)<tr><td>Matricule</td><td>{{ $s->matricule }}</td></tr>@endif
+  <tr><td>E-mail</td><td>{{ $s?->user->email ?? $a->buyer_email }}</td></tr>
 </table>
 <table class="t">
   <tr><th>Désignation</th><th class="right" style="text-align:right">Montant</th></tr>
@@ -28,7 +28,7 @@
   @if ($a->transaction_ref)<tr><td>Référence de transaction</td><td>{{ $a->transaction_ref }}</td></tr>@endif
   <tr><td>Statut</td><td>Payé</td></tr>
 </table>
-<div class="box">Ce livre est téléchargeable depuis votre espace MY EVC. Il est réservé à votre usage personnel.</div>
+<div class="box">Ce livre est téléchargeable depuis {{ $s ? 'votre espace MY EVC' : 'le lien personnel reçu par e-mail' }}. Il est réservé à votre usage personnel.</div>
 <table style="width:100%;margin-top:26px"><tr>
   <td style="vertical-align:bottom"><img src="{{ public_path('assets/app/img/cachet.png') }}" style="height:96px" alt=""></td>
   <td class="right" style="vertical-align:bottom">

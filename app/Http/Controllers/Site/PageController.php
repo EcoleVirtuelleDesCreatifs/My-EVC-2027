@@ -17,7 +17,7 @@ class PageController extends Controller
 
     public function home()
     {
-        return view('site.pages.accueil', ['latestNews' => News::published()->latest('published_at')->limit(3)->get()]);
+        return view('site.pages.accueil', ['latestNews' => News::published()->latest('published_at')->limit(3)->get(), 'livres' => \App\Models\Resource::enVente()->latest()->limit(4)->get()]);
     }
 
     public function show(string $page)
@@ -48,6 +48,6 @@ class PageController extends Controller
             return ['loc' => \App\Support\SiteSeo::absolute($path), 'lastmod' => $modified->toAtomString()];
         });
 
-        return response()->view('site.sitemap', compact('urls', 'news'))->header('Content-Type', 'application/xml');
+        return response()->view('site.sitemap', compact('urls', 'news') + ['livres' => \App\Models\Resource::enVente()->orderBy('id')->get()])->header('Content-Type', 'application/xml');
     }
 }

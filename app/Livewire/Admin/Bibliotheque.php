@@ -105,7 +105,7 @@ class Bibliotheque extends Page
     public function creer(): void
     {
         $this->r = ['title' => '', 'category' => 'ebooks', 'formation_ids' => $this->scope() ?? [], 'description' => '', 'source' => 'fichier', 'url' => '',
-            'format' => '', 'size' => '', 'licence' => 'Réservé EVC', 'compatible' => '', 'essential' => false, 'published' => true, 'paid' => false, 'price' => ''];
+            'format' => '', 'size' => '', 'licence' => 'Réservé EVC', 'compatible' => '', 'essential' => false, 'published' => true, 'paid' => false, 'price' => '', 'public_sale' => true];
         $this->reset('fichier', 'editId', 'couverture', 'retirerCouverture');
         $this->notifier = true;
         $this->resetErrorBag();
@@ -115,7 +115,7 @@ class Bibliotheque extends Page
     public function modifier(int $id): void
     {
         $x = $this->query()->findOrFail($id);
-        $this->r = $x->only(['title', 'category', 'description', 'url', 'format', 'size', 'licence', 'compatible', 'essential', 'published'])
+        $this->r = $x->only(['title', 'category', 'description', 'url', 'format', 'size', 'licence', 'compatible', 'essential', 'published', 'public_sale'])
             + ['formation_ids' => $x->formations->pluck('id')->whenEmpty(fn () => collect([$x->formation_id])->filter())->values()->all(),
                'source' => $x->url ? 'lien' : 'fichier', 'paid' => $x->isPaid(), 'price' => $x->price];
         $this->r['description'] = TexteRiche::nettoyer($x->presentation(), false);
@@ -140,7 +140,7 @@ class Bibliotheque extends Page
             'r.url' => $lien ? 'required|url:http,https|max:255' : 'nullable', 'r.format' => 'nullable|string|max:60', 'r.size' => 'nullable|string|max:30', 'r.compatible' => 'nullable|string|max:120',
             'fichier' => (! $lien && ! $x->path ? 'required|' : 'nullable|').'file|max:51200',
             'couverture' => self::reglesCouverture(),
-            'r.paid' => 'boolean', 'r.price' => $this->peutVendre() && ($this->r['paid'] ?? false) ? 'required|integer|min:100|max:1000000' : 'nullable',
+            'r.public_sale' => 'boolean', 'r.paid' => 'boolean', 'r.price' => $this->peutVendre() && ($this->r['paid'] ?? false) ? 'required|integer|min:100|max:1000000' : 'nullable',
         ], ['r.price.required' => 'Indiquez le montant du livre.', 'couverture.dimensions' => 'L’image doit mesurer entre 200 et 4 500 pixels de côté.'], ['r.price' => 'montant', 'couverture' => 'image de couverture', 'r.title' => 'titre', 'r.description' => 'description', 'r.url' => 'adresse du site officiel', 'r.formation_ids' => 'formations']);
 
         $formationIds = collect($this->r['formation_ids'] ?? [])->map(fn ($v) => (int) $v)->filter(fn ($id) => $id > 0)->unique()->values();
@@ -171,6 +171,7 @@ class Bibliotheque extends Page
         }
         if ($this->peutVendre()) {
             $x->price = ($this->r['paid'] ?? false) ? (int) $this->r['price'] : null;
+            $x->public_sale = (bool) ($this->r['public_sale'] ?? true);
         }
         $ancienne = $x->cover_image;
         if ($this->couverture) {

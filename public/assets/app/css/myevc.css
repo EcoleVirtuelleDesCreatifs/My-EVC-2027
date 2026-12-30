@@ -710,3 +710,9 @@ img.reco-logo.xl { background: #fff; }
 @media (max-width: 575px) { .exc-pass { flex-wrap: wrap; } .exc-sel { max-width: 140px; } }
 .exc-filt .form-select, .exc-sel { min-width: 0; padding-right: 40px; text-overflow: ellipsis; } @media (min-width: 768px) { .exc-filt .form-select { width: auto; max-width: 320px; } }
 .exc-jury li { min-height: 46px; font-size: 14px; } .exc-jury li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- Partage du lien d'achat d'un livre ---------- */
+.partage-livre { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); } .partage-livre h4 { font-size: 17px; margin: 0 0 4px; }
+.pl-boutons { display: flex; flex-wrap: wrap; gap: 8px; } .partage-livre .input-group .form-control { min-width: 0; font-size: 13px; text-overflow: ellipsis; }
+.pay-retour .lib-dl { border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; } .pay-retour .lib-dl-row { display: flex; justify-content: space-between; gap: 16px; padding: 9px 14px; font-size: 13.5px; border-bottom: 1px solid var(--line); }
+.pay-retour .lib-dl-row:last-child { border-bottom: 0; } .pay-retour .lib-dl-row span { color: var(--muted); } .pay-retour .lib-dl-row b { font-weight: 600; text-align: right; overflow-wrap: anywhere; }

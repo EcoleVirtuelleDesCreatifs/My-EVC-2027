@@ -8,11 +8,11 @@
     <x-kpi label="À vérifier" :value="$incidents" icon="fa-triangle-exclamation" tone="warn" sub="à traiter à la main" />
   </div>
   <div class="filters-row mb-3"><select class="form-select" style="max-width:240px" wire:model.live="statut" aria-label="Statut"><option value="">Tous les statuts</option>@foreach (\App\Models\OnlinePayment::STATUSES as $k => $s)<option value="{{ $k }}">{{ $s[0] }}</option>@endforeach</select></div>
-  <div class="panel tbl"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Date</th><th>Étudiant</th><th>Objet</th><th>Moyen</th><th class="text-end">Montant</th><th>Statut</th><th></th></tr></thead><tbody>
+  <div class="panel tbl"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Date</th><th>Payeur</th><th>Objet</th><th>Moyen</th><th class="text-end">Montant</th><th>Statut</th><th></th></tr></thead><tbody>
     @forelse ($items as $x)
       <tr wire:key="op-{{ $x->id }}">
         <td class="small text-nowrap">{{ $x->created_at->translatedFormat('j M Y, H:i') }}<div class="muted mono">{{ $x->reference }}</div></td>
-        <td>{{ $x->student->user->name }}<div class="small muted mono">{{ $x->student->matricule }}</div></td>
+        <td>{{ $x->acheteur() }}@if ($x->student)<div class="small muted mono">{{ $x->student->matricule }}</div>@else<div class="small muted">{{ $x->buyer_email }} · lien partagé</div>@endif</td>
         <td class="small">{{ $x->objet() }}@if (! $x->livemode) <x-pill tone="warn" nodot>Essai</x-pill>@endif @if ($x->message)<div class="muted">{{ $x->message }}</div>@endif</td>
         <td class="small">{{ $x->method ? $x->moyen() : '—' }}</td>
         <td class="text-end fw-sb text-nowrap">{{ fcfa($x->amount) }}<div class="small muted">{{ $x->kind === 'formation' ? 'tranche' : 'livre' }} {{ fcfa($x->prix()) }}@if ($x->fee) · frais {{ fcfa($x->fee) }}@endif</div></td>
