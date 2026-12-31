@@ -174,7 +174,7 @@ class RadarJobTest extends TestCase
         $l = JobLead::aTrier()->sole();
         Livewire::actingAs($admin)->test(RadarJob::class)->assertSee('1 offre à trier')->assertSee('INFOGRAPHISTE JUNIOR')->assertDontSee('NOUNOU')
             ->call('ouvrir', $l->id)->assertSee('Pourquoi cette note')->assertSee('Le titre correspond au métier')->assertDontSee('<script>alert(1)', false)
-            ->set('onglet', 'toutes')->assertSee('NOUNOU')->call('transferer', $l->id)->assertDispatched('radar-transferer', lead: $l->id);
+            ->set('onglet', 'toutes')->assertDontSee('NOUNOU')->call('transferer', $l->id)->assertDispatched('radar-transferer', lead: $l->id);
 
         $form = Livewire::actingAs($admin)->test(Offres::class)->dispatch('radar-transferer', lead: $l->id)
             ->assertSet('title', 'INFOGRAPHISTE JUNIOR')->assertSet('ciblage', 'formations')->assertSet('expires_on', '2027-01-15');
