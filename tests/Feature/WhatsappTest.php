@@ -213,7 +213,7 @@ class WhatsappTest extends TestCase
     public function test_connexion_reservee_et_cles_jamais_affichees(): void
     {
         Http::fake(['*' => Http::response(['waba_templates' => []])]);
-        $p = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(WhatsappCentre::class)->call('aller', 'connexion')->assertSee('33605668823')
+        $p = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(WhatsappCentre::class)->call('aller', 'connexion')->assertSee('2250717258602')->set('c.fournisseur', '360dialog')
             ->call('connecter')->assertHasErrors('c.cle')->set('c.cle', 'ma-cle-privee')->call('connecter')->assertHasNoErrors()->assertSee('WhatsApp est connecté')->assertDontSee('ma-cle-privee');
         $this->assertStringNotContainsString('ma-cle-privee', (string) DB::table('settings')->where('key', 'wa_cle')->value('value'));
         $this->assertSame('', $p->get('c.cle'));

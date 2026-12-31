@@ -54,12 +54,12 @@
   @endif
 
   @if ($o === 'connexion')
-    <div class="wam-cnx"><section class="panel p-4"><h2>{{ $connecte ? 'WhatsApp est connecté' : 'Connecter le numéro France de l’EVC' }}</h2>
-      <p class="muted">Numéro prévu : <b>+{{ \App\Models\Setting::get('whatsapp_fr') }}</b>.@if ($connecte) {{ $n($joints) }} personne{{ $joints > 1 ? 's' : '' }} jointe{{ $joints > 1 ? 's' : '' }} ces dernières 24 heures.@endif</p>
+    <div class="wam-cnx"><section class="panel p-4"><h2>{{ $connecte ? 'WhatsApp est connecté' : 'Connecter le numéro des relances' }}</h2>
+      <p class="muted">Numéro prévu : <b>+{{ \App\Models\Setting::get('whatsapp_relances') }}</b>.@if ($connecte) {{ $n($joints) }} personne{{ $joints > 1 ? 's' : '' }} jointe{{ $joints > 1 ? 's' : '' }} ces dernières 24 heures.@endif</p>
       @if ($reglages)<form wire:submit="connecter">
         <fieldset class="mb-3"><legend class="form-label fs-6">Comment ce numéro est-il utilisé ?</legend>
-          <label class="form-check"><input type="radio" class="form-check-input" value="360dialog" wire:model.live="c.fournisseur"><span class="form-check-label"><b>Le numéro reste aussi sur le téléphone</b> (application WhatsApp Business), par le prestataire 360dialog</span></label>
-          <label class="form-check mt-2"><input type="radio" class="form-check-input" value="meta" wire:model.live="c.fournisseur"><span class="form-check-label"><b>Le numéro sert seulement à MY EVC</b>, en direct avec Meta. Il ne s’ouvre plus dans l’application</span></label></fieldset>
+          <label class="form-check"><input type="radio" class="form-check-input" value="meta" wire:model.live="c.fournisseur"><span class="form-check-label"><b>Le numéro sert seulement à MY EVC</b>, en direct avec Meta, sans abonnement. Il ne doit pas avoir de compte WhatsApp</span></label>
+          <label class="form-check mt-2"><input type="radio" class="form-check-input" value="360dialog" wire:model.live="c.fournisseur"><span class="form-check-label"><b>Le numéro reste aussi sur le téléphone</b> (application WhatsApp Business), par le prestataire 360dialog (abonnement mensuel)</span></label></fieldset>
         <div class="row g-3">
           <div class="col-12"><label class="form-label" for="wc-cle">{{ $c['fournisseur'] === 'meta' ? 'Jeton d’accès permanent' : 'Clé API 360dialog' }}</label><input id="wc-cle" type="password" autocomplete="off" class="form-control @error('c.cle') is-invalid @enderror" wire:model="c.cle" placeholder="{{ $connecte ? 'Clé enregistrée. Laissez vide pour la garder' : '' }}">@error('c.cle')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
           @if ($c['fournisseur'] === 'meta')

@@ -22,6 +22,7 @@ class Setting extends Model
         'school_email' => ['E-mail de l\'école', 'info@ecolevirtuelledescreatifs.com'],
         'whatsapp_ci' => ['WhatsApp Côte d\'Ivoire (sans +)', '2250747259507'],
         'whatsapp_fr' => ['WhatsApp France (sans +)', '33605668823'],
+        'whatsapp_relances' => ['WhatsApp des relances automatiques (sans +)', '2250717258602'],
         'phone' => ['Téléphone (appels)', '+225 07 17 25 86 02'],
         'address' => ['Adresse', 'Abidjan, Côte d\'Ivoire'],
         'director' => ['Directeur général (signature des documents)', 'Bilé Bossombra'],

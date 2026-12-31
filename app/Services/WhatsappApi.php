@@ -38,7 +38,7 @@ class WhatsappApi
 
     public static function fournisseur(): string
     {
-        return Setting::get('wa_fournisseur') === 'meta' ? 'meta' : '360dialog';
+        return Setting::get('wa_fournisseur') === '360dialog' ? '360dialog' : 'meta';
     }
 
     /** @param array{fournisseur: string, cle: ?string, numero_id: ?string, compte_id: ?string, secret: ?string, plafond: int} $r une clé vide garde l'ancienne */
