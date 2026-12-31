@@ -105,7 +105,7 @@ class LibrairieTest extends TestCase
 
         // Refus motivé, nouvelle déclaration, confirmation
         $this->actingAs($admin)->get(route('fichier.achat', $a))->assertOk();
-        Livewire::actingAs($admin)->test(Ventes::class)->assertSee('Livre payant')->call('ouvrirRefus', $a->id)->call('refuser')->assertHasErrors('motif')
+        Livewire::actingAs($admin)->test(Ventes::class)->assertSee('Livre payant')->assertSeeHtml('et-photo')->assertSeeHtml('tag-elig')->call('ouvrirRefus', $a->id)->call('refuser')->assertHasErrors('motif')
             ->set('motif', 'Référence introuvable.')->call('refuser')->assertHasNoErrors();
         $r->update(['price' => 6000]);
         Livewire::actingAs($s->user)->test(Bibliotheque::class)->call('voir', $r->id)->assertSee('Référence introuvable.')

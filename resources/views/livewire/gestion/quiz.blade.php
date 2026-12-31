@@ -10,7 +10,7 @@
         <tr><td><span class="fw-sb">{{ $q->title }}</span>@if ($q->required) <x-pill tone="info" nodot>Obligatoire</x-pill>@endif</td>
           <td class="text-end">{{ $q->questions_count }}</td><td class="small">{{ $q->duration_min }} min · {{ $q->attempts_allowed }} tentative(s) · {{ $q->pass_percent }} %</td>
           <td class="text-end">{{ $q->passages }}</td><td class="text-end">{{ $q->moyenne !== null ? round($q->moyenne).' %' : '—' }}</td>
-          <td>@if ($q->published)<x-pill :tone="$q->isOpen() ? 'ok' : 'mute'">{{ $q->isOpen() ? 'Ouvert' : 'Fermé' }}</x-pill>@else<x-pill class="text-white">Brouillon</x-pill>@endif</td>
+          <td>@if ($q->published)<x-pill :tone="$q->isOpen() ? 'ok' : 'mute'">{{ $q->isOpen() ? 'Ouvert' : 'Fermé' }}</x-pill>@else<x-pill>Brouillon</x-pill>@endif</td>
           <td class="table-actions"><a class="btn btn-ghost btn-sm" href="{{ gestion_route('quiz.editeur', $q) }}" wire:navigate>Ouvrir</a>
             <button class="btn btn-quiet btn-sm" wire:click="supprimer({{ $q->id }})" wire:confirm="SUPPRIMER le quiz « {{ $q->title }} » ? Ses {{ $q->questions_count }} question(s) et {{ $q->passages }} passage(s) enregistré(s) seront effacés. Cette action est irréversible." title="Supprimer le quiz" aria-label="Supprimer le quiz"><i class="fa-solid fa-trash text-danger"></i></button></td></tr>
       @endforeach

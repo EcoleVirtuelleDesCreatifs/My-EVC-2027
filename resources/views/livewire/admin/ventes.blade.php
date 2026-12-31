@@ -15,7 +15,7 @@
       @forelse ($items as $x)
         <tr wire:key="v-{{ $x->id }}">
           <td><div class="lib-adm-t"><x-book :r="$x->resource" size="xs" /><div class="lr-m"><b title="{{ $x->resource->title }}">{{ $x->resource->title }}</b><small>{{ $x->reference() }} · {{ $x->papier() ? 'Imprimé × '.$x->quantity : 'Numérique' }}</small></div></div></td>
-          <td>{{ $x->acheteur() }}@if ($x->student)<div class="small muted mono">{{ $x->student->matricule }}</div>@else<div class="small muted">{{ $x->buyer_email }}</div><x-pill tone="lav" nodot>Lien partagé</x-pill>@endif</td>
+          <td @if ($x->student) style="min-width:270px" @endif>@if ($x->student)<x-etudiant-cellule :s="$x->student" />@else{{ $x->acheteur() }}<div class="small muted">{{ $x->buyer_email }}</div><x-pill tone="lav" nodot>Lien partagé</x-pill>@endif</td>
           <td class="small">{{ $x->method }}<div class="muted">{{ $x->transaction_ref ?: 'Sans référence' }}</div>@if ($x->reason)<div class="text-danger">{{ $x->reason }}</div>@endif</td>
           <td class="text-end fw-sb text-nowrap">{{ fcfa($x->amount) }}@if ($x->shipping)<div class="small muted">+ livraison {{ fcfa($x->shipping) }}</div>@endif</td>
           <td class="small text-nowrap">{{ ($x->decided_at ?? $x->updated_at)->translatedFormat('j M Y') }}</td>

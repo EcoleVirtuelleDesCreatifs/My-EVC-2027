@@ -7,7 +7,7 @@
       @forelse ($items as $x)
         <tr wire:key="l-{{ $x->id }}">
           <td><div class="lib-adm-t"><x-book :r="$x->resource" size="xs" /><div class="lr-m"><b title="{{ $x->resource->title }}">{{ $x->resource->title }}</b><small>× {{ $x->quantity }} · {{ $x->reference() }} · {{ $x->decided_at->translatedFormat('j M, H\hi') }}</small></div></div></td>
-          <td>{{ $x->acheteur() }}<div class="small muted">{{ $x->student ? 'Étudiant '.$x->student->matricule : $x->buyer_email }}</div></td>
+          <td @if ($x->student) style="min-width:270px" @endif>@if ($x->student)<x-etudiant-cellule :s="$x->student" />@else{{ $x->acheteur() }}<div class="small muted">{{ $x->buyer_email }}</div>@endif</td>
           <td class="small">@foreach (\App\Support\CommandePapier::lignes($x->delivery) as $k => $v)<div><span class="muted">{{ $k }} :</span> {{ $v }}</div>@endforeach</td>
           <td class="text-end text-nowrap"><b class="fw-sb">{{ fcfa($x->amount + $x->shipping) }}</b><div class="small muted">dont livraison {{ fcfa($x->shipping) }}</div></td>
           <td class="table-actions text-nowrap">

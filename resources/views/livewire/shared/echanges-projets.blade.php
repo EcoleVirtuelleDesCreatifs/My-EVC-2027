@@ -3,10 +3,11 @@
   <x-panel title="Discussions des projets" :p0="true">
     @forelse ($items as $a)
       <div class="row-item" wire:key="echange-{{ $a->id }}">
-        <span class="icon-sq"><i class="fa-solid fa-comments"></i></span>
+        <x-photo-etudiant :s="$a->student" />
         <div class="ri-main">
           <div class="ri-t">{{ $a->project->title }}</div>
           <div class="ri-s">{{ $a->student->name }} · {{ $a->student->matricule }} · {{ $a->project->formation->code }}</div>
+          <x-tag-eligibilite :s="$a->student" />
           <div class="small muted">{{ $a->messages_count }} message{{ $a->messages_count > 1 ? 's' : '' }} · Dernier échange le {{ \Carbon\Carbon::parse($a->last_message_at)->format('d/m/Y à H:i') }}</div>
         </div>
         <a class="btn btn-primary btn-sm" href="{{ route('projet.echanges', $a) }}" wire:navigate>Lire et répondre</a>
