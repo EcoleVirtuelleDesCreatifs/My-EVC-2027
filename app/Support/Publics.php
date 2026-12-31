@@ -42,7 +42,13 @@ class Publics
         $exclus = array_flip(self::exclus());
 
         return collect(array_intersect(array_keys(self::LISTE), $cles))->flatMap(fn ($c) => self::groupe($c))
-            ->sortBy(fn ($x) => $x['name'] ? 0 : 1)->unique('email')->reject(fn ($x) => isset($exclus[$x['email']]))->values();
+            ->groupBy('email')->map(fn ($g, $mail) => ['email' => $mail, 'name' => $g->pluck('name')->filter()->first(), 'phone' => $g->pluck('phone')->first(fn ($p) => Whatsapp::lien($p))])->values()->reject(fn ($x) => isset($exclus[$x['email']]))->values();
+    }
+
+    /** Celles qui ont un numéro WhatsApp utilisable, un seul message par numéro. @param string[] $cles */
+    public static function whatsapp(array $cles): Collection
+    {
+        return self::personnes($cles)->filter(fn ($x) => $x['phone'])->unique(fn ($x) => Whatsapp::lien($x['phone']))->values();
     }
 
     /** @return string[] */
@@ -50,6 +56,26 @@ class Publics
     {
         return NewsletterSubscriber::whereNotNull('unsubscribed_at')->pluck('email')
             ->concat(User::whereIn('id', Student::where('status', 'actif')->select('user_id'))->pluck('email'))->map(fn ($e) => mb_strtolower(trim((string) $e)))->unique()->values()->all();
+    }
+
+    /** Photos connues, par e-mail : celle du compte étudiant, sinon celle de la préinscription. @param iterable<string> $mails @return array<string, string> */
+    public static function photos(iterable $mails): array
+    {
+        $mails = collect($mails)->filter()->unique()->values();
+        $photos = Candidature::with('files')->whereIn('email', $mails)->oldest('id')->get()->mapWithKeys(fn ($c) => [mb_strtolower($c->email) => $c->photoUrl()])->filter()->all();
+        foreach (Student::with('user')->whereHas('user', fn ($q) => $q->whereIn('email', $mails))->get() as $s) {
+            if ($url = $s->photoUrl()) {
+                $photos[mb_strtolower($s->user->email)] = $url;
+            }
+        }
+
+        return $photos;
+    }
+
+    /** Parmi ces adresses, celles à qui l'on peut encore écrire. @param string[] $mails @return string[] */
+    public static function autorises(array $mails): array
+    {
+        return array_values(array_diff($mails, self::exclus()));
     }
 
     /** Vérifié juste avant chaque envoi. */

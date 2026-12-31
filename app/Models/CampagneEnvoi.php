@@ -10,5 +10,10 @@ class CampagneEnvoi extends Model
 
     protected $guarded = ['id'];
 
+    public function campagne()
+    {
+        return $this->belongsTo(Campagne::class);
+    }
+
     protected $casts = ['sent_at' => 'datetime'];
 }

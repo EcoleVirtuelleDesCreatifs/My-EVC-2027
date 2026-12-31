@@ -128,4 +128,37 @@ class ContactsTest extends TestCase
         $this->assertNotNull($autre->fresh());
         $this->assertDatabaseHas('audit_logs', ['action' => 'Compte étudiant supprimé définitivement']);
     }
+
+    public function test_diffusion_whatsapp_assistee(): void
+    {
+        Notification::fake();
+        $this->seedBase();
+        $admin = $this->makeStaff('Super Administrateur');
+        foreach ([['a', 'AWA KONÉ', '0701020304'], ['b', 'Moussa Traoré', '+223 70 11 22 33'], ['c', 'Sans Numéro', '12'], ['d', 'Même Numéro', '+2250701020304'], ['e', 'Zoé Yao', '0505050505']] as [$m, $n, $t]) {
+            Contact::create(['email' => "$m@example.test", 'name' => $n, 'phone' => $t, 'origines' => ['ancien_etudiant']]);
+        }
+        $page = Livewire::actingAs($admin)->test(Contacts::class)->set('groupe', 'anciens')->call('redigerWhatsapp')->assertSee('Diffusion WhatsApp')->assertSee('3 personnes')->assertSee('1 sans numéro complet')->assertSee('Préparer 3 messages')
+            ->set('c.message', 'Bonjour {nom}, rentrée ouverte')->call('envoyer')->assertHasNoErrors()->assertSee('Bonjour Awa Koné, rentrée ouverte')->assertSee('wa.me/2250701020304', false)->assertSee('Personne 1 sur 3');
+        $x = Campagne::first();
+        $this->artisan('evc:campagnes');   // l'envoi automatique d'e-mails ignore les diffusions WhatsApp
+        $this->assertSame(3, $x->bilan()['attente']);
+        Notification::assertNothingSent();
+        [$a, $b, $z] = $x->envois()->orderBy('id')->get()->all();
+        $page->call('waEnvoye', $a->id)->assertSee('wa.me/22370112233', false)->call('waAnnuler', $a->id)->call('waEnvoye', $a->id);
+        $this->assertSame([$admin->id, 'envoye'], [$a->fresh()->sent_by, $a->fresh()->etat]);
+        $this->travel(2)->seconds();
+        $page->call('waPlusTard', $b->id)->assertSee('Zoé Yao')->call('waStop', $z->id);
+        $this->assertTrue(Publics::refuse('e@example.test'));
+        $page->call('carnet')->assertFileDownloaded('contacts-whatsapp-evc.vcf');
+        $page->call('waSansWhatsapp', $b->id)->assertSee('Diffusion terminée');
+        $this->assertSame(['total' => 3, 'envoye' => 1, 'attente' => 0, 'echec' => 1, 'exclu' => 1], $x->bilan());
+        $page->set('diffusion', null)->assertSee('Voir')->assertDontSee('Diffusion terminée');
+        $page->call('redigerWhatsapp')->call('envoyer');
+        $this->assertSame(['Awa Koné', 'Moussa Traoré'], Campagne::latest('id')->first()->envois()->orderBy('id')->get()->map(fn ($e) => Campagne::first()->texte($e->name))->map(fn ($t) => str_replace(['Bonjour ', ', rentrée ouverte'], '', $t))->all());
+        Storage::fake('local');
+        Storage::disk('local')->put('candidatures/z/photo.png', 'x');
+        Candidature::create(['reference' => 'PRE-2026-0901', 'first_name' => 'Awa', 'last_name' => 'Koné', 'email' => 'a@example.test', 'phone' => '07', 'formations' => ['CM'], 'answers' => [], 'stage' => 'recue'])->files()->create(['label' => 'Photo', 'path' => 'candidatures/z/photo.png', 'original_name' => 'p.png', 'size' => 1]);
+        $this->assertSame(['a@example.test'], array_keys(Publics::photos(['a@example.test', 'b@example.test'])));
+        $page->call('$refresh')->assertSee(Publics::photos(['a@example.test'])['a@example.test'], false);
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Livewire\Page;
 use App\Models\AuditLog;
 use App\Models\Campagne;
+use App\Models\CampagneEnvoi;
 use App\Models\Contact;
 use App\Models\NewsletterSubscriber;
 use App\Notifications\MessageCampagne;
@@ -35,6 +36,10 @@ class Contacts extends Page
 
     public array $c = [];
 
+    /** Diffusion WhatsApp en cours à l'écran. */
+    #[Url(except: null)]
+    public ?int $diffusion = null;
+
     public function updated($prop): void
     {
         if (in_array($prop, ['groupe', 'q'], true)) {
@@ -56,19 +61,34 @@ class Contacts extends Page
         $this->toast($n['contacts'].' contact(s) ajouté(s), '.$n['completes'].' complété(s), '.$n['abonnes'].' abonné(s), '.$n['preinscriptions'].' préinscription(s).'.($n['ignores'] ? ' '.$n['ignores'].' ligne(s) ignorée(s).' : ''));
     }
 
+    public function redigerWhatsapp(): void
+    {
+        $this->rediger();
+        $ancien = $this->groupe === 'anciens';
+        $this->c = ['canal' => 'whatsapp', 'publics' => $this->c['publics'], 'sujet' => 'Nouvelle rentrée '.now()->addMonth()->year,
+            'message' => "Bonjour {nom},\n\nIci l’École Virtuelle des Créatifs (EVC). ".($ancien ? 'Vous avez suivi une formation avec nous, et nous espérons que vous allez bien. Une nouvelle rentrée se prépare : c’est l’occasion d’ajouter une compétence à votre parcours.' : 'Vous vous êtes intéressé à nos formations, et une nouvelle rentrée se prépare.')
+                ."\n\nLes préinscriptions sont ouvertes ici :\n".url('/preinscription')."\n\nVoulez-vous que je vous envoie le programme et les tarifs ?\n\nPour ne plus recevoir nos messages, répondez STOP."];
+    }
+
     public function rediger(): void
     {
         $this->autoriser();
         $this->resetErrorBag();
-        $this->c = ['publics' => [array_key_exists($this->groupe, Publics::LISTE) ? $this->groupe : 'programme'], 'sujet' => 'Les préinscriptions de la nouvelle rentrée sont ouvertes', 'bouton' => 'Faire ma préinscription', 'lien' => url('/preinscription'),
+        $this->c = ['canal' => 'email', 'publics' => [array_key_exists($this->groupe, Publics::LISTE) ? $this->groupe : 'programme'], 'sujet' => 'Les préinscriptions de la nouvelle rentrée sont ouvertes', 'bouton' => 'Faire ma préinscription', 'lien' => url('/preinscription'),
             'message' => "Bonjour {nom},\n\nVous vous êtes intéressé à nos formations à l’École Virtuelle des Créatifs. Une nouvelle rentrée se prépare et les préinscriptions sont ouvertes.\n\nLa préinscription se fait en ligne, en quelques minutes. Si vous avez une question avant de vous lancer, répondez simplement à cet e-mail."];
         $this->redaction = true;
+    }
+
+    private function canal(): string
+    {
+        return ($this->c['canal'] ?? '') === 'whatsapp' ? 'whatsapp' : 'email';
     }
 
     private function valider(): void
     {
         $this->autoriser();
-        $this->validate(['c.sujet' => 'required|string|max:150', 'c.message' => 'required|string|max:3000', 'c.bouton' => 'required|string|max:40', 'c.lien' => ['required', 'url:https,http', 'max:250'], 'c.publics' => 'required|array|min:1', 'c.publics.*' => 'in:'.implode(',', array_keys(Publics::LISTE))],
+        $mail = $this->canal() === 'email';
+        $this->validate(['c.sujet' => 'required|string|max:150', 'c.message' => 'required|string|max:'.($mail ? 3000 : 1000)] + ($mail ? ['c.bouton' => 'required|string|max:40', 'c.lien' => ['required', 'url:https,http', 'max:250']] : []) + ['c.publics' => 'required|array|min:1', 'c.publics.*' => 'in:'.implode(',', array_keys(Publics::LISTE))],
             ['c.publics.required' => 'Choisissez au moins un groupe.'], ['c.sujet' => 'objet', 'c.message' => 'message', 'c.bouton' => 'texte du bouton', 'c.lien' => 'lien du bouton', 'c.publics' => 'destinataires']);
     }
 
@@ -76,6 +96,7 @@ class Contacts extends Page
     public function essayer(): void
     {
         $this->valider();
+        abort_unless($this->canal() === 'email', 422);
         $u = auth()->user();
         $x = new Campagne(['sujet' => $this->c['sujet'], 'message' => $this->c['message'], 'bouton' => $this->c['bouton'], 'lien' => $this->c['lien']]);
         try {
@@ -90,17 +111,75 @@ class Contacts extends Page
     public function envoyer(): void
     {
         $this->valider();
-        $qui = Publics::personnes($this->c['publics']);
+        $wa = $this->canal() === 'whatsapp';
+        $qui = $wa ? Publics::whatsapp($this->c['publics']) : Publics::personnes($this->c['publics']);
         if ($qui->isEmpty()) {
-            $this->addError('c.publics', 'Personne à contacter dans ce choix.');
+            $this->addError('c.publics', $wa ? 'Personne avec un numéro WhatsApp dans ce choix.' : 'Personne à contacter dans ce choix.');
 
             return;
         }
-        $x = Campagne::create(['created_by' => auth()->id(), 'sujet' => trim($this->c['sujet']), 'message' => trim($this->c['message']), 'bouton' => trim($this->c['bouton']), 'lien' => $this->c['lien'], 'publics' => array_values($this->c['publics'])]);
+        $x = Campagne::create(['canal' => $this->canal(), 'created_by' => auth()->id(), 'sujet' => trim($this->c['sujet']), 'message' => trim($this->c['message']), 'bouton' => $wa ? null : trim($this->c['bouton']), 'lien' => $wa ? null : $this->c['lien'], 'publics' => array_values($this->c['publics'])]);
         $n = $x->destinataires($qui);
-        AuditLog::record('Relance groupée lancée', $x->sujet.' — '.$n.' destinataire(s)');
+        AuditLog::record($wa ? 'Diffusion WhatsApp préparée' : 'Relance groupée lancée', $x->sujet.' — '.$n.' destinataire(s)');
         $this->redaction = false;
+        if ($wa) {
+            $this->diffusion = $x->id;
+            $this->toast('Diffusion prête pour '.$n.' personne'.($n > 1 ? 's' : '').'. Envoyez les messages un par un.');
+
+            return;
+        }
         $this->toast('Relance lancée pour '.$n.' personne'.($n > 1 ? 's' : '').'. Les e-mails partent petit à petit.');
+    }
+
+    private function envoi(int $id): CampagneEnvoi
+    {
+        $this->autoriser();
+
+        return CampagneEnvoi::where('campagne_id', $this->diffusion)->whereHas('campagne', fn ($q) => $q->where('canal', 'whatsapp'))->findOrFail($id);
+    }
+
+    /** Le clic a ouvert WhatsApp ; on note l'envoi et la personne suivante s'affiche. */
+    public function waEnvoye(int $id): void
+    {
+        $this->envoi($id)->update(['etat' => 'envoye', 'sent_at' => now(), 'sent_by' => auth()->id()]);
+    }
+
+    /** Remet la personne en fin de liste. */
+    public function waPlusTard(int $id): void
+    {
+        $e = $this->envoi($id);
+        $e->update(['updated_at' => now()->addSecond()]);
+    }
+
+    public function waSansWhatsapp(int $id): void
+    {
+        $this->envoi($id)->update(['etat' => 'echec', 'sent_at' => null]);
+    }
+
+    /** A répondu STOP : plus aucun message, ni WhatsApp ni e-mail. */
+    public function waStop(int $id): void
+    {
+        $e = $this->envoi($id);
+        NewsletterSubscriber::updateOrCreate(['email' => $e->email], ['name' => $e->name, 'unsubscribed_at' => now()]);
+        $e->update(['etat' => $e->etat === 'envoye' ? 'envoye' : 'exclu']);
+        $this->toast(($e->name ?: $e->email).' ne recevra plus de messages.');
+    }
+
+    public function waAnnuler(int $id): void
+    {
+        $this->envoi($id)->update(['etat' => 'attente', 'sent_at' => null, 'sent_by' => null]);
+    }
+
+    /** Carnet d'adresses à importer dans le téléphone, pour une liste de diffusion native. */
+    public function carnet()
+    {
+        $this->autoriser();
+        $x = Campagne::where('canal', 'whatsapp')->findOrFail($this->diffusion);
+        $net = fn ($v) => str_replace(['\\', ';', ',', "\r", "\n"], ['\\\\', '\;', '\,', ' ', ' '], (string) $v);
+        $vcf = $x->envois()->where('etat', '!=', 'exclu')->orderBy('name')->get()->reject(fn ($e) => Publics::refuse($e->email))->map(fn ($e) => "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:EVC ".$net($e->name ?: $e->email)."\r\nN:;EVC ".$net($e->name ?: $e->email).";;;\r\nTEL;TYPE=CELL:+".preg_replace('/^https:\/\/wa\.me\/(\d+).*$/', '$1', Whatsapp::lien($e->phone))."\r\nEND:VCARD\r\n")->implode('');
+        AuditLog::record('Carnet WhatsApp téléchargé', $x->sujet);
+
+        return response()->streamDownload(fn () => print ($vcf), 'contacts-whatsapp-evc.vcf', ['Content-Type' => 'text/vcard; charset=UTF-8']);
     }
 
     public function arreter(int $id): void
@@ -133,6 +212,20 @@ class Contacts extends Page
         $this->reset('fichier');
     }
 
+    private function etatDiffusion(): ?array
+    {
+        $x = $this->diffusion ? Campagne::where('canal', 'whatsapp')->find($this->diffusion) : null;
+        if (! $x) {
+            return null;
+        }
+        // Quelqu'un qui s'est retiré, ou est devenu étudiant depuis, sort de la liste.
+        $permis = Publics::autorises($x->envois()->where('etat', 'attente')->pluck('email')->all());
+        $x->envois()->where('etat', 'attente')->whereNotIn('email', $permis)->update(['etat' => 'exclu']);
+
+        return ['x' => $x, 'b' => $x->bilan(), 'e' => $x->envois()->where('etat', 'attente')->orderBy('updated_at')->orderBy('id')->first(), 'faits' => $x->envois()->where('etat', 'envoye')->latest('sent_at')->latest('id')->take(5)->get(),
+            'jour' => CampagneEnvoi::whereHas('campagne', fn ($q) => $q->where('canal', 'whatsapp'))->where('etat', 'envoye')->where('sent_at', '>=', today())->count()];
+    }
+
     public function render()
     {
         $this->autoriser();
@@ -145,10 +238,13 @@ class Contacts extends Page
         $mails = $items->pluck('email');
         $message = fn ($x) => Whatsapp::lien($x['phone'], null, 'Bonjour '.($x['name'] ?: '').",\n\nIci l’École Virtuelle des Créatifs. Les préinscriptions de la nouvelle rentrée sont ouvertes : ".url('/preinscription')."\n\nAvez-vous une question sur nos formations ?");
 
-        return $this->page('livewire.admin.contacts', ['g' => $groupe, 'items' => $items, 'message' => $message, 'nb' => collect(Publics::LISTE)->map(fn ($x, $k) => $k === $groupe ? $tous->count() : Publics::groupe($k)->unique('email')->count()),
+        $wa = $this->etatDiffusion();
+
+        return $this->page('livewire.admin.contacts', ['photos' => Publics::photos($mails->concat([$wa['e']?->email ?? null])), 'g' => $groupe, 'items' => $items, 'message' => $message, 'nb' => collect(Publics::LISTE)->map(fn ($x, $k) => $k === $groupe ? $tous->count() : Publics::groupe($k)->unique('email')->count()),
             'fiches' => Contact::whereIn('email', $mails)->get()->keyBy('email'), 'abos' => NewsletterSubscriber::whereIn('email', $mails)->get()->keyBy('email'),
-            'campagnes' => Campagne::with('auteur', 'news')->latest('id')->take(6)->get(), 'vises' => $this->redaction ? Publics::personnes((array) ($this->c['publics'] ?? []))->count() : 0],
+            'campagnes' => Campagne::with('auteur', 'news')->latest('id')->take(6)->get(), 'vises' => ! $this->redaction ? 0 : ($this->canal() === 'whatsapp' ? Publics::whatsapp((array) ($this->c['publics'] ?? [])) : Publics::personnes((array) ($this->c['publics'] ?? [])))->count(),
+            'sansNumero' => $this->redaction && $this->canal() === 'whatsapp' ? Publics::personnes((array) ($this->c['publics'] ?? []))->whereNull('phone')->count() : 0, 'wa' => $wa],
             'Contacts et relances', 'Administration <span class="sep">›</span> Admissions <span class="sep">›</span> Contacts et relances',
-            '<button class="btn btn-ghost t-cta me-2" wire:click="$set(\'import\', true)"><i class="fa-solid fa-file-import"></i>Importer</button><button class="btn btn-primary t-cta" wire:click="rediger"><i class="fa-solid fa-paper-plane"></i>Écrire à un groupe</button>');
+            '<button class="btn btn-ghost t-cta me-2" wire:click="$set(\'import\', true)"><i class="fa-solid fa-file-import"></i>Importer</button><button class="btn btn-primary t-cta" wire:click="rediger"><i class="fa-solid fa-paper-plane"></i>Écrire à un groupe</button><button class="btn btn-wa t-cta ms-2" wire:click="redigerWhatsapp"><i class="fa-brands fa-whatsapp"></i>Diffusion WhatsApp</button>');
     }
 }

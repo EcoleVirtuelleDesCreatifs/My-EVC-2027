@@ -31,10 +31,10 @@ class Campagne extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    /** Inscrit les destinataires ; rien ne part encore. @param iterable<array{email: string, name: ?string}> $personnes */
+    /** Inscrit les destinataires ; rien ne part encore. @param iterable<array{email: string, name: ?string, phone?: ?string}> $personnes */
     public function destinataires(iterable $personnes): int
     {
-        $lignes = collect($personnes)->unique('email')->map(fn ($p) => ['campagne_id' => $this->id, 'email' => $p['email'], 'name' => $p['name'] ?? null, 'etat' => 'attente', 'created_at' => now(), 'updated_at' => now()]);
+        $lignes = collect($personnes)->unique('email')->map(fn ($p) => ['campagne_id' => $this->id, 'email' => $p['email'], 'name' => $p['name'] ?? null, 'phone' => $p['phone'] ?? null, 'etat' => 'attente', 'created_at' => now(), 'updated_at' => now()]);
         $lignes->chunk(200)->each(fn ($l) => CampagneEnvoi::insertOrIgnore($l->values()->all()));
 
         return $lignes->count();
@@ -43,7 +43,7 @@ class Campagne extends Model
     /** Envoie les prochains e-mails en attente. Un désabonné ou un nouvel étudiant ajouté entre-temps est écarté. */
     public function expedier(int $max): int
     {
-        if ($this->stopped_at) {
+        if ($this->stopped_at || $this->canal !== 'email') {   // une diffusion WhatsApp part à la main, message par message
             return 0;
         }
         $faits = 0;
@@ -68,6 +68,21 @@ class Campagne extends Model
         }
 
         return $faits;
+    }
+
+    /** Message WhatsApp personnalisé : lien prêt à ouvrir, ou null si le numéro est inutilisable. */
+    public function lienWhatsapp(CampagneEnvoi $e): ?string
+    {
+        return \App\Support\Whatsapp::lien($e->phone, null, $this->texte($e->name));
+    }
+
+    /** « {nom} » remplacé par le nom, écrit normalement même s'il a été saisi en majuscules. */
+    public function texte(?string $nom): string
+    {
+        $nom = trim((string) $nom);
+        $nom = $nom !== '' && $nom === mb_strtoupper($nom) ? mb_convert_case($nom, MB_CASE_TITLE) : $nom;
+
+        return trim(preg_replace('/ +([,.!])/u', '$1', str_replace('{nom}', $nom, (string) $this->message)));
     }
 
     /** @return array{total: int, envoye: int, attente: int, echec: int, exclu: int} */

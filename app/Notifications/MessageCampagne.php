@@ -20,8 +20,7 @@ class MessageCampagne extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $c = $this->campagne;
-        $prenom = trim((string) $this->contact->name);
-        $texte = trim(preg_replace('/\s+([,.!])/u', '$1', str_replace('{nom}', $prenom, (string) $c->message)));
+        $texte = $c->texte($this->contact->name);
 
         return (new MailMessage)->subject($c->sujet)
             ->view(['html' => 'mail-actualite', 'text' => 'mail-actualite-texte'], ['titre' => $c->sujet, 'categorie' => 'École Virtuelle des Créatifs', 'chapeau' => $texte, 'couverture' => null,

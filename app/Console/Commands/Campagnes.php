@@ -17,7 +17,7 @@ class Campagnes extends Command
     public function handle(): int
     {
         $reste = self::PAR_MINUTE;
-        foreach (Campagne::whereNull('stopped_at')->whereHas('envois', fn ($q) => $q->where('etat', 'attente'))->orderBy('id')->get() as $c) {
+        foreach (Campagne::where('canal', 'email')->whereNull('stopped_at')->whereHas('envois', fn ($q) => $q->where('etat', 'attente'))->orderBy('id')->get() as $c) {
             $reste -= $c->expedier($reste);
             if ($reste <= 0) {
                 break;
