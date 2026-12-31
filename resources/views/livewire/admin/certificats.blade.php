@@ -15,7 +15,7 @@
       @endforeach
     </div>
     @if (($compteurs['ecarte'] ?? 0) || $etat === 'ecarte')
-      <p class="ce-ecartes"><button type="button" class="btn btn-quiet btn-sm" wire:click="$set('etat','{{ $etat === 'ecarte' ? '' : 'ecarte' }}')"><i class="fa-solid {{ $etat === 'ecarte' ? 'fa-arrow-left' : 'fa-user-slash' }}"></i>{{ $etat === 'ecarte' ? 'Revenir au suivi' : 'Voir les étudiants écartés ('.$compteurs['ecarte'].')' }}</button></p>
+      <p class="ce-ecartes"><button type="button" class="btn btn-quiet btn-sm" wire:click="$set('etat','{{ $etat === 'ecarte' ? '' : 'ecarte' }}')"><i class="fa-solid {{ $etat === 'ecarte' ? 'fa-arrow-left' : 'fa-user-slash' }}"></i>{{ $etat === 'ecarte' ? 'Revenir au suivi' : 'Voir les étudiants retirés ('.$compteurs['ecarte'].')' }}</button></p>
     @endif
   @endif
   <div class="filters-row mb-3">
@@ -43,7 +43,7 @@
           <div class="ce-cond">
             @if ($e['etat'] === 'ecarte')
               @php($pivot = $s->formations->firstWhere('id', $f->id)->pivot)
-              <p class="mb-1">Écarté du suivi le {{ \Illuminate\Support\Carbon::parse($pivot->certificat_ecarte_at)->translatedFormat('j F Y') }}</p>@if ($pivot->certificat_ecarte_motif)<p class="small muted mb-0">Motif : {{ $pivot->certificat_ecarte_motif }}</p>@endif
+              <p class="mb-1">Retiré de la liste le {{ \Illuminate\Support\Carbon::parse($pivot->certificat_ecarte_at)->translatedFormat('j F Y') }}</p>@if ($pivot->certificat_ecarte_motif)<p class="small muted mb-0">Motif : {{ $pivot->certificat_ecarte_motif }}</p>@endif
             @elseif ($row['cert'])
               <p class="mb-1">Certificat <b class="mono">{{ $row['cert']->code }}</b></p><p class="small muted mb-0">Délivré le {{ $row['cert']->issued_on->translatedFormat('j F Y') }}, appréciation « {{ $row['cert']->appreciation }} »</p>
             @else
@@ -52,6 +52,13 @@
                 @if ($e['manque'])<div><h4>Il reste</h4><ul class="elig-l">@foreach ($e['manque'] as $l)<li class="non"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>{{ $l }}</li>@endforeach</ul></div>@endif
                 @if ($acquis)<div><h4>Déjà rempli</h4><ul class="elig-l">@foreach ($acquis as $l)<li class="ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>{{ $l }}</li>@endforeach</ul></div>@endif
               </div>
+              @if ($e['etat'] === 'encours')
+                @php($der = $relances->get($s->matricule)?->first())
+                <div class="ce-rel"><b>Relancer sur ces conditions</b>
+                  @if ($row['wa'])<a class="btn btn-wa btn-sm" href="{{ $row['wa'] }}" target="_blank" rel="noopener" wire:click="noterRelance('{{ $s->id }}-{{ $f->id }}')" title="Ouvrir WhatsApp avec le message prêt"><i class="fa-brands fa-whatsapp"></i>WhatsApp</a>@else<span class="small muted">Numéro WhatsApp absent</span>@endif
+                  <button type="button" class="btn btn-ghost btn-sm" wire:click="relancerEligibilite('{{ $s->id }}-{{ $f->id }}')" wire:loading.attr="disabled" wire:target="relancerEligibilite('{{ $s->id }}-{{ $f->id }}')" wire:confirm="Envoyer un e-mail de relance à {{ $s->user->name }} ({{ $s->user->email }}) ?"><i class="fa-solid fa-envelope"></i>E-mail</button>
+                  @if ($der)<small class="muted">Dernière relance : {{ $der->created_at->translatedFormat('j M à H\hi') }}, {{ str_ends_with($der->action, 'WhatsApp') ? 'WhatsApp ouvert' : 'e-mail envoyé' }}</small>@endif</div>
+              @endif
             @endif
           </div>
           <div class="ce-act">
@@ -67,7 +74,7 @@
               <button class="btn btn-ghost btn-sm" type="button" wire:click="ouvrir({{ $s->id }}, {{ $f->id }})" wire:loading.attr="disabled" wire:target="ouvrir,confirmer" title="Transmettre le dossier et ses conditions manquantes au contrôle du registre">Décision du jury</button>
             @endif
             @if ($e['etat'] !== 'ecarte')<button class="btn btn-ghost btn-sm" type="button" wire:click="ouvrirBilan('{{ $s->id }}-{{ $f->id }}')" wire:loading.attr="disabled" wire:target="ouvrirBilan"><i class="fa-solid fa-image"></i>Image à envoyer</button>@endif
-            @if (in_array($e['etat'], ['encours', 'eligible'], true))<button class="btn btn-quiet btn-sm" type="button" wire:click="ouvrirEcart('{{ $s->id }}-{{ $f->id }}')"><i class="fa-solid fa-user-slash"></i>Écarter</button>@endif
+            @if (in_array($e['etat'], ['encours', 'eligible'], true))<button class="btn btn-quiet btn-sm" type="button" wire:click="ouvrirEcart('{{ $s->id }}-{{ $f->id }}')"><i class="fa-solid fa-user-slash"></i>Retirer de la liste</button>@endif
           </div>
         </article>
       @empty
@@ -97,12 +104,12 @@
   @endif
   <p class="small muted mt-4 mb-0">Les certificats sont délivrés et publiés par le registre officiel. MY EVC transmet les dossiers et récupère les PDF publiés sans les recréer.</p>
   @if ($cibleEcart)
-    <x-modal title="Écarter du suivi du certificat" icon="fa-user-slash" wire:key="ecart-{{ $ecarter }}">
+    <x-modal title="Retirer du suivi du certificat" icon="fa-user-slash" wire:key="ecart-{{ $ecarter }}">
       <p><b>{{ $cibleEcart[0]->user->name }}</b> ne figurera plus dans le suivi du certificat {{ $cibleEcart[1]->name }}, et ses conditions ne seront plus affichées, ici comme dans son espace. Ses projets, ses paiements et son compte ne changent pas.</p>
-      <p class="small muted">Vous pourrez le remettre dans le suivi à tout moment, depuis « Voir les étudiants écartés ».</p>
+      <p class="small muted">Vous pourrez le remettre dans le suivi à tout moment, depuis « Voir les étudiants retirés ».</p>
       <label class="form-label" for="motif-ecart">Motif <span class="muted">(facultatif, visible seulement par l’équipe)</span></label>
       <input class="form-control @error('motif') is-invalid @enderror" id="motif-ecart" wire:model="motif" maxlength="250" placeholder="Ex. : a changé de formation">@error('motif')<div class="invalid-feedback">{{ $message }}</div>@enderror
-      <x-slot:footer><button type="button" class="btn btn-ghost" wire:click="closeModal">Annuler</button><button type="button" class="btn btn-primary" wire:click="confirmerEcart" wire:loading.attr="disabled" wire:target="confirmerEcart">Écarter</button></x-slot:footer>
+      <x-slot:footer><button type="button" class="btn btn-ghost" wire:click="closeModal">Annuler</button><button type="button" class="btn btn-primary" wire:click="confirmerEcart" wire:loading.attr="disabled" wire:target="confirmerEcart">Retirer de la liste</button></x-slot:footer>
     </x-modal>
   @endif
   @if ($donnees)

@@ -188,6 +188,42 @@ class Certificats extends Page
         };
     }
 
+    /** Message de relance sur les conditions d'éligibilité, pour WhatsApp. */
+    private function texteRelance(Student $s, array $e): string
+    {
+        return 'Bonjour '.$s->firstName().",\n\nIci l’École Virtuelle des Créatifs. ".$this->phrase($e).($e['manque'] ? "\n\nIl vous reste :\n• ".implode("\n• ", $e['manque'])."\n\nPlus tôt ces conditions sont remplies, plus tôt votre dossier passe devant le jury. Si quelque chose vous bloque, répondez à ce message : nous vous aidons." : '')."\n\nVotre espace : ".route('etudiant.certificat');
+    }
+
+    /** Relance par e-mail sur ce qu'il reste à remplir pour cette formation. */
+    public function relancerEligibilite(string $cle): void
+    {
+        [$s, $f] = $this->dossier($cle);
+        $e = $s->eligibilite($f);
+        abort_unless($e['etat'] === 'encours', 422);
+        if (AuditLog::where('subject', $s->matricule)->where('action', Student::RAPPEL.'e-mail')->where('created_at', '>', now()->subMinutes(10))->exists()) {
+            $this->toast('Un e-mail de relance est parti il y a moins de 10 minutes.', 'warn');
+
+            return;
+        }
+        try {
+            $s->user->notify(new \App\Notifications\Avis('Ce qu’il vous reste pour votre certificat', $this->phrase($e).' Plus tôt les conditions restantes sont remplies, plus tôt votre dossier passe devant le jury.', route('etudiant.certificat'), 'fa-award', 'warn', true,
+                ['categorie' => 'VOTRE PARCOURS À L’EVC', 'details' => ['Formation' => $f->name, 'Il vous reste' => implode(', ', $e['manque'])], 'conseil' => 'Si quelque chose vous bloque, écrivez-nous : nous vous aidons.', 'actionLabel' => 'Voir mon éligibilité']));
+        } catch (\Throwable $x) {
+            report($x);
+            $this->toast('L’e-mail n’est pas parti. Réessayez dans un instant ou relancez par WhatsApp.', 'warn');
+
+            return;
+        }
+        AuditLog::record(Student::RAPPEL.'e-mail', $s->matricule);
+        $this->toast('Relance envoyée à '.$s->user->email.'.');
+    }
+
+    /** Le message s'ouvre dans WhatsApp ; on garde la trace du clic. */
+    public function noterRelance(string $cle): void
+    {
+        AuditLog::record(Student::RAPPEL.'WhatsApp', $this->dossier($cle)[0]->matricule);
+    }
+
     /** Données de l'image et du message WhatsApp pour l'étudiant choisi. */
     private function donneesBilan(): ?array
     {
@@ -196,7 +232,7 @@ class Certificats extends Page
         }
         [$s, $f] = $this->dossier($this->bilan);
         $e = $s->eligibilite($f);
-        $texte = 'Bonjour '.$s->firstName().",\n\nIci l’École Virtuelle des Créatifs. ".$this->phrase($e).($e['manque'] ? "\n\nIl vous reste :\n• ".implode("\n• ", $e['manque']) : '')."\n\nVotre espace : ".route('etudiant.certificat');
+        $texte = $this->texteRelance($s, $e);
 
         return ['nom' => $s->user->name, 'matricule' => $s->matricule, 'email' => $s->user->email, 'photo' => $s->photoUrl(), 'formation' => $f->name, 'code' => $f->code, 'etat' => $e['etat'], 'libelle' => $e['libelle'], 'ok' => $e['ok'], 'total' => $e['total'],
             'remplies' => array_keys(array_filter($e['checks'])), 'manque' => $e['manque'], 'texte' => $texte, 'wa' => Whatsapp::lien($s->user->phone, $s->country, $texte),
@@ -267,7 +303,9 @@ class Certificats extends Page
         $eligibles = $eligibles
             ->when($this->etat, fn ($x) => $x->where('e.etat', $this->etat), fn ($x) => $x->where('e.etat', '!=', 'ecarte'))
             ->when($cherche !== '', fn ($x) => $x->filter(fn ($r) => str_contains(mb_strtolower($r['s']->user->name.' '.$r['s']->matricule), $cherche)))
-            ->sortBy(fn ($r) => [$ordre[$r['e']['etat']], count($r['e']['manque']), $r['s']->user->name])->values();
+            ->sortBy(fn ($r) => [$ordre[$r['e']['etat']], count($r['e']['manque']), $r['s']->user->name])
+            ->map(fn ($r) => $r + ['wa' => $r['e']['etat'] === 'encours' ? Whatsapp::lien($r['s']->user->phone, $r['s']->country, $this->texteRelance($r['s'], $r['e'])) : null])->values();
+        $relances = AuditLog::whereIn('subject', $eligibles->map(fn ($r) => $r['s']->matricule)->unique())->where('action', 'like', Student::RAPPEL.'%')->latest('created_at')->latest('id')->get()->groupBy('subject');
         $issued = Certificate::with('student.user', 'formation', 'registryRequest')->when($this->formation, fn ($q) => $q->where('formation_id', $this->formation))->latest('issued_on')->get();
 
         $registre = app(RegistreService::class);
@@ -280,6 +318,6 @@ class Certificats extends Page
             ->when($this->annee, fn ($c) => $c->where('annee', $this->annee))
             ->when($terme !== '', fn ($c) => $c->filter(fn ($d) => str_contains(mb_strtolower($d['nom'].' '.$d['matricule'].' '.$d['reference']), $terme)))->values();
 
-        return $this->page('livewire.admin.certificats', ['assiduite' => $this->onglet === 'eligibles' ? ['reste' => $this->inscriptionsEnCours()->whereNull('assiduite_validee_at')->distinct()->count('student_id'), 'faits' => $this->inscriptionsEnCours()->whereNotNull('assiduite_validee_at')->distinct()->count('student_id')] : null, 'lecture' => $lecture, 'delivres' => $delivres, 'nDelivres' => $nDelivres, 'annees' => $annees, 'eligibles' => $eligibles, 'donnees' => $this->donneesBilan(), 'cibleEcart' => $this->ecarter ? $this->dossier($this->ecarter) : null, 'compteurs' => $compteurs, 'issued' => $issued, 'formations' => Formation::active()->get()], 'Certificats', 'Administration <span class="sep">›</span> Scolarité <span class="sep">›</span> Certificats');
+        return $this->page('livewire.admin.certificats', ['relances' => $relances, 'assiduite' => $this->onglet === 'eligibles' ? ['reste' => $this->inscriptionsEnCours()->whereNull('assiduite_validee_at')->distinct()->count('student_id'), 'faits' => $this->inscriptionsEnCours()->whereNotNull('assiduite_validee_at')->distinct()->count('student_id')] : null, 'lecture' => $lecture, 'delivres' => $delivres, 'nDelivres' => $nDelivres, 'annees' => $annees, 'eligibles' => $eligibles, 'donnees' => $this->donneesBilan(), 'cibleEcart' => $this->ecarter ? $this->dossier($this->ecarter) : null, 'compteurs' => $compteurs, 'issued' => $issued, 'formations' => Formation::active()->get()], 'Certificats', 'Administration <span class="sep">›</span> Scolarité <span class="sep">›</span> Certificats');
     }
 }

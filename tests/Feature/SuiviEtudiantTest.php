@@ -121,12 +121,12 @@ class SuiviEtudiantTest extends TestCase
         $fid = $s->formations->first()->id;
         $cle = $s->id.'-'.$fid;
         $page = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(\App\Livewire\Admin\Certificats::class)->assertSee($s->user->name)
-            ->call('ouvrirEcart', $cle)->assertSee('Écarter du suivi du certificat')->set('motif', 'A changé de formation')->call('confirmerEcart')
-            ->assertHasNoErrors()->assertDontSee($s->user->name.'</a>', false)->assertSee('Voir les étudiants écartés (1)');
-        $this->actingAs($s->user)->get(route('myevc.profil'))->assertOk()->assertDontSee('mon-elig', false)->assertDontSee('Écarté');
+            ->call('ouvrirEcart', $cle)->assertSee('Retirer du suivi du certificat')->set('motif', 'A changé de formation')->call('confirmerEcart')
+            ->assertHasNoErrors()->assertDontSee($s->user->name.'</a>', false)->assertSee('Voir les étudiants retirés (1)');
+        $this->actingAs($s->user)->get(route('myevc.profil'))->assertOk()->assertDontSee('mon-elig', false)->assertDontSee('Retiré');
         $page->set('etat', 'ecarte')->assertSee($s->user->name)->assertSee('A changé de formation')
             ->set('delivrer', $cle)->set('confirmerManquants', true)->call('confirmer')->assertStatus(422);
-        $page = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(\App\Livewire\Admin\Certificats::class)->call('reintegrer', $cle)->assertSee($s->user->name)->assertDontSee('étudiants écartés');
+        $page = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(\App\Livewire\Admin\Certificats::class)->call('reintegrer', $cle)->assertSee($s->user->name)->assertDontSee('étudiants retirés');
         $this->assertSame('encours', $s->fresh()->eligibilite(Formation::find($fid))['etat']);
         $page->call('ouvrirEcart', $s->id.'-999')->assertStatus(422);
     }
@@ -257,5 +257,20 @@ class SuiviEtudiantTest extends TestCase
         $this->assertDatabaseCount('conversations', 1);   // même conversation la fois suivante
         Livewire::actingAs($b->user)->test($M)->assertSee('Suite')->assertDontSee('msg-volets', false)->call('ecrire', $a->user_id)->assertForbidden();
         Livewire::actingAs($this->makeStaff('formateur', 'DG'))->test($M)->set('volet', 'etudiants')->assertSee('Zoé Graphiste')->assertDontSee($a->user->name)->call('ecrire', $a->user_id)->assertStatus(404);
+    }
+
+    public function test_relance_sur_les_conditions_d_eligibilite(): void
+    {
+        Notification::fake();
+        $s = $this->makeStudent(['CM']);
+        $s->user->update(['phone' => '0701020304']);
+        $cle = $s->id.'-'.$s->formations->first()->id;
+        $p = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(\App\Livewire\Admin\Certificats::class)->assertSee('Relancer sur ces conditions')->assertSee('wa.me/2250701020304', false)
+            ->assertSee(rawurlencode('Tous les projets validés'), false)->assertSee('Retirer de la liste')->call('relancerEligibilite', $cle)->assertSee('Dernière relance');
+        Notification::assertSentTo($s->user, Avis::class, fn ($n) => $n->mail && str_contains($n->mailData['details']['Il vous reste'], 'Tous les projets validés'));
+        $p->call('relancerEligibilite', $cle);
+        Notification::assertSentToTimes($s->user, Avis::class, 1);
+        $p->call('noterRelance', $cle)->assertSee('WhatsApp ouvert');
+        $p->call('ouvrirEcart', $cle)->call('confirmerEcart')->call('relancerEligibilite', $cle)->assertStatus(422);
     }
 }

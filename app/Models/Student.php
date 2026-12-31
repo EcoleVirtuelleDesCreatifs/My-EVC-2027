@@ -447,7 +447,7 @@ class Student extends Model
             return ['etat' => 'certifie', 'libelle' => 'Certificat délivré', 'ton' => 'info', 'icone' => 'fa-award', 'ok' => 0, 'total' => 0, 'checks' => [], 'manque' => []];
         }
         if (($this->formations->firstWhere('id', $f->id)?->pivot ?? null)?->certificat_ecarte_at) {
-            return ['etat' => 'ecarte', 'libelle' => 'Écarté du suivi', 'ton' => 'mute', 'icone' => 'fa-user-slash', 'ok' => 0, 'total' => 0, 'checks' => [], 'manque' => []];
+            return ['etat' => 'ecarte', 'libelle' => 'Retiré du suivi', 'ton' => 'mute', 'icone' => 'fa-user-slash', 'ok' => 0, 'total' => 0, 'checks' => [], 'manque' => []];
         }
         $checks = $this->eligibiliteCache[$f->id] ??= $this->certificationChecks($f);
         $manque = array_keys(array_filter($checks, fn ($ok) => ! $ok));
