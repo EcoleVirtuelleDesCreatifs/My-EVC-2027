@@ -12,7 +12,7 @@
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><span>Informations légales</span><span>/</span><span aria-current="page">Règlement intérieur</span></nav>
     <h1 class="mb-3 reveal">Règlement intérieur</h1>
     <p class="mb-0 reveal d1">L’engagement mutuel de l’EVC et de chaque étudiant pour une formation sérieuse, respectueuse et fondée sur les compétences.</p>
-    <p class="lg-upd mt-3 mb-0">Dernière mise à jour : <time datetime="2026-11-22">22 novembre 2026</time></p>
+    <p class="lg-upd mt-3 mb-0">Dernière mise à jour : <time datetime="2026-12-31">31 décembre 2026</time></p>
   </div>
 </header>
 <section class="section">
@@ -56,8 +56,11 @@
         <p><b>Critères non remplis :</b> l’étudiant peut suivre une session de rattrapage d’une durée de <b>une (1) semaine et trois (3) jours</b>, moyennant une participation de <b>35 000 FCFA</b>. Si les critères restent non remplis à l’issue de cette session, il est basculé vers un <b>profil normal</b> et doit procéder à une nouvelle inscription pour reprendre le processus.</p>
         <p><b>Compétences à consolider :</b> l’étudiant éligible mais non retenu bénéficie d’un <b>rattrapage miroir</b> pour corriger les insuffisances, renforcer ses compétences et démontrer une progression concrète. Ses réalisations sont ensuite réévaluées. En l’absence d’amélioration significative, une <b>attestation de fin de formation</b> est délivrée en lieu et place du certificat.</p>
         <p>Ces dispositifs visent à garantir que chaque certificat délivré reflète des compétences réellement acquises et démontrées.</p>
-        <h3 class="h5">5.4 — Retard de paiement</h3>
-        <p>Le règlement du solde est obligatoire. Tout retard de paiement expose l’étudiant à une pénalité de <b>5 350 FCFA</b>.</p>
+        <h3 class="h5">5.4 — Retard de paiement et sanctions</h3>
+        <p>Le règlement du solde est obligatoire, aux dates indiquées dans l’espace MY EVC de l’étudiant. Lorsqu’une échéance est dépassée, l’EVC adresse une notification de retard par e-mail ou par WhatsApp. L’étudiant s’expose alors aux mesures suivantes :</p>
+        <ol><li><b>Pénalité de retard :</b> une pénalité unique de <b>5 350 FCFA</b> s’ajoute au solde impayé de la formation concernée.</li><li><b>Suspension des accès :</b> sans paiement ni accord <b>15 jours</b> après la notification, l’EVC peut suspendre l’accès à MY EVC et aux ressources pédagogiques. L’accès est rétabli après régularisation.</li><li><b>Exclusion :</b> sans régularisation <b>30 jours</b> après la suspension, l’EVC peut prononcer l’exclusion. L’étudiant perd alors définitivement ses accès et les avantages liés à son statut.</li></ol>
+        <p>Avant toute exclusion, l’étudiant reçoit un dernier avertissement écrit et dispose de <b>7 jours</b> pour régulariser sa situation ou présenter ses explications.</p>
+        <p>En cas de difficulté, l’étudiant contacte l’administration sans attendre. Si l’EVC confirme par écrit un aménagement de paiement, ces mesures ne s’appliquent pas tant que l’étudiant le respecte.</p>
         <h3 class="h5">5.5 — Réalisation et soumission des projets</h3>
         <p>Les projets sont attribués depuis l’espace personnel de l’étudiant. Ils doivent être réalisés dans les délais impartis et soumis dans l’espace de classe virtuelle prévu à cet effet.</p>
       </section>
@@ -84,6 +87,7 @@
       <section id="s10" class="lg-sec">
         <h2><span>10</span>Suspension et réintégration</h2>
         <p>Une suspension temporaire peut être proposée dans certaines situations, notamment médicales ou liées à une contrainte majeure, sur demande accompagnée d’un justificatif.</p>
+        <p>Une suspension peut aussi être prononcée en cas de retard de paiement, dans les conditions de l’article 5.4.</p>
         <p>La réintégration peut nécessiter une mise à niveau, un nouveau planning ou des conditions particulières de suivi, définis avec l’EVC.</p>
       </section>
       <section id="s11" class="lg-sec">

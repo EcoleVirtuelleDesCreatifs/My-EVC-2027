@@ -12,7 +12,7 @@
     <nav class="crumb" aria-label="Fil d'Ariane"><a href="/">Accueil</a><span>/</span><span>Informations légales</span><span>/</span><span aria-current="page">Conditions d’inscription et de vente</span></nav>
     <h1 class="mb-3 reveal">Conditions générales d’inscription et de vente</h1>
     <p class="mb-0 reveal d1">Les conditions de votre parcours : admission, frais de formation, paiements et certification.</p>
-    <p class="lg-upd mt-3 mb-0">Dernière mise à jour : <time datetime="2026-11-22">22 novembre 2026</time></p>
+    <p class="lg-upd mt-3 mb-0">Dernière mise à jour : <time datetime="2026-12-31">31 décembre 2026</time></p>
   </div>
 </header>
 <section class="section">
@@ -54,7 +54,7 @@
       <section id="s4" class="lg-sec">
         <h2><span>04</span>Paiements, échéances et retards</h2>
         <p>Le règlement s’effectue selon les moyens et les échéances communiqués par l’EVC. L’apprenant conserve les justificatifs de paiement et signale rapidement toute différence entre ses règlements et son dossier financier.</p>
-        <p>Le solde de la formation doit être intégralement réglé avant toute demande de certification. Conformément au règlement intérieur publié, tout retard de paiement expose l’étudiant à une pénalité de <b>5 350 FCFA</b>.</p>
+        <p>Le solde de la formation doit être intégralement réglé avant toute demande de certification. Conformément au règlement intérieur publié, tout retard de paiement expose l’étudiant à une pénalité de <b>5 350 FCFA</b>. Un retard prolongé peut entraîner la suspension des accès, puis l’exclusion, selon l’article 5.4 du règlement intérieur.</p>
         <p>Une difficulté de paiement doit être signalée sans attendre afin d’examiner la situation avec l’administration. Un éventuel aménagement doit être confirmé par l’EVC ; une demande seule ne modifie pas l’échéancier convenu.</p>
       </section>
       <section id="s5" class="lg-sec">
