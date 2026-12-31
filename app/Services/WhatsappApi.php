@@ -24,6 +24,9 @@ class WhatsappApi
 {
     public const LANGUE = 'fr';
 
+    /** Dernier appel reçu de WhatsApp. */
+    public const TEMOIN = 'wa-dernier-appel';
+
     /** Codes Meta qui bloquent tout : accès, compte, paiement, cadence, modèle. */
     private const BLOQUANTS = [0, 3, 10, 80007, 130429, 131005, 131031, 131037, 131042, 131045, 131048, 131063, 132000, 132001, 132005, 132007, 132012, 132015, 132016, 133010, 190, 200, 368, 4];
 

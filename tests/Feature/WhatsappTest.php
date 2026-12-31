@@ -253,4 +253,20 @@ class WhatsappTest extends TestCase
         Livewire::actingAs($u->fresh())->test(WhatsappCentre::class)->call('brancher')->assertForbidden();
         Http::assertNothingSent();
     }
+
+    public function test_temoin_du_dernier_appel_de_meta(): void
+    {
+        $this->connecter('meta');
+        Setting::put('wa_branche', now()->toDateTimeString());
+        $page = fn () => Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(WhatsappCentre::class)->call('aller', 'connexion');
+        $page()->assertSee('Meta n’a encore rien envoyé');
+        $corps = json_encode(['entry' => []]);
+        $envoi = fn ($jeton, $cle) => $this->call('POST', '/myevc/webhooks/whatsapp/'.$jeton, [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $corps, $cle)], $corps);
+        $envoi('inconnu', 'secret-appli')->assertUnauthorized();
+        $this->assertNull(Cache::get(WhatsappApi::TEMOIN));
+        $envoi(WhatsappApi::jeton(), 'autre')->assertUnauthorized();
+        $page()->assertSee('refusé : la clé secrète');
+        $envoi(WhatsappApi::jeton(), 'secret-appli')->assertOk();
+        $page()->assertSee('accepté.');
+    }
 }

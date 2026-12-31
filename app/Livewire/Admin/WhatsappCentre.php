@@ -443,7 +443,7 @@ class WhatsappCentre extends Page
             }
         }
         if ($onglet === 'connexion') {
-            $v += ['adresse' => $v['reglages'] ? url('/myevc/webhooks/whatsapp/'.WhatsappApi::jeton()) : null, 'jeton' => $v['reglages'] ? WhatsappApi::jeton() : null, 'joints' => WhatsappApi::joints24h(), 'branche' => Setting::get('wa_branche')];
+            $v += ['adresse' => $v['reglages'] ? url('/myevc/webhooks/whatsapp/'.WhatsappApi::jeton()) : null, 'jeton' => $v['reglages'] ? WhatsappApi::jeton() : null, 'joints' => WhatsappApi::joints24h(), 'branche' => Setting::get('wa_branche'), 'temoin' => Cache::get(WhatsappApi::TEMOIN)];
         }
 
         return $this->page('livewire.admin.whatsapp', $v, 'WhatsApp', 'Administration <span class="sep">›</span> Admissions <span class="sep">›</span> WhatsApp',
