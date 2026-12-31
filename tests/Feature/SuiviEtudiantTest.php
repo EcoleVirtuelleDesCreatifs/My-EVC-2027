@@ -234,6 +234,7 @@ class SuiviEtudiantTest extends TestCase
         }
         $page = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(\App\Livewire\Gestion\Quiz::class)->assertDontSee($a->user->name)->set('vue', 'resultats')
             ->assertSee('1 étudiant a répondu')->assertSee($a->user->name)->assertSee('8/10 points, réussi, 2 passages')->assertSee('5/10 points, non réussi')->assertSee('65 %')->assertSee('1 étudiant n’a encore répondu à aucun quiz')->assertSee('Zoé Pasencore');
+        $this->get(route('admin.quiz.editeur', ['quiz' => $x, 'onglet' => 'resultats']))->assertOk()->assertSee('ini ini-liste', false)->assertSee('rep rep-encours', false)->assertSee('2 tentatives sur 2')->assertSee('Nouvel essai');
         $page->set('resultat', 'reussi')->assertDontSee('8/10 points')->set('resultat', 'arepasser')->assertSee('8/10 points')->assertDontSee('Zoé Pasencore');
         Livewire::actingAs($this->makeStaff('formateur', 'DG'))->test(\App\Livewire\Gestion\Quiz::class)->set('vue', 'resultats')->assertDontSee($a->user->name);
     }

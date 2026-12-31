@@ -41,12 +41,11 @@
     </x-panel>
   @else
     <div class="u-grid u-2-1 align-items-start">
-      <div class="panel tbl"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Étudiant</th><th class="text-end">Tentatives</th><th class="text-end">Meilleur score</th><th>Résultat</th><th></th></tr></thead><tbody>
+      <div class="panel tbl"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Étudiant</th><th class="text-end">Meilleur score</th><th>Résultat</th></tr></thead><tbody>
         @foreach ($results as $r)
-          <tr><td><x-etudiant-cellule :s="$r['s']" /></td><td class="text-end">{{ $r['tries']->count() }} / {{ $q->attempts_allowed }}</td>
-            <td class="text-end">{{ $r['best'] !== null ? $r['best'].' %' : '—' }}</td>
-            <td>@if ($r['best'] === null)<x-pill>Pas encore passé</x-pill>@elseif ($r['best'] >= $q->pass_percent)<x-pill tone="ok">Réussi</x-pill>@else<x-pill tone="bad">Non atteint</x-pill>@endif</td>
-            <td class="table-actions">@if ($r['tries']->count())<button class="btn btn-quiet btn-sm" wire:click="autoriserNouvelEssai({{ $r['s']->id }})" wire:confirm="Annuler la dernière tentative de {{ $r['s']->user->name }} pour lui permettre de repasser le quiz ?">Nouvel essai</button>@endif</td></tr>
+          <tr><td><x-etudiant-cellule :s="$r['s']" /></td><td class="text-end"><b class="qz-moy">{{ $r['best'] !== null ? $r['best'].' %' : '—' }}</b><div class="small muted text-nowrap">{{ $r['tries']->count() }} tentative{{ $r['tries']->count() > 1 ? 's' : '' }} sur {{ $q->attempts_allowed }}</div></td>
+            <td>@if ($r['best'] === null)<x-pill>Pas encore passé</x-pill>@elseif ($r['best'] >= $q->pass_percent)<x-pill tone="ok">Réussi</x-pill>@else<x-pill tone="bad">Non atteint</x-pill>@endif
+              @if ($r['tries']->count())<div class="mt-2"><button class="btn btn-quiet btn-sm text-nowrap" wire:click="autoriserNouvelEssai({{ $r['s']->id }})" wire:confirm="Annuler la dernière tentative de {{ $r['s']->user->name }} pour lui permettre de repasser le quiz ?">Nouvel essai</button></div>@endif</td></tr>
         @endforeach
       </tbody></table></div></div>
       <x-panel title="Réussite par question" :p0="true">
