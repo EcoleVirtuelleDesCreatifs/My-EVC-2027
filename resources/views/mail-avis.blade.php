@@ -39,6 +39,11 @@
                                     @endforeach
                                 </table>
                             @endif
+                            @if ($demande ?? null)<p style="margin:24px 0 0;font-size:15px;line-height:25px;color:#5E6470;">{{ $demande }}</p>@endif
+                            @if ($sanctions ?? [])
+                                <p style="margin:20px 0 10px;font-size:15px;line-height:25px;color:#1E1B4B;font-weight:bold;">{{ $rappel }}</p>
+                                <ul style="margin:0;padding-left:20px;font-size:14px;line-height:23px;color:#5E6470;">@foreach ($sanctions as $sanction)<li style="padding-bottom:6px;">{{ $sanction }}</li>@endforeach</ul>
+                            @endif
                             @if ($url)
                                 <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:28px auto 12px;">
                                     <tr><td align="center" bgcolor="#C2401F" style="background-color:#C2401F;border-radius:8px;"><a href="{{ $url }}" style="display:inline-block;padding:15px 24px;border:1px solid #C2401F;border-radius:8px;font-size:16px;line-height:22px;font-weight:bold;color:#FFFFFF;text-decoration:none;">{{ $actionLabel }}</a></td></tr>
@@ -49,8 +54,8 @@
                                 <h2 style="margin:24px 0 12px;font-size:18px;line-height:26px;color:#1E1B4B;">Les prochaines étapes</h2>
                                 <ol style="margin:0 0 24px;padding-left:20px;font-size:14px;line-height:25px;color:#5E6470;">@foreach ($etapes as $etape)<li style="padding-bottom:6px;">{{ $etape }}</li>@endforeach</ol>
                             @endif
-                            @if ($conseil)<p style="margin:24px 0;padding:14px;background-color:#FFF3EF;border-left:3px solid #EE5A36;font-size:13px;line-height:22px;color:#5E6470;">{{ $conseil }}</p>@endif
-                            <p style="margin:24px 0 0;font-size:14px;line-height:23px;color:#5E6470;">L’équipe de l’École Virtuelle des Créatifs<br><strong style="color:#1E1B4B;">{{ $signature ?? 'Votre progression, notre engagement.' }}</strong></p>
+                            @if ($conseil)<p style="margin:24px 0;padding:14px;background-color:#FFF3EF;border-left:3px solid #EE5A36;font-size:13px;line-height:22px;color:#5E6470;white-space:pre-line;">{{ $conseil }}</p>@endif
+                            <p style="margin:24px 0 0;font-size:14px;line-height:23px;color:#5E6470;">{{ $expediteur ?? 'L’équipe de l’École Virtuelle des Créatifs' }}<br><strong style="color:#1E1B4B;">{{ $signature ?? 'Votre progression, notre engagement.' }}</strong></p>
                         </td></tr>
                         @if ($url)
                             <tr><td style="padding:20px 24px;background-color:#FAFAFC;border-top:1px solid #E4E2F3;">

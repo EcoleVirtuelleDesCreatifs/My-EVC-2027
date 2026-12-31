@@ -478,8 +478,9 @@ class Student extends Model
     public const RELANCE_SOLDE = 'Relance de paiement : ';
 
     /**
-     * Relance du solde, identique par e-mail, par WhatsApp et en automatique : tout ce qui reste à payer,
-     * sans parler des échéances. « lignes » sert seulement à noter la date de relance. Null quand rien n'est dû.
+     * Relance du solde, identique par e-mail, par WhatsApp et en automatique. Le montant est tout ce qui reste à payer.
+     * Échéance dépassée : notification officielle avec les sanctions ; sinon simple rappel. Null quand rien n'est dû.
+     * « lignes » sert seulement à noter la date de relance.
      */
     public function relanceSolde(): ?array
     {
@@ -491,36 +492,81 @@ class Student extends Model
         if (! $solde) {
             return null;
         }
-        // Seule date gardée : la pénalité qui s'ajoutera dans les trois jours, pour que l'étudiant soit prévenu.
+        $formations = $lignes->pluck('formation')->filter()->unique('id');
+        $details = [$formations->count() > 1 ? 'Formations' : 'Formation' => $formations->map(fn ($f) => $f->short_name.' ('.$f->code.')')->implode(', ')];
+        $retard = $lignes->filter(fn ($x) => $x->due_on->copy()->endOfDay()->isPast())->values();
+        $commun = ['total' => $solde, 'lignes' => $lignes, 'retard' => $retard->isNotEmpty()];
+
+        if ($retard->isNotEmpty()) {
+            $echu = (int) $retard->sum(fn ($x) => $x->remaining());
+
+            return $commun + ['titre' => 'Notification de retard de paiement', 'libelle' => 'Solde impayé',
+                'intro' => 'Sauf erreur de notre part, votre situation financière auprès de l’École Virtuelle des Créatifs (EVC) présente un impayé dont l’échéance est désormais dépassée.',
+                'details' => array_filter($details) + ['Date d’échéance' => $retard[0]->due_on->translatedFormat('j F Y')]
+                    + ($echu < $solde ? ['Dont échéance dépassée' => fcfa($echu)] : []),   // le reste du solde n'est pas encore échu : on le dit
+                'demande' => 'Nous vous demandons de régulariser votre situation dans les plus brefs délais, conformément à vos engagements financiers.',
+                'rappel' => 'Nous vous rappelons que le non-respect des échéances de paiement expose l’étudiant aux sanctions suivantes :',
+                'sanctions' => ['L’application de pénalités de retard ;', 'La suspension de ses accès à MyEVC et aux ressources pédagogiques ;',
+                    'L’exclusion de l’EVC pouvant entraîner la perte définitive de ses accès et des avantages liés à son statut d’étudiant.'],
+                'lien' => 'Pour régulariser votre situation, veuillez vous rendre sur votre espace étudiant :', 'bouton' => 'Régulariser ma situation',
+                'suite' => 'Nous vous invitons à prendre cette notification au sérieux afin d’éviter l’application des sanctions prévues par le règlement intérieur.',
+                'fin' => 'Si votre règlement a déjà été effectué, veuillez ne pas tenir compte de ce message.'];
+        }
+        // Rien n'est échu : pas de menace, mais la pénalité qui s'ajoutera dans les trois jours est annoncée.
         $montant = \App\Services\PenaltyService::montant();
         $depuis = Setting::get('penalite_depuis');
-        $bientot = $montant && $depuis && $this->payments->isNotEmpty() ? $lignes->first(fn ($x) => $x->isSolde() && ! $x->penalty_waived_at && $x->due_on->toDateString() >= $depuis
-            && $x->due_on->copy()->endOfDay()->isFuture() && $x->due_on->lte(now()->addDays(3))) : null;
+        $bientot = $montant && $depuis && $this->payments->isNotEmpty() ? $lignes->first(fn ($x) => $x->isSolde() && ! $x->penalty_waived_at
+            && $x->due_on->toDateString() >= $depuis && $x->due_on->lte(now()->addDays(3))) : null;
 
-        return ['retard' => $lignes->contains(fn ($x) => $x->due_on->copy()->endOfDay()->isPast()), 'titre' => 'Solde de votre scolarité à payer',
+        return $commun + ['titre' => 'Solde de votre scolarité à payer', 'libelle' => 'Solde à payer',
             'intro' => 'Sauf erreur de notre part, il vous reste '.fcfa($solde).' à payer pour solder votre scolarité.'
                 .($bientot ? ' Après le '.$bientot->due_on->translatedFormat('j F Y').', une pénalité de '.fcfa($montant).' s’ajoute.' : ''),
-            'details' => array_filter(['Total de la scolarité' => fcfa($this->totalDue()), 'dont pénalités de retard' => $this->penalties() ? fcfa($this->penalties()) : null,
-                'Déjà payé' => fcfa($this->totalDue() - $solde), 'Solde à payer' => fcfa($solde)]),
-            'suite' => 'Si vous venez de payer, ne tenez pas compte de ce message. En cas de difficulté, répondez-nous : nous chercherons une solution ensemble.', 'total' => $solde, 'lignes' => $lignes];
+            'details' => array_filter($details), 'demande' => null, 'rappel' => null, 'sanctions' => [],
+            'lien' => 'Pour payer votre solde, rendez-vous sur votre espace étudiant :', 'bouton' => 'Payer mon solde', 'suite' => null,
+            'fin' => 'Si votre règlement a déjà été effectué, veuillez ne pas tenir compte de ce message.'];
     }
 
     /** Cloche et e-mail de relance ; l'automatique attend ensuite 7 jours. */
     public function envoyerRelanceSolde(array $r, bool $auto = false): void
     {
-        $this->user->notify(new \App\Notifications\Avis($r['titre'], $r['intro'], route('etudiant.paiements'), 'fa-wallet', $r['retard'] ? 'bad' : 'warn', true,
-            ['categorie' => 'VOTRE SCOLARITÉ À L’EVC', 'libelleMiseEnAvant' => 'SOLDE À PAYER', 'miseEnAvant' => fcfa($r['total']), 'details' => \Illuminate\Support\Arr::except($r['details'], 'Solde à payer'),
-                'conseil' => $r['suite'], 'actionLabel' => 'Payer mon solde']));
+        $this->user->notify(new \App\Notifications\Avis($r['titre'], $r['libelle'].' : '.fcfa($r['total']).'. '.$r['intro'], route('etudiant.paiements'), 'fa-wallet', $r['retard'] ? 'bad' : 'warn', true,
+            ['nom' => $this->firstName(), 'categorie' => 'VOTRE SCOLARITÉ À L’EVC', 'introduction' => $r['intro'], 'libelleMiseEnAvant' => mb_strtoupper($r['libelle']), 'miseEnAvant' => fcfa($r['total']),
+                'details' => $r['details'], 'demande' => $r['demande'], 'rappel' => $r['rappel'], 'sanctions' => $r['sanctions'], 'conseil' => implode("\n\n", array_filter([$r['suite'], $r['fin']])),
+                'actionLabel' => $r['bouton'], 'expediteur' => 'L’Administration de l’EVC', 'signature' => 'École Virtuelle des Créatifs']));
         PaymentSchedule::whereIn('id', $r['lignes']->pluck('id'))->update(['reminded_at' => now()]);
         AuditLog::record(self::RELANCE_SOLDE.'e-mail'.($auto ? ' automatique' : ''), $this->matricule.' — '.fcfa($r['total']));
     }
 
+    /** Même texte, mis en forme pour WhatsApp : *gras*, puces et lien seul sur sa ligne. */
     public function relanceSoldeWhatsapp(?array $r = null): ?string
     {
-        $r ??= $this->relanceSolde();
+        if (! $r ??= $this->relanceSolde()) {
+            return null;
+        }
+        $details = collect($r['details'])->map(fn ($v, $k) => '• '.$k.' : *'.$v.'*')->values();
+        $details->splice(array_filter($r['details'], fn ($k) => str_starts_with($k, 'Formation'), ARRAY_FILTER_USE_KEY) ? 1 : 0, 0, ['• '.$r['libelle'].' : *'.fcfa($r['total']).'*']);
 
-        return $r ? \App\Support\Whatsapp::lien($this->user->phone, $this->country, 'Bonjour '.$this->firstName().",\n\nIci l’École Virtuelle des Créatifs. ".$r['intro']."\n\n"
-            .collect($r['details'])->map(fn ($v, $k) => '• '.$k.' : '.$v)->implode("\n")."\n\nPour payer votre solde : ".route('etudiant.paiements')."\n\n".$r['suite']) : null;
+        return \App\Support\Whatsapp::lien($this->user->phone, $this->country, implode("\n\n", array_filter([
+            '*'.mb_strtoupper($r['titre']).'*', 'Bonjour '.$this->firstName().',', $r['intro'], $details->implode("\n"), $r['demande'],
+            $r['rappel'] ? $r['rappel']."\n".collect($r['sanctions'])->map(fn ($x) => '• '.$x)->implode("\n") : null,
+            $r['lien']."\n".route('etudiant.paiements'), $r['suite'], $r['fin'], "*L’Administration de l’EVC*\nÉcole Virtuelle des Créatifs"])));
+    }
+
+    /**
+     * Relances automatiques de paiement déjà parties, de la plus récente à la plus ancienne. Les envois faits avant leur
+     * inscription au journal sont retrouvés dans les notifications de l'étudiant ; un même passage ne compte qu'une fois.
+     *
+     * @return \Illuminate\Support\Collection<int, \Illuminate\Support\Collection<int, \Illuminate\Support\Carbon>>
+     */
+    public static function relancesAutomatiques(\Illuminate\Support\Collection $etudiants): \Illuminate\Support\Collection
+    {
+        $journal = AuditLog::where('action', self::RELANCE_SOLDE.'e-mail automatique')->get(['subject', 'created_at'])->groupBy(fn ($l) => explode(' — ', (string) $l->subject)[0]);
+        $avis = \Illuminate\Notifications\DatabaseNotification::where('type', \App\Notifications\Avis::class)->where('notifiable_type', (new User)->getMorphClass())
+            ->whereIn('notifiable_id', $etudiants->pluck('user_id'))->where('data', 'like', '%fa-wallet%')->get()
+            ->filter(fn ($n) => in_array($n->data['title'] ?? '', ['Paiement en retard', 'Paiement à venir'], true))->groupBy('notifiable_id');
+
+        return $etudiants->mapWithKeys(fn ($s) => [$s->id => collect($journal->get($s->matricule))->pluck('created_at')->concat(collect($avis->get($s->user_id))->pluck('created_at'))
+            ->sortDesc()->unique(fn ($d) => $d->format('Y-m-d H:i'))->values()]);
     }
 
     /** Prochain e-mail automatique de solde (« evc:relances », chaque jour à 8 h 30), null si aucun n'est prévu. */

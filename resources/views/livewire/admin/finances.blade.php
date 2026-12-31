@@ -102,20 +102,32 @@
       </select>
       <span class="small muted">{{ $retards->count() }} étudiant(s) débiteur(s)</span>
     </div>
+    @php($tous = $autos->flatten(1)->sortDesc()->values())
+    <div class="rel-bilan"><i class="fa-solid fa-robot" aria-hidden="true"></i>
+      <div><h2>Relances automatiques</h2><p>E-mail envoyé chaque matin à 8h30 aux étudiants concernés, au plus une fois par semaine pour chacun.</p></div>
+      <dl><div><dt>Envoyées en tout</dt><dd>{{ $tous->count() }}</dd></div><div><dt>Ce mois-ci</dt><dd>{{ $tous->filter(fn ($d) => $d->isSameMonth(now()))->count() }}</dd></div>
+        <div><dt>Étudiants relancés</dt><dd>{{ $autos->filter->isNotEmpty()->count() }} sur {{ $retards->count() }}</dd></div><div><dt>Dernier envoi</dt><dd>{{ $tous->first()?->translatedFormat('j M à H\hi') ?? 'Aucun' }}</dd></div></dl></div>
     <x-panel :p0="true">
       @forelse ($retards as $r)
         @php($s = $r['s'])
         @php($lignesRetard = $r['lignes']->filter(fn ($x) => $x->due_on->endOfDay()->isPast()))
-        @php($relance = $r['lignes']->whereNotNull('reminded_at')->sortByDesc('reminded_at')->first())
         <div class="row-item" wire:key="ret-{{ $s->id }}"><x-photo-etudiant :s="$s" />
           <div class="ri-main"><div class="ri-t"><a class="link-plain" href="{{ route('admin.etudiant', $s) }}" wire:navigate>{{ $s->user->name }}</a>
             @if ($lignesRetard->isNotEmpty())<x-pill tone="bad">En retard</x-pill>@else<x-pill tone="mute">À échoir</x-pill>@endif
             @if ($s->status !== 'actif')<x-pill tone="warn" nodot>{{ \App\Models\Student::STATUSES[$s->status] ?? $s->status }}</x-pill>@endif</div><x-tag-eligibilite :s="$s" />
             <div class="ri-s">{{ $r['lignes']->map(fn ($x) => $x->label.' · échéance '.$x->due_on->translatedFormat('j M').' · reste '.fcfa($x->remaining()).($x->due_on->endOfDay()->isPast() ? ' (en retard)' : ''))->implode(' — ') }}</div>
-            @php($log = $relances->get($s->matricule)?->first()) @php($auto = $log && str_ends_with($log->action, 'automatique'))
-            @if ($log)<div class="rel-trace {{ $auto ? 'auto' : '' }}"><i class="fa-solid {{ $auto ? 'fa-robot' : 'fa-check' }}" aria-hidden="true"></i><span><b>{{ $auto ? 'Relance automatique envoyée par e-mail' : (str_ends_with($log->action, 'WhatsApp') ? 'Relancé par WhatsApp' : 'Relancé par e-mail') }}</b> le {{ $log->created_at->translatedFormat('j M à H\hi') }}{{ ! $auto && $log->user ? ', par '.$log->user->name : '' }}</span></div>
-            @elseif ($relance)<div class="rel-trace"><i class="fa-solid fa-check" aria-hidden="true"></i><span><b>Relancé par e-mail</b> le {{ $relance->reminded_at->translatedFormat('j M à H\hi') }}</span></div>@endif
-            @if ($suivante = $s->prochaineRelanceSolde())<div class="ri-s">Prochaine relance automatique par e-mail : {{ $suivante->translatedFormat('j M à H\hi') }}</div>@endif</div>
+            @php($envois = $autos->get($s->id, collect())) @php($suivante = $s->prochaineRelanceSolde())
+            @php($mains = $relances->get($s->matricule, collect())->reject(fn ($l) => str_ends_with($l->action, 'automatique')))
+            @php($parWa = $mains->filter(fn ($l) => str_ends_with($l->action, 'WhatsApp'))->pluck('created_at')) @php($parMail = $mains->reject(fn ($l) => str_ends_with($l->action, 'WhatsApp'))->pluck('created_at'))
+            <ul class="rel-etat">
+              @foreach ([['fa-solid fa-robot', 'Relance automatique', $envois, true], ['fa-solid fa-envelope', 'Relancé par e-mail', $parMail, false], ['fa-brands fa-whatsapp', 'Relancé par WhatsApp', $parWa, false]] as [$ico, $quoi, $dates, $toujours])
+                @if ($dates->isNotEmpty())<li class="fait"><i class="{{ $ico }}" aria-hidden="true"></i><span><b>{{ $quoi }} {{ $dates->count() }} fois</b><small>{{ $dates->count() > 1 ? 'Dernière fois le' : 'Le' }} {{ $dates->first()->translatedFormat('j M à H\hi') }}</small></span><i class="fa-solid fa-circle-check ok" aria-hidden="true"></i></li>
+                @elseif ($toujours)<li><i class="{{ $ico }}" aria-hidden="true"></i><span><b>{{ $quoi }}</b><small>Pas encore envoyée</small></span></li>@endif
+              @endforeach
+            </ul>
+            @if ($suivante)<div class="ri-s">Prochain e-mail automatique le {{ $suivante->translatedFormat('j M Y à H\hi') }}</div>@endif
+            @if ($envois->count() > 1)<details class="rel-dates" wire:ignore.self><summary>Voir les dates des relances automatiques</summary><ol>@foreach ($envois->reverse() as $d)<li>{{ $d->translatedFormat('j M Y à H\hi') }}</li>@endforeach</ol></details>@endif
+          </div>
           <div class="me-2 text-end text-nowrap"><b class="text-danger">{{ fcfa($r['lignes']->sum(fn ($x) => $x->remaining())) }}</b><div class="small muted">solde à payer</div></div>
           <div class="rel-b">
             @php($rs = $s->relanceSolde())

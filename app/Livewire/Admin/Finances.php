@@ -235,7 +235,9 @@ class Finances extends Page
         $found = $this->recherche ? Student::with('user')->where('matricule', 'like', "%{$this->recherche}%")->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$this->recherche}%"))->take(6)->get() : collect();
         $chosen = $this->etudiant ? Student::with('user', 'schedules', 'payments')->find($this->etudiant) : null;
 
-        return $this->page('livewire.admin.finances', ['relances' => $this->vue === 'retards' ? AuditLog::with('user')->where('action', 'like', 'Relance de paiement%')->where('created_at', '>=', now()->subDays(180))->latest('created_at')->latest('id')->get()->groupBy(fn ($l) => explode(' — ', (string) $l->subject)[0]) : collect()] + compact('kpi', 'payments', 'retards', 'geles', 'enRetard', 'found', 'chosen', 'caisse', 'expenses', 'expensesTotal', 'months', 'from', 'to') + ['formations' => \App\Models\Formation::manageable()->get()], 'Finances', 'Administration <span class="sep">›</span> Finances',
+        $autos = $this->vue === 'retards' ? Student::relancesAutomatiques($retards->pluck('s')) : collect();
+
+        return $this->page('livewire.admin.finances', ['relances' => $this->vue === 'retards' ? AuditLog::with('user')->where('action', 'like', 'Relance de paiement%')->latest('created_at')->latest('id')->get()->groupBy(fn ($l) => explode(' — ', (string) $l->subject)[0]) : collect()] + compact('kpi', 'payments', 'retards', 'geles', 'enRetard', 'found', 'chosen', 'caisse', 'expenses', 'expensesTotal', 'months', 'from', 'to', 'autos') + ['formations' => \App\Models\Formation::manageable()->get()], 'Finances', 'Administration <span class="sep">›</span> Finances',
             '<button class="btn btn-ghost t-cta me-2" wire:click="nouvelleDepense"><i class="fa-solid fa-receipt"></i>Ajouter une dépense</button><button class="btn btn-primary t-cta" wire:click="nouveau"><i class="fa-solid fa-plus"></i>Enregistrer un versement</button>');
     }
 }

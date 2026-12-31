@@ -1,5 +1,5 @@
 #!/bin/bash
-# Relances de paiement : e-mail, WhatsApp et automatique demandent le solde total, sans échéance.
+# Relances de paiement : notification officielle (e-mail, WhatsApp, automatique) sur le solde total, et suivi des relances envoyées.
 # Sans argument : contrôle seul. Aucune migration.
 set -euo pipefail
 SRC="$(cd "${0%/*}/.." && pwd)"; APP="${EVC_APP:-$HOME/htdocs/evc}"; BASE=82e799b

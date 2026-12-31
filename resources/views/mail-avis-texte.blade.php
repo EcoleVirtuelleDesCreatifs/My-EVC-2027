@@ -14,6 +14,17 @@ Bonjour{!! $nom ? ' '.$nom : '' !!},
 @foreach ($details as $label => $value)
 {!! $label !!} : {!! $value !!}
 @endforeach
+@if ($demande ?? null)
+
+{!! $demande !!}
+@endif
+@if ($sanctions ?? [])
+
+{!! $rappel !!}
+@foreach ($sanctions as $sanction)
+- {!! $sanction !!}
+@endforeach
+@endif
 @if ($url)
 
 {!! $actionLabel !!}
@@ -33,7 +44,7 @@ LES PROCHAINES ÉTAPES
 {!! $conseil !!}
 @endif
 
-L’équipe de l’École Virtuelle des Créatifs
+{!! $expediteur ?? 'L’équipe de l’École Virtuelle des Créatifs' !!}
 {!! $signature ?? 'Votre progression, notre engagement.' !!}
 
 {!! $notePiedDePage ?? 'Vous recevez cet e-mail dans le cadre du suivi de votre compte MY EVC.' !!}

@@ -188,22 +188,27 @@ class SuiviEtudiantTest extends TestCase
         $admin = $this->makeStaff('Super Administrateur');
         $page = fn () => Livewire::actingAs($admin)->test(\App\Livewire\Admin\Finances::class)->set('vue', 'retards');
         $wa = urldecode($s->fresh()->relanceSoldeWhatsapp());
-        $this->assertStringContainsString('il vous reste '.fcfa(85000).' à payer', $wa);
-        $this->assertStringContainsString('Déjà payé : '.fcfa(10000), $wa);
-        $this->assertStringNotContainsStringIgnoringCase('échéan', $wa);
-        $page()->assertSee('wa.me/2250701020304', false)->assertSee('relancerSolde('.$s->id.')', false)->assertSee('Prochaine relance automatique par e-mail : 1 janv. à 08h30');
+        foreach (['*NOTIFICATION DE RETARD DE PAIEMENT*', 'Solde impayé : *'.fcfa(85000).'*', 'Date d’échéance : *20 décembre 2026*', 'Dont échéance dépassée : *'.fcfa(35000).'*', '• La suspension de ses accès', route('etudiant.paiements'), 'L’Administration de l’EVC'] as $texte) {
+            $this->assertStringContainsString($texte, $wa);
+        }
+        $page()->assertSee('wa.me/2250701020304', false)->assertSee('relancerSolde('.$s->id.')', false)->assertSee('Pas encore envoyée')->assertSee('Prochain e-mail automatique le 1 janv. 2027 à 08h30');
 
         $this->travelTo('2027-01-01 08:30:00');
         $this->artisan('evc:relances')->assertSuccessful();
-        $page()->assertSee('Relance automatique envoyée par e-mail')->assertSee('Prochaine relance automatique par e-mail : 8 janv. à 08h30')
+        $page()->assertSee('Relance automatique 1 fois')->assertSee('Le 1 janv. à 08h30')->assertSee('Prochain e-mail automatique le 8 janv. 2027 à 08h30')
             ->call('relancerSolde', $s->id);
-        Notification::assertSentTo($s->user, Avis::class, fn ($n) => str_contains($n->body, fcfa(85000)) && ! str_contains(mb_strtolower(json_encode([$n->title, $n->body, $n->mailData], JSON_UNESCAPED_UNICODE)), 'échéan'));
+        Notification::assertSentTo($s->user, Avis::class, fn ($n) => str_contains($n->body, fcfa(85000)) && count($n->mailData['sanctions']) === 3);
         Notification::assertSentToTimes($s->user, Avis::class, 1);   // l'automatique vient de partir : pas de doublon
         $this->travelTo('2027-01-02 10:00:00');
-        $page()->call('relancerSolde', $s->id)->assertSee('Relancé par e-mail');
-        Notification::assertSentTo($s->user, Avis::class, fn ($n) => $n->title === 'Solde de votre scolarité à payer' && $n->mailData['miseEnAvant'] === fcfa(85000));
-        $page()->call('noterRelanceWhatsapp', $s->id)->assertSee('Relancé par WhatsApp');
+        $page()->call('relancerSolde', $s->id)->assertSee('Relancé par e-mail 1 fois');
+        Notification::assertSentTo($s->user, Avis::class, fn ($n) => $n->title === 'Notification de retard de paiement' && str_contains((string) $n->toMail($s->user)->render(), 'pénalités de retard') && $n->mailData['miseEnAvant'] === fcfa(85000));
+        $page()->call('noterRelanceWhatsapp', $s->id)->assertSee('Relancé par WhatsApp 1 fois');
         $this->assertSame('2027-01-02', $x->fresh()->reminded_at->toDateString());
+        // Envois antérieurs au journal : retrouvés dans la cloche, deux échéances du même passage = une relance.
+        foreach (['2026-12-10 08:30:01', '2026-12-10 08:30:04', '2026-12-17 08:30:01'] as $quand) {
+            $s->user->notifications()->create(['id' => (string) \Illuminate\Support\Str::uuid(), 'type' => Avis::class, 'data' => ['title' => 'Paiement à venir', 'icon' => 'fa-wallet']])->forceFill(['created_at' => $quand])->save();
+        }
+        $page()->assertSee('Relance automatique 3 fois')->assertSee('Voir les dates des relances automatiques')->assertSee('10 déc. 2026 à 08h30');
         $s->update(['status' => 'suspendu']);
         $this->assertNull($s->fresh()->relanceSolde());
     }

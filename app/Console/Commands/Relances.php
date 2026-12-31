@@ -33,7 +33,7 @@ class Relances extends Command
             if (! $s->scheduleRows()->whereIn('id', $schedules->pluck('id'))->contains(fn ($x) => $x->remaining() > 0) || ! $r = $s->relanceSolde()) {
                 continue;
             }
-            $this->line(($dry ? '[test] ' : '').$s->user->name.' — '.$r['intro']);
+            $this->line(($dry ? '[test] ' : '').$s->user->name.' — '.fcfa($r['total']).' — '.$r['intro']);
             if (! $dry) {
                 try {
                     $s->envoyerRelanceSolde($r, true);
