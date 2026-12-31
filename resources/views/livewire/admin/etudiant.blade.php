@@ -68,6 +68,7 @@
       @endforelse
     </x-panel>
   @elseif ($onglet === 'paiements')
+    @can('admin.finances')<x-relance-solde :s="$s" />@endcan
     <x-panel title="Formations et montants" class="mb-3" :p0="true">
       <x-slot:tools>@can('admin.etudiants')<button class="btn btn-ghost btn-sm" wire:click="gererFormations('ajouter')"><i class="fa-solid fa-plus"></i>Ajouter une formation</button>@endcan</x-slot:tools>
       <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Formation</th><th>Session · modalité</th><th class="text-end">Prix</th><th class="text-end">Réglé</th><th class="text-end">Reste</th><th></th></tr></thead><tbody>

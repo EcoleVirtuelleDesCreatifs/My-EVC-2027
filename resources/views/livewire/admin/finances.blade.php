@@ -116,17 +116,7 @@
             @if ($lignesRetard->isNotEmpty())<x-pill tone="bad">En retard</x-pill>@else<x-pill tone="mute">À échoir</x-pill>@endif
             @if ($s->status !== 'actif')<x-pill tone="warn" nodot>{{ \App\Models\Student::STATUSES[$s->status] ?? $s->status }}</x-pill>@endif</div><x-tag-eligibilite :s="$s" />
             <div class="ri-s">{{ $r['lignes']->map(fn ($x) => $x->label.' · échéance '.$x->due_on->translatedFormat('j M').' · reste '.fcfa($x->remaining()).($x->due_on->endOfDay()->isPast() ? ' (en retard)' : ''))->implode(' — ') }}</div>
-            @php($envois = $autos->get($s->id, collect())) @php($suivante = $s->prochaineRelanceSolde())
-            @php($mains = $relances->get($s->matricule, collect())->reject(fn ($l) => str_ends_with($l->action, 'automatique')))
-            @php($parWa = $mains->filter(fn ($l) => str_ends_with($l->action, 'WhatsApp'))->pluck('created_at')) @php($parMail = $mains->reject(fn ($l) => str_ends_with($l->action, 'WhatsApp'))->pluck('created_at'))
-            <ul class="rel-etat">
-              @foreach ([['fa-solid fa-robot', 'Relance automatique', $envois, true], ['fa-solid fa-envelope', 'Relancé par e-mail', $parMail, false], ['fa-brands fa-whatsapp', 'Relancé par WhatsApp', $parWa, false]] as [$ico, $quoi, $dates, $toujours])
-                @if ($dates->isNotEmpty())<li class="fait"><i class="{{ $ico }}" aria-hidden="true"></i><span><b>{{ $quoi }} {{ $dates->count() }} fois</b><small>{{ $dates->count() > 1 ? 'Dernière fois le' : 'Le' }} {{ $dates->first()->translatedFormat('j M à H\hi') }}</small></span><i class="fa-solid fa-circle-check ok" aria-hidden="true"></i></li>
-                @elseif ($toujours)<li><i class="{{ $ico }}" aria-hidden="true"></i><span><b>{{ $quoi }}</b><small>Pas encore envoyée</small></span></li>@endif
-              @endforeach
-            </ul>
-            @if ($suivante)<div class="ri-s">Prochain e-mail automatique le {{ $suivante->translatedFormat('j M Y à H\hi') }}</div>@endif
-            @if ($envois->count() > 1)<details class="rel-dates" wire:ignore.self><summary>Voir les dates des relances automatiques</summary><ol>@foreach ($envois->reverse() as $d)<li>{{ $d->translatedFormat('j M Y à H\hi') }}</li>@endforeach</ol></details>@endif
+            <x-relances-solde :s="$s" :envois="$autos->get($s->id, collect())" :journal="$relances->get($s->matricule, collect())" />
           </div>
           <div class="me-2 text-end text-nowrap"><b class="text-danger">{{ fcfa($r['lignes']->sum(fn ($x) => $x->remaining())) }}</b><div class="small muted">solde à payer</div></div>
           <div class="rel-b">

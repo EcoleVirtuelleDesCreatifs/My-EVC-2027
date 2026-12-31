@@ -14,6 +14,7 @@ use Livewire\WithPagination;
 
 class Finances extends Page
 {
+    use \App\Livewire\Concerns\RelanceSolde;
     use WithPagination, \Livewire\WithFileUploads;
 
     #[Url(except: 'versements')]
@@ -167,37 +168,6 @@ class Finances extends Page
         $p = $svc->record($s, $this->montant, $this->methode, $this->reference ?: null, Carbon::parse($this->date), null, $this->echeance);
         $this->form = false;
         $this->toast('Versement enregistré : reçu '.$p->receipt_number.'.');
-    }
-
-    /** Relance du solde par e-mail : tout ce qui reste à payer. */
-    public function relancerSolde(int $studentId): void
-    {
-        $s = Student::with('user', 'schedules.formation', 'payments')->findOrFail($studentId);
-        if (! $r = $s->relanceSolde()) {
-            $this->toast('Rien à relancer : '.$s->user->name.' n’a plus rien à payer.', 'info');
-
-            return;
-        }
-        if (AuditLog::where('subject', 'like', $s->matricule.' —%')->where('action', 'like', Student::RELANCE_SOLDE.'e-mail%')->where('created_at', '>', now()->subMinutes(10))->exists()) {
-            $this->toast('Un e-mail de relance est parti il y a moins de 10 minutes.', 'warn');
-
-            return;
-        }
-        try {
-            $s->envoyerRelanceSolde($r);
-        } catch (\Throwable $e) {
-            report($e);
-            $this->toast('L’e-mail n’est pas parti. Réessayez dans un instant ou relancez par WhatsApp.', 'warn');
-
-            return;
-        }
-        $this->toast('Relance envoyée à '.$s->user->email.'.');
-    }
-
-    /** Le message s'ouvre dans WhatsApp ; on garde la trace du clic. */
-    public function noterRelanceWhatsapp(int $studentId): void
-    {
-        AuditLog::record(Student::RELANCE_SOLDE.'WhatsApp', Student::findOrFail($studentId)->matricule.' — solde');
     }
 
     public function closeModal(): void

@@ -21,7 +21,7 @@ use Livewire\Attributes\Url;
 
 class EtudiantFiche extends Page
 {
-    use CorrigeProjets, \App\Livewire\Concerns\RappelleProjets;
+    use CorrigeProjets, \App\Livewire\Concerns\RappelleProjets, \App\Livewire\Concerns\RelanceSolde;
 
     public Student $student;
 

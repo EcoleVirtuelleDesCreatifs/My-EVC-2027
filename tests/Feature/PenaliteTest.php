@@ -132,4 +132,25 @@ class PenaliteTest extends TestCase
         $this->travelTo('2027-06-30 10:00');
         Livewire::actingAs($s->user)->test(Paiements::class)->assertSee('devait être réglé au plus tard le 28 juin 2027');
     }
+
+    public function test_la_fiche_relance_pour_le_solde_penalite_comprise(): void
+    {
+        $this->travelTo('2027-06-20 10:00');
+        Setting::put('penalite_depuis', '2027-01-01');
+        $s = $this->makeStudent(['CM']);
+        $s->user->update(['phone' => '0701020304']);
+        $this->verse($s, (int) $s->schedules()->where('label', 'like', 'Acompte%')->value('amount'));
+        $x = $this->solde($s);
+        $x->update(['due_on' => '2027-06-15']);
+        \Illuminate\Support\Facades\Notification::fake();
+        $page = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(EtudiantFiche::class, ['student' => $s->fresh()])->set('onglet', 'paiements')
+            ->assertSee('Relance du solde')->assertSee('Relancer par WhatsApp')->assertSee('Ajouter la pénalité')->assertSee('Pas encore envoyée')
+            ->call('appliquerPenalite', $x->id)->assertDontSee('Ajouter la pénalité')->assertSee('+ '.fcfa(5350));
+        $total = $x->amount + 5350;
+        $page->call('relancerSolde', $s->id)->assertSee('Relancé par e-mail 1 fois')->call('noterRelanceWhatsapp', $s->id)->assertSee('Relancé par WhatsApp 1 fois');
+        \Illuminate\Support\Facades\Notification::assertSentTo($s->user, \App\Notifications\Avis::class, fn ($n) => $n->title === 'Notification de retard de paiement'
+            && $n->mailData['miseEnAvant'] === fcfa($total) && $n->mailData['details']['Solde impayé'] === fcfa($x->amount) && $n->mailData['details']['Pénalité de retard appliquée'] === fcfa(5350)
+            && ! isset($n->mailData['details']['Dont échéance dépassée']) && $n->mailData['details']['Date d’échéance'] === '15 juin 2027');
+        $this->assertStringContainsString('• Solde impayé : *'.fcfa($x->amount)."*\n• Pénalité de retard appliquée : *".fcfa(5350)."*\n• Total à régler : *".fcfa($total).'*', urldecode($s->fresh()->relanceSoldeWhatsapp()));
+    }
 }

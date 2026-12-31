@@ -494,15 +494,16 @@ class Student extends Model
         }
         $formations = $lignes->pluck('formation')->filter()->unique('id');
         $details = [$formations->count() > 1 ? 'Formations' : 'Formation' => $formations->map(fn ($f) => $f->short_name.' ('.$f->code.')')->implode(', ')];
-        $retard = $lignes->filter(fn ($x) => $x->due_on->copy()->endOfDay()->isPast())->values();
+        $retard = $lignes->filter(fn ($x) => $x->isPenalty() || $x->due_on->copy()->endOfDay()->isPast())->sortBy(fn ($x) => [$x->isPenalty() ? 1 : 0, $x->due_on])->values();
+        $penalite = (int) $lignes->filter->isPenalty()->sum(fn ($x) => $x->remaining());
         $commun = ['total' => $solde, 'lignes' => $lignes, 'retard' => $retard->isNotEmpty()];
 
         if ($retard->isNotEmpty()) {
             $echu = (int) $retard->sum(fn ($x) => $x->remaining());
 
-            return $commun + ['titre' => 'Notification de retard de paiement', 'libelle' => 'Solde impayé',
+            return $commun + ['titre' => 'Notification de retard de paiement', 'libelle' => $penalite ? 'Total à régler' : 'Solde impayé', 'penalite' => $penalite,
                 'intro' => 'Sauf erreur de notre part, votre situation financière auprès de l’École Virtuelle des Créatifs (EVC) présente un impayé dont l’échéance est désormais dépassée.',
-                'details' => array_filter($details) + ['Date d’échéance' => $retard[0]->due_on->translatedFormat('j F Y')]
+                'details' => array_filter($details) + ($penalite ? ['Solde impayé' => fcfa($solde - $penalite), 'Pénalité de retard appliquée' => fcfa($penalite)] : []) + ['Date d’échéance' => $retard[0]->due_on->translatedFormat('j F Y')]
                     + ($echu < $solde ? ['Dont échéance dépassée' => fcfa($echu)] : []),   // le reste du solde n'est pas encore échu : on le dit
                 'demande' => 'Nous vous demandons de régulariser votre situation dans les plus brefs délais, conformément à vos engagements financiers.',
                 'rappel' => 'Nous vous rappelons que le non-respect des échéances de paiement expose l’étudiant aux sanctions suivantes :',
@@ -518,7 +519,7 @@ class Student extends Model
         $bientot = $montant && $depuis && $this->payments->isNotEmpty() ? $lignes->first(fn ($x) => $x->isSolde() && ! $x->penalty_waived_at
             && $x->due_on->toDateString() >= $depuis && $x->due_on->lte(now()->addDays(3))) : null;
 
-        return $commun + ['titre' => 'Solde de votre scolarité à payer', 'libelle' => 'Solde à payer',
+        return $commun + ['titre' => 'Solde de votre scolarité à payer', 'libelle' => 'Solde à payer', 'penalite' => 0,
             'intro' => 'Sauf erreur de notre part, il vous reste '.fcfa($solde).' à payer pour solder votre scolarité.'
                 .($bientot ? ' Après le '.$bientot->due_on->translatedFormat('j F Y').', une pénalité de '.fcfa($montant).' s’ajoute.' : ''),
             'details' => array_filter($details), 'demande' => null, 'rappel' => null, 'sanctions' => [],
@@ -544,7 +545,8 @@ class Student extends Model
             return null;
         }
         $details = collect($r['details'])->map(fn ($v, $k) => '• '.$k.' : *'.$v.'*')->values();
-        $details->splice(array_filter($r['details'], fn ($k) => str_starts_with($k, 'Formation'), ARRAY_FILTER_USE_KEY) ? 1 : 0, 0, ['• '.$r['libelle'].' : *'.fcfa($r['total']).'*']);
+        $rang = collect($r['details'])->keys()->search(fn ($k) => str_starts_with($k, $r['penalite'] ? 'Pénalité' : 'Formation'));   // le total suit la pénalité, sinon la formation
+        $details->splice($rang === false ? 0 : $rang + 1, 0, ['• '.$r['libelle'].' : *'.fcfa($r['total']).'*']);
 
         return \App\Support\Whatsapp::lien($this->user->phone, $this->country, implode("\n\n", array_filter([
             '*'.mb_strtoupper($r['titre']).'*', 'Bonjour '.$this->firstName().',', $r['intro'], $details->implode("\n"), $r['demande'],

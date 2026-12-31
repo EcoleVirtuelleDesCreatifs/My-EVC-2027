@@ -1,5 +1,5 @@
 #!/bin/bash
-# Actualités : lecture et publication des articles. Préinscriptions : les personnes déjà inscrites sortent de la liste.
+# Actualités (lectures), préinscriptions (déjà inscrits exclus), relance du solde sur la fiche étudiant.
 # Sans argument : contrôle seul. Aucune migration.
 set -euo pipefail
 SRC="$(cd "${0%/*}/.." && pwd)"; APP="${EVC_APP:-$HOME/htdocs/evc}"; BASE=42a69d4

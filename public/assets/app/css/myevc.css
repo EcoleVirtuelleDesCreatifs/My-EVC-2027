@@ -866,3 +866,9 @@ img.reco-logo.xl { background: #fff; }
 
 /* Préinscriptions : personnes déjà inscrites */
 .cand-inscrit{display:flex;gap:7px;align-items:baseline;margin-top:5px;font-size:13px;line-height:1.4;font-weight:600;color:var(--ok)}
+
+/* Fiche étudiant : relance du solde */
+.rs-bloc{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:20px 32px;align-items:start;margin-bottom:16px;padding:22px 24px;border-radius:16px;background:var(--surface);border:1px solid var(--line,#e2e1ef)}.rs-bloc.retard{background:color-mix(in srgb,var(--bad) 6%,var(--surface));border-color:color-mix(in srgb,var(--bad) 26%,transparent)}
+.rs-bloc h2{margin:0;font-size:1.05rem}.rs-montant strong{display:block;margin:4px 0 8px;font-size:1.9rem;line-height:1.2;font-variant-numeric:tabular-nums}.rs-bloc.retard strong{color:var(--bad)}.rs-montant p{margin:0;font-size:14px;line-height:1.5;color:var(--muted)}
+.rs-montant dl{margin:0;font-size:14px}.rs-montant dl div{display:flex;justify-content:space-between;gap:14px;padding:3px 0}.rs-montant dt{font-weight:400;color:var(--muted)}.rs-montant dd{margin:0;font-weight:700;white-space:nowrap}.rs-actions .rel-etat{margin-top:14px}.rs-bloc .rel-etat li:not(.fait){background:color-mix(in srgb,var(--fg) 6%,transparent)}
+@media(max-width:991px){.rs-bloc{grid-template-columns:minmax(0,1fr);padding:18px 16px}}
