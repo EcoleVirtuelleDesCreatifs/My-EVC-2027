@@ -1,8 +1,8 @@
 #!/bin/bash
-# Préinscription : tous les champs deviennent obligatoires.
+# Fiche candidature : relance du test d’éligibilité par WhatsApp ou e-mail.
 # Sans argument : contrôle seul. Aucun changement en base.
 set -euo pipefail
-SRC="$(cd "${0%/*}/.." && pwd)"; APP="${EVC_APP:-$HOME/htdocs/evc}"; BASE=5e749ce
+SRC="$(cd "${0%/*}/.." && pwd)"; APP="${EVC_APP:-$HOME/htdocs/evc}"; BASE=b5af545
 E='^(README\.md|database/seeders/|tests/|deploy/)'; l() { git -C "$SRC" diff --no-renames --name-only --diff-filter=$1 $BASE HEAD | grep -vE "$E" || true; }
 M=$(l M); N=$(l A)
 cd "$APP"
@@ -10,7 +10,7 @@ for f in $M; do [ "$(git hash-object "$f")" = "$(git -C "$SRC" rev-parse "$BASE:
 for f in $N; do [ ! -e "$f" ] || { echo "ARRET : $f existe déjà"; exit 1; }; done
 echo "CONTROLE OK"; echo "MODIFIES :" $M; echo "AJOUTS :" $N
 [ "${1:-}" = appliquer ] || exit 0
-S="$HOME/sauvegarde-preinscription-obligatoire-$(date +%Y%m%d-%H%M%S).tgz"; tar czf "$S" $M; echo "SAUVEGARDE OK : $S"
+S="$HOME/sauvegarde-relance-test-$(date +%Y%m%d-%H%M%S).tgz"; tar czf "$S" $M; echo "SAUVEGARDE OK : $S"
 for f in $N; do mkdir -p "${f%/*}"; cp "$SRC/$f" "$f"; done
 for f in $M; do cp "$SRC/$f" "$f"; done
 if [ -f bootstrap/cache/routes-v7.php ]; then php artisan route:cache; fi

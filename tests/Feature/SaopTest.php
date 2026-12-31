@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Livewire\Admin\CandidatureFiche;
 use App\Models\Candidature;
 use App\Notifications\CandidatureMiseAJour;
+use App\Notifications\RelanceQuestionnaire;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
@@ -120,5 +121,52 @@ class SaopTest extends TestCase
         $page->call('etape', 'test');
         $this->assertSame('test', $c->fresh()->stage);
         Notification::assertSentOnDemand(CandidatureMiseAJour::class);
+    }
+
+    public function test_relance_du_test_par_mail_et_whatsapp(): void
+    {
+        Notification::fake();
+        $admin = $this->makeStaff('Super Administrateur');
+        $c = $this->candidate(['phone' => '07 47 25 95 07', 'country' => 'Côte d’Ivoire']);
+        $page = Livewire::actingAs($admin)->test(CandidatureFiche::class, ['candidature' => $c])
+            ->assertSee('Relancer par WhatsApp')->assertSee('Relancer par e-mail')->assertSee('https://wa.me/2250747259507?text=', false);
+
+        $page->call('relancerMail')->assertSee('1 relance')->assertSee('e-mail envoyé');
+        Notification::assertSentOnDemandTimes(RelanceQuestionnaire::class, 1);
+        $page->call('relancerMail');   // double clic : un seul e-mail
+        Notification::assertSentOnDemandTimes(RelanceQuestionnaire::class, 1);
+        $this->travel(11)->minutes();
+        $page->call('relancerMail');
+        Notification::assertSentOnDemandTimes(RelanceQuestionnaire::class, 2);
+        $page->call('noterWhatsapp')->assertSee('3 relances')->assertSee('WhatsApp ouvert');
+
+        $mail = (new RelanceQuestionnaire($c))->toMail(new AnonymousNotifiable);
+        $this->assertStringContainsString('Votre test d’éligibilité vous attend', (string) $mail->render());
+        $this->get($mail->viewData['questionnaireUrl'])->assertOk();
+        preg_match('#https?://\S+questionnaire\S+#', $c->messageRelance(), $lien);
+        $this->get($lien[0])->assertOk();
+        $c->update(['saop_started_at' => now()->subMinutes(10)]);
+        $this->assertStringContainsString('Il vous reste 20 min', $c->messageRelance());
+    }
+
+    public function test_relance_impossible_hors_du_test(): void
+    {
+        Notification::fake();
+        $admin = $this->makeStaff('Super Administrateur');
+        foreach ([['stage' => 'recue'], ['saop_started_at' => now()->subHour()], ['stage' => 'test', 'saop_submitted_at' => now()]] as $etat) {
+            $c = $this->candidate($etat);
+            Livewire::actingAs($admin)->test(CandidatureFiche::class, ['candidature' => $c])->assertDontSee('Relancer par e-mail')
+                ->call('relancerMail')->call('noterWhatsapp');
+        }
+        Notification::assertNothingSent();
+        $this->assertSame(0, \App\Models\AuditLog::where('action', 'like', 'Relance%')->count());
+    }
+
+    public function test_numero_whatsapp_du_candidat(): void
+    {
+        foreach ([['+225 07 47 25 95 07', null, '2250747259507'], ['0033 6 05 66 88 23', null, '33605668823'], ['0605668823', 'France', '33605668823'],
+            ['+226 70 00 00 00', 'Burkina Faso', '22670000000'], ['0700', null, null]] as [$tel, $pays, $attendu]) {
+            $this->assertSame($attendu ? 'https://wa.me/'.$attendu : null, (new Candidature(['phone' => $tel, 'country' => $pays]))->whatsapp());
+        }
     }
 }

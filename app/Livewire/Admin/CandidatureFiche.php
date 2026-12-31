@@ -8,6 +8,7 @@ use App\Models\Candidature;
 use App\Models\Promotion;
 use App\Services\AdmissionService;
 use App\Notifications\CandidatureMiseAJour;
+use App\Notifications\RelanceQuestionnaire;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
@@ -96,12 +97,54 @@ class CandidatureFiche extends Page
         $this->toast('Étape mise à jour : '.Candidature::STAGES[$stage][0].'.');
     }
 
-    public function envoyerQuestionnaire(): void
+    /** Relances du test d'éligibilité, gardées dans le journal d'activité. */
+    private const RELANCE = 'Relance du test d’éligibilité : ';
+
+    private function relances()
     {
-        $this->candidature->refresh();
-        abort_unless($this->candidature->stage === 'eligible' && ! $this->candidature->saopClosed(), 422);
-        Notification::route('mail', $this->candidature->email)->notify(new CandidatureMiseAJour($this->candidature, 'eligible'));
-        $this->toast('Le lien du questionnaire a été envoyé au candidat.');
+        return AuditLog::with('user')->where('subject', $this->candidature->reference)->where('action', 'like', self::RELANCE.'%')->latest('created_at')->latest('id')->get()
+            ->each(fn ($l) => $l->canal = substr($l->action, strlen(self::RELANCE)));
+    }
+
+    private function relancePossible(): bool
+    {
+        abort_unless(auth()->user()->can('admin.candidatures'), 403);
+        if ($this->candidature->refresh()->aRelancer()) {
+            return true;
+        }
+        $this->toast('Relance impossible : le test n’est pas ouvert pour ce candidat, ou il est déjà terminé.', 'warn');
+
+        return false;
+    }
+
+    public function relancerMail(): void
+    {
+        if (! $this->relancePossible()) {
+            return;
+        }
+        if ($this->relances()->contains(fn ($l) => $l->canal === 'e-mail' && $l->created_at->gt(now()->subMinutes(10)))) {
+            $this->toast('Un e-mail de relance est parti il y a moins de 10 minutes.', 'warn');
+
+            return;
+        }
+        try {
+            Notification::route('mail', $this->candidature->email)->notify(new RelanceQuestionnaire($this->candidature));
+        } catch (\Throwable $e) {
+            report($e);
+            $this->toast('L’e-mail n’est pas parti. Réessayez dans un instant ou relancez par WhatsApp.', 'warn');
+
+            return;
+        }
+        AuditLog::record(self::RELANCE.'e-mail', $this->candidature->reference);
+        $this->toast('E-mail de relance envoyé à '.$this->candidature->email.'.');
+    }
+
+    /** WhatsApp s'ouvre dans un nouvel onglet avec le message prêt ; on garde la trace de l'ouverture. */
+    public function noterWhatsapp(): void
+    {
+        if ($this->relancePossible()) {
+            AuditLog::record(self::RELANCE.'WhatsApp', $this->candidature->reference);
+        }
     }
 
     public function enregistrer(): void
@@ -164,7 +207,7 @@ class CandidatureFiche extends Page
         $dejaAffichees = collect($groups)->flatten()->merge(['Formations', 'Nom', 'Prénoms', 'Téléphone', 'E-mail', 'Photo'])->all();
         $autres = collect((array) $c->answers)->keys()->diff($dejaAffichees)->values()->all();
 
-        return $this->page('livewire.admin.candidature', ['c' => $c, 'groups' => $groups, 'autres' => $autres, 'versementsExistants' => $versementsExistants, 'promotions' => Promotion::orderByDesc('starts_on')->get()],
+        return $this->page('livewire.admin.candidature', ['c' => $c, 'groups' => $groups, 'autres' => $autres, 'relances' => $this->relances(), 'versementsExistants' => $versementsExistants, 'promotions' => Promotion::orderByDesc('starts_on')->get()],
             $c->full_name, 'Administration <span class="sep">›</span> <a href="'.route('admin.candidatures').'" wire:navigate>Préinscriptions</a> <span class="sep">›</span> '.$c->reference);
     }
 }

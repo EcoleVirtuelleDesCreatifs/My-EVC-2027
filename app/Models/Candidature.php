@@ -39,6 +39,41 @@ class Candidature extends Model
         return (bool) $this->saop_submitted_at || ($this->saop_started_at && now()->greaterThanOrEqualTo($this->saop_started_at->copy()->addMinutes(30)));
     }
 
+    /** Minutes restantes d'un test commencé (arrondies vers le bas, 1 au minimum). */
+    public function saopMinutes(): int
+    {
+        return $this->saop_started_at ? max(1, intdiv($this->saop_started_at->copy()->addMinutes(30)->getTimestamp() - now()->getTimestamp(), 60)) : 30;
+    }
+
+    /** Le candidat a reçu son test et peut encore le faire. */
+    public function aRelancer(): bool
+    {
+        return $this->stage === 'eligible' && ! $this->saopClosed();
+    }
+
+    /** Lien wa.me ; un numéro local reçoit l'indicatif du pays (Côte d'Ivoire par défaut). Null si le numéro est inutilisable. */
+    public function whatsapp(string $texte = ''): ?string
+    {
+        $brut = trim((string) $this->phone);
+        $n = preg_replace('/\D/', '', $brut);
+        if (str_starts_with($n, '00')) {
+            $n = substr($n, 2);
+        } elseif (! str_starts_with($brut, '+') && strlen($n) === 10 && str_starts_with($n, '0')) {
+            $n = str_contains(mb_strtolower((string) $this->country), 'france') ? '33'.substr($n, 1) : '225'.$n;
+        }
+
+        return strlen($n) >= 10 ? 'https://wa.me/'.$n.($texte !== '' ? '?text='.rawurlencode($texte) : '') : null;
+    }
+
+    public function messageRelance(): string
+    {
+        $etat = $this->saop_started_at
+            ? 'Vous avez commencé votre test d’éligibilité, mais il n’est pas encore envoyé. Il vous reste '.$this->saopMinutes().' min pour le terminer.'
+            : 'Votre profil a été retenu pour la suite de votre candidature. Il ne manque plus que votre test d’éligibilité. Prévoyez 30 minutes au calme : le temps commence seulement quand vous cliquez sur « Démarrer le questionnaire ».';
+
+        return "Bonjour {$this->first_name},\n\nIci l’École Virtuelle des Créatifs, au sujet de votre préinscription {$this->reference}. {$etat}\n\nVotre lien personnel :\n{$this->saopUrl()}\n\nSi quelque chose vous bloque, répondez à ce message : nous vous aidons.";
+    }
+
     public function saopUrl(): string
     {
         return \Illuminate\Support\Facades\URL::temporarySignedRoute('candidature.questionnaire', now()->addDays(90), ['candidature' => $this->id]);

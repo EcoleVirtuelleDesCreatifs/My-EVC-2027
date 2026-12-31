@@ -17,7 +17,7 @@
       <div class="d-flex gap-2 flex-wrap mb-3">@foreach ($c->formations as $code)<x-fchip :code="$code" />@endforeach <span class="small muted">{{ $c->mode }}</span></div>
       <p class="small mb-3"><i class="fa-solid fa-bullhorn me-1"></i>Provenance : <b>{{ $c->attributionLabel() }}</b>@if (! empty($c->attribution['landing']))<span class="muted"> · arrivée sur {{ $c->attribution['landing'] }}</span>@endif @if (! empty($c->attribution['content']))<span class="muted"> · contenu : {{ $c->attribution['content'] }}</span>@endif</p>
       <div class="d-flex gap-2 flex-wrap">
-        <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/{{ preg_replace('/\D/', '', $c->phone) }}?text={{ rawurlencode('Bonjour '.$c->first_name.', ici l\'École Virtuelle des Créatifs au sujet de votre préinscription '.$c->reference.'.') }}"><i class="fa-brands fa-whatsapp"></i>WhatsApp</a>
+        <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="{{ $c->whatsapp('Bonjour '.$c->first_name.', ici l\'École Virtuelle des Créatifs au sujet de votre préinscription '.$c->reference.'.') ?? 'https://wa.me/' }}"><i class="fa-brands fa-whatsapp"></i>WhatsApp</a>
         <a class="btn btn-ghost btn-sm" href="mailto:{{ $c->email }}"><i class="fa-solid fa-envelope"></i>E-mail</a>
       </div>
     </x-panel>
@@ -36,7 +36,6 @@
       @foreach (\App\Services\SaopQuestionnaire::QUESTIONS as $number => [$title, $question, $hint])
         <details class="mb-3"><summary>{{ $number }}. {{ $title }}</summary><p class="small muted">{{ $question }}</p><div style="white-space:pre-wrap;overflow-wrap:anywhere">{{ $c->saop_answers[$number] ?? 'Aucune réponse enregistrée.' }}</div></details>
       @endforeach
-      @if ($c->stage === 'eligible' && ! $c->saopClosed())<button class="btn btn-ghost btn-sm" wire:click="envoyerQuestionnaire" wire:loading.attr="disabled" wire:confirm="Envoyer le lien du questionnaire par e-mail au candidat ?">Renvoyer le lien par e-mail</button>@endif
     </x-panel>
     @if ($c->files->isNotEmpty())
       <x-panel title="Pièces jointes"><div class="d-flex flex-wrap gap-2">@foreach ($c->files as $file)<a class="file-chip" href="{{ route('admin.candidature.fichier', $file) }}"><i class="fa-solid fa-paperclip"></i>{{ $file->label }} — {{ $file->original_name }}</a>@endforeach</div></x-panel>
@@ -44,6 +43,31 @@
   </div>
 
   <div class="stack">
+    @if (in_array($c->stage, ['recue', 'eligible']) && ! $c->saop_submitted_at)
+      <x-panel title="Relancer pour le test d’éligibilité">
+        @if ($c->stage === 'recue')
+          <p class="small mb-0">Le test n’est pas encore ouvert pour {{ $c->first_name }}. Cliquez d’abord sur « Profil éligible : envoyer le test » : vous pourrez ensuite relancer par WhatsApp ou par e-mail.</p>
+        @elseif ($c->saopClosed())
+          <p class="small mb-0">{{ $c->first_name }} a commencé son test, mais les 30 minutes sont écoulées. Ses réponses sont verrouillées : évaluez-les plus bas, une relance ne rouvrirait pas le test.</p>
+        @else
+          <p class="small">{{ $c->saop_started_at ? 'Test commencé, pas encore envoyé : il reste '.$c->saopMinutes().' min.' : 'Test envoyé, pas encore commencé.' }}</p>
+          <div class="d-flex flex-column gap-2">
+            @if ($wa = $c->whatsapp($c->messageRelance()))
+              <a class="btn btn-wa" href="{{ $wa }}" target="_blank" rel="noopener" wire:click="noterWhatsapp"><i class="fa-brands fa-whatsapp"></i>Relancer par WhatsApp</a>
+            @else
+              <p class="small text-danger mb-0">Numéro WhatsApp inutilisable : {{ $c->phone ?: 'non renseigné' }}.</p>
+            @endif
+            <button type="button" class="btn btn-ghost" wire:click="relancerMail" wire:loading.attr="disabled" wire:target="relancerMail" wire:confirm="Envoyer l’e-mail de relance à {{ $c->email }} ?"><i class="fa-solid fa-envelope"></i>Relancer par e-mail</button>
+          </div>
+          <p class="small muted mt-2 mb-0">Le message contient son lien personnel. Sur WhatsApp, vous pouvez le modifier avant l’envoi.</p>
+        @endif
+        @if ($relances->isNotEmpty())
+          <hr class="my-3">
+          <p class="small fw-sb mb-1">{{ $relances->count() }} relance{{ $relances->count() > 1 ? 's' : '' }}</p>
+          <ul class="list-unstyled small muted mb-0">@foreach ($relances->take(5) as $l)<li>{{ $l->created_at->translatedFormat('j M Y à H\hi') }}, {{ $l->canal === 'WhatsApp' ? 'WhatsApp ouvert' : 'e-mail envoyé' }}@if ($l->user) par {{ $l->user->name }}@endif</li>@endforeach</ul>
+        @endif
+      </x-panel>
+    @endif
     <x-panel title="Parcours d'admission">
       <ol class="list-unstyled d-flex flex-column gap-2 mb-3">
         @foreach (array_slice(\App\Models\Candidature::STAGES, 0, 5, true) as $k => [$l, $t, $hint])
