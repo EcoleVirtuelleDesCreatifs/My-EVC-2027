@@ -232,11 +232,11 @@ class SuiviEtudiantTest extends TestCase
         foreach ([[$x, 40], [$x, 80], [$y, 50]] as [$q, $p]) {
             $q->attempts()->create(['student_id' => $a->id, 'score' => $p / 10, 'total' => 10, 'percent' => $p, 'started_at' => now(), 'submitted_at' => now()]);
         }
-        $page = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(\App\Livewire\Gestion\Quiz::class)->assertDontSee($a->user->name)->set('vue', 'resultats')
+        $page = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(\App\Livewire\Gestion\Quiz::class)
             ->assertSee('1 étudiant a répondu')->assertSee($a->user->name)->assertSee('8/10 points, réussi, 2 passages')->assertSee('5/10 points, non réussi')->assertSee('65 %')->assertSee('1 étudiant n’a encore répondu à aucun quiz')->assertSee('Zoé Pasencore');
         $this->get(route('admin.quiz.editeur', ['quiz' => $x, 'onglet' => 'resultats']))->assertOk()->assertSee('ini ini-liste', false)->assertSee('rep rep-encours', false)->assertSee('2 tentatives sur 2')->assertSee('Nouvel essai');
         $page->set('resultat', 'reussi')->assertDontSee('8/10 points')->set('resultat', 'arepasser')->assertSee('8/10 points')->assertDontSee('Zoé Pasencore');
-        Livewire::actingAs($this->makeStaff('formateur', 'DG'))->test(\App\Livewire\Gestion\Quiz::class)->set('vue', 'resultats')->assertDontSee($a->user->name);
+        Livewire::actingAs($this->makeStaff('formateur', 'DG'))->test(\App\Livewire\Gestion\Quiz::class)->assertDontSee($a->user->name);
     }
 
     public function test_messagerie_liste_des_etudiants_et_message_direct(): void

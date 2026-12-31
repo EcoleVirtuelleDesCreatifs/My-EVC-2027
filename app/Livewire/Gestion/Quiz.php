@@ -15,9 +15,6 @@ class Quiz extends Page
     #[Url(except: '')]
     public string $formation = '';
 
-    #[Url(except: 'quiz')]
-    public string $vue = 'quiz';
-
     /** Résultats : reussi, arepasser ou vide. */
     #[Url(except: '')]
     public string $resultat = '';
@@ -105,7 +102,7 @@ class Quiz extends Page
             ->map(fn ($qs) => ['f' => $qs->first()->formation, 'items' => $qs])
             ->sortBy(fn ($g) => [$g['f']->position ?? 999, $g['f']->short_name])->values();
 
-        return $this->page('livewire.gestion.quiz', ['groupes' => $groupes, 'resultats' => $this->vue === 'resultats' ? $this->resultats() : collect(), 'formations' => $this->listeFormations()], 'Quiz', $this->filAriane('Quiz'),
+        return $this->page('livewire.gestion.quiz', ['groupes' => $groupes, 'resultats' => $this->resultats(), 'formations' => $this->listeFormations()], 'Quiz', $this->filAriane('Quiz'),
             '<button class="btn btn-primary t-cta" wire:click="creer"><i class="fa-solid fa-plus"></i>Nouveau quiz</button>');
     }
 }
