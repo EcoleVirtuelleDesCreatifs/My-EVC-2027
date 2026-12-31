@@ -75,14 +75,14 @@ class RadarJobTest extends TestCase
         $this->assertSame(['2027-02-24', 'CDD'], [$d['expires_on'], $d['contract_type']]);
         $this->assertStringContainsString('Créer des maquettes.', $d['description']);
 
-        $j = Lecteur::liste('remotive', json_encode(['jobs' => [['url' => 'https://remotive.com/x/1', 'title' => 'Graphic Designer', 'company_name' => 'Acme', 'job_type' => 'full_time', 'publication_date' => '2026-12-30T10:00:00', 'candidate_required_location' => 'Worldwide', 'description' => '<p>Figma</p>']]]));
-        $this->assertSame(['CDI', '2026-12-30', true], [$j[0]['contract_type'], $j[0]['published_on'], $j[0]['remote']]);
+        $j = Lecteur::liste('remotive', '<rss><channel><item><title>Graphic Designer</title><link>https://remotive.com/x/1</link><company>Acme</company><location>Worldwide</location><pubDate>Wed, 30 Dec 2026 10:00:00 +0000</pubDate><description>x</description></item></channel></rss>');
+        $this->assertSame(['Acme', 'Worldwide', true], [$j[0]['company'], $j[0]['location'], $j[0]['remote']]);
         $h = Lecteur::liste('himalayas', json_encode(['jobs' => [['guid' => 'https://himalayas.app/a', 'title' => 'Social Media Manager', 'companyName' => 'B', 'employmentType' => 'Contractor', 'locationRestrictions' => ['United States'], 'pubDate' => 1798600000, 'description' => 'x']]]));
         $this->assertSame(['Freelance', 'United States'], [$h[0]['contract_type'], $h[0]['location']]);
         $w = Lecteur::liste('wwr', '<rss><channel><item><title>Acme: Brand Designer</title><link>https://weworkremotely.com/r/1</link><region>Anywhere in the World</region><pubDate>Wed, 30 Dec 2026 10:00:00 +0000</pubDate><description><![CDATA[<p>Hi</p>]]></description></item></channel></rss>');
         $this->assertSame(['Brand Designer', 'Acme', '2026-12-30'], [$w[0]['title'], $w[0]['company'], $w[0]['published_on']]);
         $this->assertSame([], Lecteur::liste('wwr', 'pas du xml'));
-        $this->assertSame([], Lecteur::liste('remotive', 'pas du json'));
+        $this->assertSame([], Lecteur::liste('remoteok', 'pas du json'));
     }
 
     public function test_radar_centre_sur_les_trois_familles_de_metiers(): void
@@ -126,6 +126,58 @@ class RadarJobTest extends TestCase
         $r = app(Radar::class)->scanner('wwr');
         $this->assertSame(['ok', 3, 2, 2], [$r['etat'], $r['lues'], $r['nouvelles'], $r['utiles']]);
         $this->assertSame(2, JobLead::count());
+    }
+
+    public function test_sources_mondiales_formats_et_zones(): void
+    {
+        $this->assertGreaterThanOrEqual(45, count(Lecteur::SOURCES));
+        foreach (Lecteur::SOURCES as $k => $x) {
+            $this->assertCount(6, $x, $k);
+            $this->assertArrayHasKey($x[5], Lecteur::ZONES);
+            $this->assertLessThanOrEqual(30, strlen($k));
+            $this->assertSame([], Lecteur::liste($k, 'page inattendue'), $k);
+        }
+        $rss = fn (string $i) => '<?xml version="1.0"?><rss xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:job_listing="https://x.test"><channel><item>'.$i.'</item></channel></rss>';
+        $o = Lecteur::liste('jobweb_ke', $rss('<title>Executive Assistant at CORUS International</title><link>https://jobwebkenya.com/a</link><pubDate>Wed, 30 Dec 2026 08:00:00 +0000</pubDate><content:encoded><![CDATA[<p>Manage calendars</p>]]></content:encoded>'))[0];
+        $this->assertSame(['Executive Assistant', 'CORUS International', 'Kenya', false, 'anglophone', '2026-12-30'], [$o['title'], $o['company'], $o['location'], $o['remote'], $o['zone'], $o['published_on']]);
+        $this->assertGreaterThanOrEqual(JobLead::SEUIL, Analyste::analyser($o)['score']);
+        $o = Lecteur::liste('codeur', $rss('<title>Gestion des reseaux sociaux d&amp;#39;un site</title><link>https://www.codeur.com/p/1</link><description>Facebook</description>'))[0];
+        $this->assertSame(["Gestion des reseaux sociaux d'un site", 'Freelance', true, 'freelance'], [$o['title'], $o['contract_type'], $o['remote'], $o['zone']]);
+        $this->assertSame(['CM'], Analyste::analyser($o)['formations']);
+        $o = Lecteur::liste('authenticjobs', $rss('<title>Graphic Designer</title><link>https://authenticjobs.com/1</link><job_listing:company>Acme</job_listing:company><job_listing:location>New York</job_listing:location>'))[0];
+        $this->assertSame(['Acme', 'New York', false, 'monde'], [$o['company'], $o['location'], $o['remote'], $o['zone']]);
+        $this->assertLessThan(JobLead::SEUIL, Analyste::analyser($o)['score']);   // sur place aux États-Unis
+        $o = Lecteur::liste('remoteok', json_encode([['legal' => 'x'], ['url' => 'https://remoteok.com/1', 'position' => 'Social Media Manager', 'company' => 'B', 'location' => '', 'epoch' => 1798600000]]));
+        $this->assertCount(1, $o);
+        $this->assertContains('Télétravail : vérifiez les pays acceptés', Analyste::analyser($o[0])['raisons']);
+        $o = Lecteur::liste('goafrica_sn', str_replace('/ci/', '/sn/', self::GO))[0];
+        $this->assertSame(['Sénégal', 'afrique'], [$o['location'], $o['zone']]);
+        $this->assertSame('ci', Lecteur::zone('authenticjobs', "Cote d'Ivoire"));
+        $this->assertSame('afrique', Lecteur::zone('authenticjobs', 'Burkina Faso'));
+        foreach (['jobicy' => ['jobs' => [['url' => 'https://jobicy.com/1', 'jobTitle' => 'Graphic Designer', 'jobGeo' => 'Anywhere', 'jobType' => ['full-time']]]], 'workingnomads' => [['url' => 'https://www.workingnomads.com/1', 'title' => 'Graphic Designer', 'location' => 'Anywhere']],
+            'arbeitnow' => ['data' => [['url' => 'https://www.arbeitnow.com/1', 'title' => 'Graphic Designer', 'remote' => true, 'location' => 'Berlin']]], 'superside' => [['hostedUrl' => 'https://jobs.lever.co/1', 'text' => 'Graphic Designer', 'categories' => ['location' => 'Remote']]]] as $k => $j) {
+            $o = Lecteur::liste($k, json_encode($j));
+            $this->assertSame(['Graphic Designer', true], [$o[0]['title'], $o[0]['remote']], $k);
+        }
+    }
+
+    public function test_zones_et_annuaire_sur_la_page(): void
+    {
+        $l = fn ($t, $s, $r) => JobLead::create(['source' => $s, 'url_hash' => sha1($t), 'title' => $t, 'remote' => $r, 'score' => 80, 'formations' => ['DG'], 'status' => 'nouvelle']);
+        $l('Offre Abidjan', 'novojob', false);
+        $l('Offre Dakar', 'goafrica_sn', false);
+        $l('Offre distance', 'wwr', true);
+        Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(RadarJob::class)
+            ->assertSee(count(Lecteur::SOURCES).' sites lus automatiquement')->assertSee('Upwork')->assertSee('keywords=infographiste', false)
+            ->set('zone', 'ci')->assertSee('Offre Abidjan')->assertDontSee('Offre Dakar')->assertDontSee('Offre distance')
+            ->set('zone', 'afrique')->assertSee('Offre Dakar')->assertDontSee('Offre Abidjan')
+            ->set('zone', 'teletravail')->assertSee('Offre distance')->assertDontSee('Offre Dakar')
+            ->set('metier', 'GIA')->assertSee('assistante%20de%20direction', false);
+        foreach (\App\Services\Radar\Annuaire::liens('CM') as $sites) {
+            foreach ($sites as $u) {
+                $this->assertDoesNotMatchRegularExpression('/[{}\s]/', $u);
+            }
+        }
     }
 
     public function test_note_selon_le_metier_le_lieu_et_les_arnaques(): void

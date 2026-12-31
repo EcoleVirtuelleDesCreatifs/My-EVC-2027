@@ -31,6 +31,17 @@ class JobLead extends Model
         return $q->where('status', '!=', 'doublon')->where(fn ($w) => $w->where('score', '>', 0)->orWhere('status', '!=', 'nouvelle'));
     }
 
+    public function scopeZone($q, string $zone)
+    {
+        $cles = array_keys(array_filter(Lecteur::SOURCES, fn ($s) => $s[5] === $zone));
+
+        return match ($zone) {
+            'teletravail' => $q->where('remote', true)->whereNotIn('source', ['codeur', 'freelancer']),
+            'ci' => $q->where('remote', false)->where(fn ($w) => $w->whereIn('source', $cles)->orWhereNotIn('source', array_keys(Lecteur::SOURCES))),
+            default => $q->whereIn('source', $cles),
+        };
+    }
+
     public function scopeEnCours($q)
     {
         return $q->where(fn ($w) => $w->whereNull('expires_on')->orWhere('expires_on', '>=', now()->toDateString()));

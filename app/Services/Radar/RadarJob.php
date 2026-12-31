@@ -7,17 +7,18 @@ use App\Models\JobRadarSource;
 use App\Models\User;
 use App\Notifications\Avis;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 /** Passe sur les sites d'emploi, garde les nouveautés, les note et prévient l'équipe. */
 class RadarJob
 {
-    private const FREQUENCE = 30;      // minutes entre deux passages sur un même site
+    private const FREQUENCE = ['ci' => 30];   // minutes entre deux passages sur un même site, 120 pour les autres pays
 
     private const DETAILS_MAX = 8;     // pages d'annonce ouvertes par passage : on reste discret
 
     /** Sites à relire maintenant, du plus ancien passage au plus récent. */
-    public function dues(int $max = 2): array
+    public function dues(int $max = 4): array
     {
         $etats = JobRadarSource::all()->keyBy('cle');
 
@@ -25,9 +26,9 @@ class RadarJob
             ->filter(function ($k) use ($etats) {
                 $s = $etats->get($k);
 
-                return ! $s || ($s->active && ! $s->pause_jusqua?->isFuture() && (! $s->passage_at || $s->passage_at->lte(now()->subMinutes(self::FREQUENCE))));
+                return ! $s || ($s->active && ! $s->pause_jusqua?->isFuture() && (! $s->passage_at || $s->passage_at->lte(now()->subMinutes(self::FREQUENCE[Lecteur::SOURCES[$k][5]] ?? 120))));
             })
-            ->sortBy(fn ($k) => $etats->get($k)?->passage_at?->getTimestamp() ?? 0)->take($max)->values()->all();
+            ->sortBy(fn ($k) => [Lecteur::SOURCES[$k][5] === 'ci' ? 0 : 1, $etats->get($k)?->passage_at?->getTimestamp() ?? 0])->take($max)->values()->all();
     }
 
     /** @return array{etat:string, message:string, lues:int, nouvelles:int, utiles:int} */
@@ -116,7 +117,7 @@ class RadarJob
                 $ouvertes++;
                 $page = rescue(fn () => $this->lire($o['url']), null, false);
                 if ($page?->successful()) {
-                    $o = Lecteur::detail($cle, $page->body()) + $o;
+                    $o = Lecteur::detail($cle, $page->body()) + $o;   // la zone vient de la liste
                     $a = Analyste::analyser($o);
                 }
                 $this->souffler();
@@ -147,7 +148,7 @@ class RadarJob
     {
         $n = 0;
         foreach (JobLead::where('status', 'nouvelle')->lazyById() as $l) {
-            $a = Analyste::analyser(['title' => $l->title, 'description' => $l->description, 'location' => $l->location, 'remote' => $l->remote, 'published_on' => $l->published_on?->toDateString()]);
+            $a = Analyste::analyser(['title' => $l->title, 'description' => $l->description, 'location' => $l->location, 'remote' => $l->remote, 'zone' => Lecteur::zone($l->source, $l->location), 'published_on' => $l->published_on?->toDateString()]);
             $l->update(['score' => $a['score'], 'formations' => $a['formations'], 'raisons' => $a['raisons']]);
             $n++;
         }
@@ -196,16 +197,19 @@ class RadarJob
             ->withHeaders(['Accept-Language' => 'fr'])->timeout(20)->connectTimeout(8)->get($url);
     }
 
-    /** Prévient l'équipe d'un coup, sans e-mail : une seule alerte par passage. */
+    /** Prévient l'équipe sans e-mail, au plus une fois toutes les trois heures : l'alerte compte tout ce qui est arrivé depuis la précédente. */
     public function prevenir(int $utiles): void
     {
-        if ($utiles < 1) {
+        if ($utiles < 1 || ! Cache::add('radar-job-avis', 1, now()->addHours(3))) {
             return;
         }
-        $exemples = JobLead::aTrier()->latest('id')->take(2)->pluck('title')->implode(', ');
+        $neuves = JobLead::aTrier()->where('created_at', '>=', Cache::get('radar-job-depuis', now()->subDay()))->orderByDesc('score');
+        $n = max($utiles, (clone $neuves)->count());
+        $exemples = $neuves->take(2)->pluck('title')->implode(', ');
+        Cache::forever('radar-job-depuis', now());
         foreach (User::permission('admin.etudiants')->get() as $u) {
-            rescue(fn () => $u->notify(new Avis('Radar Job : '.$utiles.' nouvelle'.($utiles > 1 ? 's' : '').' offre'.($utiles > 1 ? 's' : '').' à trier',
-                $exemples.($utiles > 2 ? '…' : ''), route('admin.offres'), 'fa-satellite-dish', 'info')));
+            rescue(fn () => $u->notify(new Avis('Radar Job : '.$n.' nouvelle'.($n > 1 ? 's' : '').' offre'.($n > 1 ? 's' : '').' à trier',
+                $exemples.($n > 2 ? '…' : ''), route('admin.offres'), 'fa-satellite-dish', 'info')));
         }
     }
 }

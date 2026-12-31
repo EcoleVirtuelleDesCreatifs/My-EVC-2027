@@ -1,9 +1,3 @@
-@php($recherches = [
-  ['LinkedIn', 'fa-brands fa-linkedin', 'https://www.linkedin.com/jobs/search/?location=C%C3%B4te%20d%27Ivoire&f_TPR=r86400&keywords='],
-  ['Facebook', 'fa-brands fa-facebook', 'https://www.facebook.com/search/posts/?q=recrutement%20abidjan%20'],
-  ['Emploi.ci', 'fa-solid fa-briefcase', 'https://www.emploi.ci/recherche-jobs-cote-ivoire/'],
-])
-@php($mots = ['DG' => 'infographiste', 'CM' => 'community manager', 'GIA' => 'assistante de direction'])
 <div class="rj" x-data="{
     cles: @js(array_keys($sources)), noms: @js(array_map(fn ($s) => $s[0], $sources)), encours: null, fait: 0, trouve: null,
     async lancer() {
@@ -15,7 +9,7 @@
     <div class="rj-ecran" aria-hidden="true"><i></i>@foreach ($leads->take(5) as $l)<b style="--a:{{ ($l->id * 73) % 360 }}deg;--r:{{ 28 + ($l->id * 31) % 66 }}"></b>@endforeach</div>
     <div class="rj-intro">
       <h2>{{ $compteurs['trier'] ? $compteurs['trier'].' offre'.($compteurs['trier'] > 1 ? 's' : '').' à trier' : 'Rien à trier pour le moment' }}</h2>
-      <p>Le radar relit les sites d’emploi toutes les 30 minutes et ne garde que trois familles de métiers : design graphique et infographie, community management et social media, assistanat de direction et secrétariat. {{ $aujourdhui }} annonce{{ $aujourdhui > 1 ? 's' : '' }} repérée{{ $aujourdhui > 1 ? 's' : '' }} aujourd’hui.</p>
+      <p>Le radar relit {{ count($sources) }} sites d’emploi dans le monde et ne garde que trois familles de métiers : design graphique et infographie, community management et social media, assistanat de direction et secrétariat. {{ $aujourdhui }} annonce{{ $aujourdhui > 1 ? 's' : '' }} repérée{{ $aujourdhui > 1 ? 's' : '' }} aujourd’hui.</p>
       <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-primary" @click="lancer" :disabled="encours"><i class="fa-solid fa-satellite-dish" :class="encours && 'fa-beat-fade'"></i><span x-text="encours ? 'Lecture de ' + noms[encours] + ' (' + (fait + 1) + ' sur ' + cles.length + ')' : 'Chercher maintenant'">Chercher maintenant</span></button>
         <button type="button" class="btn btn-ghost" wire:click="$set('coller', true)"><i class="fa-solid fa-paste"></i>Coller une annonce</button>
@@ -24,17 +18,30 @@
     </div>
   </section>
 
-  <div class="rj-sources">
-    @foreach ($sources as $k => [$nom, $zone])
-      @php($e = $etats->get($k)) @php($actif = $e?->active ?? true) @php($etat = ! $actif ? 'off' : ($e?->etat ?? 'attente'))
-      <div class="rj-src {{ $etat }}" :class="encours === '{{ $k }}' && 'lit'">
-        <div><b>{{ $nom }}</b><small>{{ $zone }}</small><small>{{ ! $actif ? 'Désactivé' : ($e?->message ?: ($e?->passage_at ? $e->lues.' annonces lues '.$e->passage_at->diffForHumans() : 'Pas encore lu')) }}</small></div>
-        <label class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" @checked($actif) wire:click="basculerSource('{{ $k }}')" aria-label="Suivre {{ $nom }}"></label>
+  @php($zones = \App\Services\Radar\Lecteur::ZONES) @php($pannes = $etats->filter(fn ($e) => $e->active && in_array($e->etat, ['erreur', 'refus'], true))->count())
+  <details class="rj-pli" wire:ignore.self>
+    <summary><span><b>{{ count($sources) }} sites lus automatiquement</b><small>{{ $etats->where('etat', 'ok')->count() }} répondent{{ $pannes ? ', '.$pannes.' à revoir' : '' }}. Côte d’Ivoire toutes les 30 minutes, le reste du monde toutes les 2 heures.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+    @foreach ($zones as $z => $titre)
+      <h3>{{ $titre }}</h3>
+      <div class="rj-sources">
+        @foreach (array_filter($sources, fn ($x) => $x[5] === $z) as $k => [$nom, $pays])
+          @php($e = $etats->get($k)) @php($actif = $e?->active ?? true) @php($etat = ! $actif ? 'off' : ($e?->etat ?? 'attente'))
+          <div class="rj-src {{ $etat }}" :class="encours === '{{ $k }}' && 'lit'">
+            <div><b>{{ $nom }}</b><small>{{ ! $actif ? 'Désactivé' : ($e?->message ?: ($e?->passage_at ? $e->lues.' annonces lues '.$e->passage_at->diffForHumans() : 'Pas encore lu')) }}</small></div>
+            <label class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" role="switch" @checked($actif) wire:click="basculerSource('{{ $k }}')" aria-label="Suivre {{ $nom }}"></label>
+          </div>
+        @endforeach
       </div>
     @endforeach
-  </div>
-  <div class="rj-manuel"><p><b>LinkedIn, Facebook et Emploi.ci</b> interdisent la lecture automatique. Ouvrez la recherche du jour, puis utilisez « Coller une annonce » : le radar l’analyse comme les autres.</p>
-    <div class="d-flex flex-wrap gap-2">@foreach ($recherches as [$n, $ic, $u])<a class="btn btn-ghost btn-sm" href="{{ $u.rawurlencode($mots[$metier] ?? 'infographiste') }}" target="_blank" rel="noopener"><i class="{{ $ic }}"></i>{{ $n }}</a>@endforeach</div></div>
+  </details>
+  <details class="rj-pli" wire:ignore.self>
+    <summary><span><b>{{ array_sum(array_map('count', $annuaire)) }} autres sites à ouvrir en un clic</b><small>LinkedIn, Indeed, Upwork, Facebook… ne se laissent pas lire automatiquement. Ouvrez la recherche, puis utilisez « Coller une annonce » : le radar l’analyse comme les autres.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+    <div class="seg seg-soft mt-3 flex-wrap">@foreach ($formations as $c => $n)<button type="button" class="{{ ($metier ?: 'DG') === $c ? 'on' : '' }}" wire:click="$set('metier','{{ $c }}')">{{ $n }}</button>@endforeach</div>
+    @foreach ($annuaire as $titre => $sites)
+      <h3>{{ $titre }}</h3>
+      <div class="rj-liens">@foreach ($sites as $n => $u)<a href="{{ $u }}" target="_blank" rel="noopener nofollow">{{ $n }}</a>@endforeach</div>
+    @endforeach
+  </details>
 
   <div class="seg seg-soft mb-3 flex-wrap">
     @foreach (\App\Livewire\Admin\RadarJob::ONGLETS as $k => $l)<button type="button" class="{{ $onglet === $k ? 'on' : '' }}" wire:click="$set('onglet','{{ $k }}')">{{ $l }} <span class="cnt">{{ $compteurs[$k] ?? 0 }}</span></button>@endforeach
@@ -42,10 +49,11 @@
   <div class="filters-row mb-3">
     <label class="search-field flex-grow-1 mb-0" style="min-width:220px"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" style="background:var(--surface)" placeholder="Poste, entreprise, ville…" wire:model.live.debounce.300ms="recherche" aria-label="Rechercher une annonce"></label>
     <select class="form-select" wire:model.live="metier" aria-label="Métier"><option value="">Tous les métiers</option>@foreach ($formations as $c => $n)<option value="{{ $c }}">{{ $n }}</option>@endforeach</select>
+    <select class="form-select" wire:model.live="zone" aria-label="Zone"><option value="">Toutes les zones</option>@foreach ($zones as $z => $n)<option value="{{ $z }}">{{ $n }}</option>@endforeach</select>
     <select class="form-select" wire:model.live="source" aria-label="Site"><option value="">Tous les sites</option>@foreach ($sources as $k => [$n])<option value="{{ $k }}">{{ $n }}</option>@endforeach<option value="linkedin">LinkedIn</option><option value="facebook">Facebook</option><option value="manuel">Ajout manuel</option></select>
   </div>
 
-  <div class="rj-liste" wire:loading.class="wire-loading" wire:target="onglet,metier,source,recherche">
+  <div class="rj-liste" wire:loading.class="wire-loading" wire:target="onglet,metier,zone,source,recherche">
     @forelse ($leads as $l)
       <article class="rj-offre {{ $ouvert === $l->id ? 'ouverte' : '' }}" wire:key="lead-{{ $l->id }}">
         <div class="rj-note {{ $l->ton() }}" style="--n:{{ $l->score }}" title="Correspondance avec les métiers de l’EVC"><b>{{ $l->score }}</b></div>

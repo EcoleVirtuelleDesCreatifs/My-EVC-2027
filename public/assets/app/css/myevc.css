@@ -795,3 +795,11 @@ img.reco-logo.xl { background: #fff; }
 .ce-delivres{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}.ce-deliv{display:flex;gap:18px;padding:18px;border-radius:20px;background:var(--surface);border:1px solid var(--line,#e2e1ef)}
 @media(max-width:1199px){.ce-carte{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.ce-act{grid-column:1/-1;text-align:left;max-width:none}}
 @media(max-width:767px){.ce-etats{grid-template-columns:repeat(2,minmax(0,1fr))}.ce-carte{grid-template-columns:minmax(0,1fr);gap:16px;padding:16px}.ce-delivres{grid-template-columns:minmax(0,1fr)}}
+
+/* Radar : listes de sites repliées. */
+.rj-pli{margin:14px 0;padding:0 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line,#e2e1ef)}.rj-pli[open]{padding-bottom:18px}
+.rj-pli summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;cursor:pointer;list-style:none}.rj-pli summary::-webkit-details-marker{display:none}.rj-pli summary:focus-visible{outline:3px solid var(--ok);outline-offset:3px;border-radius:8px}
+.rj-pli summary b{display:block;font-size:1.02rem}.rj-pli summary small{display:block;color:var(--muted);line-height:1.45;max-width:78ch}.rj-pli summary>i{transition:transform .2s}.rj-pli[open] summary>i{transform:rotate(180deg)}
+.rj-pli h3{margin:18px 0 0;font-size:.98rem}.rj-pli .rj-sources{margin:10px 0 0;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.rj-liens{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.rj-liens a{padding:8px 13px;border-radius:10px;background:var(--soft);color:var(--fg);font-size:14px;font-weight:600;text-decoration:none}.rj-liens a:hover,.rj-liens a:focus-visible{outline:2px solid var(--ok)}
+@media(prefers-reduced-motion:reduce){.rj-pli summary>i{transition:none}}

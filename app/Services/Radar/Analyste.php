@@ -53,10 +53,20 @@ class Analyste
         }
 
         $lieu = (string) ($o['location'] ?? '');
-        if (! ($o['remote'] ?? false)) {
+        $zone = $o['zone'] ?? 'ci';
+        if (! ($o['remote'] ?? false) && in_array($zone, ['afrique', 'anglophone'], true)) {
+            $points -= $zone === 'anglophone' ? 5 : 0;
+            $raisons[] = 'Poste sur place hors de Côte d’Ivoire'.($lieu ? ' : '.$lieu : '');
+        } elseif (! ($o['remote'] ?? false) && $zone !== 'ci') {
+            $points -= 45;
+            $raisons[] = 'Poste sur place, loin d’ici'.($lieu ? ' : '.$lieu : '');
+        } elseif (! ($o['remote'] ?? false)) {
             $points += 12;
             $raisons[] = 'Poste en Côte d’Ivoire';
-        } elseif (preg_match('/monde|world|anywhere|global|afri|ivoir|ivory/iu', $lieu)) {
+        } elseif (preg_match('/^[\W\d]*(remote|full(y)? remote|flexible|distributed)?\W*$/iu', $lieu)) {
+            $points += 2;
+            $raisons[] = 'Télétravail : vérifiez les pays acceptés';
+        } elseif (preg_match('/monde|world|anywhere|global|afri|emea|ivoir|ivory/iu', $lieu)) {
             $points += 10;
             $raisons[] = 'Télétravail ouvert depuis l’Afrique';
         } else {

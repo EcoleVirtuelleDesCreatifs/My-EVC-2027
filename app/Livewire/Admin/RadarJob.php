@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Models\JobLead;
 use App\Models\JobRadarSource;
 use App\Services\Radar\Analyste;
+use App\Services\Radar\Annuaire;
 use App\Services\Radar\Lecteur;
 use App\Services\Radar\RadarJob as Radar;
 use Livewire\Attributes\Url;
@@ -23,6 +24,9 @@ class RadarJob extends Component
 
     #[Url(except: '')]
     public string $metier = '';
+
+    #[Url(except: '')]
+    public string $zone = '';
 
     #[Url(except: '')]
     public string $source = '';
@@ -46,7 +50,7 @@ class RadarJob extends Component
 
     public function updated($p): void
     {
-        if (in_array($p, ['onglet', 'metier', 'source', 'recherche'], true)) {
+        if (in_array($p, ['onglet', 'metier', 'zone', 'source', 'recherche'], true)) {
             $this->resetPage();
             $this->ouvert = null;
         }
@@ -57,8 +61,8 @@ class RadarJob extends Component
     {
         abort_unless(isset(Lecteur::SOURCES[$cle]), 404);
         $s = JobRadarSource::find($cle);
-        if ($s && (! $s->active || $s->pause_jusqua?->isFuture() || $s->passage_at?->gt(now()->subMinute()))) {
-            return ['nouvelles' => 0, 'utiles' => 0];   // site en pause ou lu il y a moins d'une minute
+        if ($s && (! $s->active || $s->pause_jusqua?->isFuture() || $s->passage_at?->gt(now()->subMinutes(10)))) {
+            return ['nouvelles' => 0, 'utiles' => 0];   // site en pause ou lu il y a moins de dix minutes
         }
         $r = $radar->scanner($cle);
 
@@ -95,7 +99,7 @@ class RadarJob extends Component
         $this->validate(['collerTexte' => 'required|string|min:30|max:12000', 'collerUrl' => ['nullable', 'url:http,https', 'max:700'], 'collerTitre' => 'nullable|string|max:190'],
             ['collerTexte.required' => 'Collez le texte de l’annonce.', 'collerTexte.min' => 'Le texte est trop court pour être analysé.', 'collerUrl.url' => 'Le lien doit commencer par https://']);
         $lead = $radar->ajouter($this->collerTexte, $this->collerUrl, $this->collerTitre);
-        $this->reset('coller', 'collerTexte', 'collerUrl', 'collerTitre', 'metier', 'source', 'recherche');
+        $this->reset('coller', 'collerTexte', 'collerUrl', 'collerTitre', 'metier', 'zone', 'source', 'recherche');
         $this->onglet = ['transferee' => 'transferee', 'ecartee' => 'ecartee', 'nouvelle' => 'toutes'][$lead->status] ?? 'gardee';
         $this->ouvert = $lead->id;
         $this->dispatch('toast', message: $lead->wasRecentlyCreated ? 'Annonce analysée et ajoutée aux offres gardées.' : 'Cette annonce est déjà dans le radar.');
@@ -111,6 +115,7 @@ class RadarJob extends Component
         $q = trim($this->recherche);
         $base = JobLead::visible()
             ->when($this->metier, fn ($x) => $x->whereJsonContains('formations', $this->metier))
+            ->when(isset(Lecteur::ZONES[$this->zone]), fn ($x) => $x->zone($this->zone))
             ->when($this->source, fn ($x) => $x->where('source', $this->source))
             ->when($q !== '', fn ($x) => $x->where(fn ($w) => $w->where('title', 'like', "%$q%")->orWhere('company', 'like', "%$q%")->orWhere('location', 'like', "%$q%")));
         $leads = (clone $base)
@@ -121,7 +126,7 @@ class RadarJob extends Component
         $etats = JobRadarSource::all()->keyBy('cle');
 
         return view('livewire.admin.radar-job', [
-            'leads' => $leads, 'etats' => $etats, 'sources' => Lecteur::SOURCES,
+            'leads' => $leads, 'etats' => $etats, 'sources' => Lecteur::SOURCES, 'annuaire' => Annuaire::liens($this->metier),
             'compteurs' => ['trier' => JobLead::aTrier()->count()] + JobLead::selectRaw('status, count(*) n')->groupBy('status')->pluck('n', 'status')->all() + ['toutes' => JobLead::visible()->count()],
             'aujourdhui' => JobLead::visible()->where('created_at', '>=', now()->startOfDay())->count(),
             'dernier' => $etats->max('passage_at'),
