@@ -19,7 +19,7 @@
     <header><div><h2>{{ $p['libelle'] }}</h2><p>@if ($tout)Détail enregistré à partir de décembre 2025. Les années d’avant se complètent dans « Année par année ».@elseif ($p['avant'])Comparé à la période précédente de même durée.@else{{ $p['projets'] + $p['etudiants'] + $p['preinscriptions'] ? 'Chiffres enregistrés sur cette période.' : 'Aucune donnée détaillée n’est enregistrée sur cette période.' }}@endif</p></div></header>
     <dl class="ch-kpi">@foreach (['projets' => 'projets', 'valides' => 'projets validés', 'etudiants' => $tout ? 'étudiants dans les dossiers' : 'nouveaux étudiants', 'preinscriptions' => 'préinscriptions', 'certificats' => 'certificats délivrés'] as $k => $l)
       <div><dd>{{ $n($p[$k]) }}</dd><dt>{{ $l }}</dt>@if ($p['avant'])@php($d = $p[$k] - $p['avant'][$k])<small @class(['plus' => $d > 0, 'moins' => $d < 0])>{{ $d > 0 ? '+' : ($d < 0 ? '−' : '') }}{{ $d ? $n(abs($d)) : 'Stable' }} <span>({{ $n($p['avant'][$k]) }} avant)</span></small>@endif</div>@endforeach
-      <div><dd>{{ $p['formations']->count() }}</dd><dt>formation{{ $p['formations']->count() > 1 ? 's' : '' }} suivie{{ $p['formations']->count() > 1 ? 's' : '' }}</dt></div></dl>
+      @if ($p['formations']->count())<div><dd>{{ $p['formations']->count() }}</dd><dt>formation{{ $p['formations']->count() > 1 ? 's' : '' }} suivie{{ $p['formations']->count() > 1 ? 's' : '' }}</dt></div>@endif</dl>
   </section>
 
   <section class="ch-carte ch-large">
@@ -75,7 +75,7 @@
 
   @if ($saisie !== null)
     <x-modal title="Compléter les années" icon="fa-pen" size="modal-lg">
-      <p>Écrivez le total de chaque année, d’après vos archives. Laissez vide ce que vous ne connaissez pas : le nombre lu dans MY EVC reste alors affiché.</p>
+      <p>Écrivez le total de chaque année, d’après vos archives. Laissez vide ce que vous ne connaissez pas. Les apprenants sans année connue sont comptés en {{ config('historique.ecole.reste') }}.</p>
       @error('saisie')<div class="alert-strip as-warn"><i class="fa-solid fa-triangle-exclamation"></i><span>{{ $message }}</span></div>@enderror
       <div class="table-responsive"><table class="sg-table"><thead><tr><th scope="col">Année</th><th scope="col">Apprenants</th><th scope="col">Projets</th><th scope="col">Certificats</th></tr></thead><tbody>@foreach (array_keys($saisie) as $a)<tr wire:key="s-{{ $a }}"><th scope="row">{{ $a }}</th>@foreach (['apprenants', 'projets', 'certificats'] as $k)<td><input type="number" min="0" inputmode="numeric" class="form-control @error("saisie.$a.$k") is-invalid @enderror" wire:model="saisie.{{ $a }}.{{ $k }}" placeholder="{{ $annees[$a][$k] ?? '' }}" aria-label="{{ ucfirst($k) }} en {{ $a }}"></td>@endforeach</tr>@endforeach</tbody></table></div>
       <x-slot:footer><button type="button" class="btn btn-ghost" wire:click="closeModal">Annuler</button><button type="button" class="btn btn-primary" wire:click="enregistrer">Enregistrer</button></x-slot:footer>

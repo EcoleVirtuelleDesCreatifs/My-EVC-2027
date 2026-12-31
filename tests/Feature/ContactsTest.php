@@ -102,7 +102,7 @@ class ContactsTest extends TestCase
         $this->travelTo('2026-12-31 10:00:00');
         Contact::create(['email' => 'a@example.test', 'country' => 'Mali', 'formations' => ['DG'], 'origines' => ['ancien_etudiant'], 'contacted_at' => '2025-06-10']);
         Contact::create(['email' => 'b@example.test', 'country' => 'Togo', 'formations' => ['PERSO'], 'origines' => ['ancien_etudiant'], 'contacted_at' => '2026-10-10']);
-        foreach (['tout' => [1130, 851, 2], '2026-10' => [71, 46, 1], '3m' => [158, 100, 1], '6m' => [489, 312, 1], '2025' => [88, 85, 1], '2026' => [1042, 766, 1], '2023' => [0, 0, 0], '2027-05' => [1130, 851, 2], "x'" => [1130, 851, 2]] as $c => $attendu) {
+        foreach (['tout' => [1130, 851, 2], '2026-10' => [71, 46, 1], '3m' => [158, 100, 1], '6m' => [489, 312, 1], '2025' => [88, 85, 1], '2026' => [1042, 766, 1], '2023' => [0, 0, 2040], '2022' => [0, 0, 0], '2027-05' => [1130, 851, 2], "x'" => [1130, 851, 2]] as $c => $attendu) {
             $p = StatsGlobales::periode((string) $c);
             $this->assertSame($attendu, [$p['projets'], $p['valides'], $p['etudiants']], (string) $c);
         }
@@ -115,7 +115,8 @@ class ContactsTest extends TestCase
         $page->call('completer')->set('saisie.2022.apprenants', '3000')->call('enregistrer')->assertHasErrors('saisie')
             ->set('saisie.2022.apprenants', '300')->set('saisie.2023.projets', '500')->set('saisie.2025.projets', '')->call('enregistrer')->assertHasNoErrors()->assertSet('saisie', null);
         $a = StatsGlobales::annees();
-        $this->assertSame([300, 500, 88, null], [$a[2022]['apprenants'], $a[2023]['projets'], $a[2025]['projets'], $a[2024]['projets']]);
+        $this->assertSame(2042, array_sum(array_column($a, 'apprenants')));
+        $this->assertSame([300, 1740, 500, 88, null], [$a[2022]['apprenants'], $a[2023]['apprenants'], $a[2023]['projets'], $a[2025]['projets'], $a[2024]['projets']]);
         $e = StatsGlobales::ecole();
         $this->assertSame([2042, 18, 1630], [$e['apprenants'], $e['pays'], $e['projets']]);
         Livewire::actingAs($this->makeStaff('formateur', 'DG'))->test(\App\Livewire\Admin\Chiffres::class)->assertForbidden();

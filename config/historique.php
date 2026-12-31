@@ -13,7 +13,8 @@ return [
     // Formation => [réalisés et validés, déposés sans validation, refusés]
     'projets' => ['DG' => [751, 231, 6], 'CM' => [100, 39, 3]],
     // Bilan communiqué par l'école, de 2022 au 31 décembre 2026. Les nouveaux étudiants inscrits après cette date s'y ajoutent.
-    'ecole' => ['depuis' => 2022, 'arrete' => '2026-12', 'apprenants' => 2042, 'continents' => [
+    // Les apprenants dont l'année n'est pas connue sont comptés dans l'année « reste » (choix de l'école).
+    'ecole' => ['depuis' => 2022, 'reste' => 2023, 'arrete' => '2026-12', 'apprenants' => 2042, 'continents' => [
         'Afrique' => ['Côte d’Ivoire', 'Bénin', 'Burkina Faso', 'Gabon', 'Ghana', 'Guinée', 'Mali', 'Maroc', 'RD Congo', 'Sénégal', 'Tchad', 'Togo'],
         'Europe' => ['Belgique', 'France'], 'Amérique' => ['Canada', 'États-Unis'], 'Asie' => ['Émirats arabes unis', 'Inde']]],
 ];

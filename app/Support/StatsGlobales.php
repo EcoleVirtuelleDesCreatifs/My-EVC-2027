@@ -122,9 +122,16 @@ class StatsGlobales
         $e = config('historique.ecole');
         $pays = collect($e['continents'])->flatten();
 
-        return ['depuis' => $e['depuis'], 'apprenants' => $e['apprenants'] + collect($x['personnes'])->filter(fn ($p) => $p['m'] > $e['arrete'])->count(),
+        return ['depuis' => $e['depuis'], 'apprenants' => self::apprenants(),
             'pays' => $pays->count(), 'continents' => $e['continents'], 'horsListe' => $x['pays']->except($pays->all()),
             'projets' => $x['projets'] + array_sum(array_map(fn ($a) => max(0, $a['projets'] - $a['projetsLus']), self::annees())), 'certificats' => max($x['certificats'], array_sum(array_column(self::annees(), 'certificats')))];
+    }
+
+    private static function apprenants(): int
+    {
+        $e = config('historique.ecole');
+
+        return $e['apprenants'] + collect(self::tout()['personnes'])->filter(fn ($p) => $p['m'] > $e['arrete'])->count();
     }
 
     /** Une ligne par année. Un nombre saisi à la main remplace le nombre lu ; null = année sans donnée. */
@@ -137,6 +144,12 @@ class StatsGlobales
             $lu = fn ($k, $v) => isset($saisies[$a][$k]) ? (int) $saisies[$a][$k] : ($v ?: null);
             $l[$a] = ['apprenants' => $lu('apprenants', $s['etudiants']), 'projets' => $lu('projets', $s['projets']), 'projetsLus' => $s['projets'], 'valides' => $s['valides'] ?: null,
                 'preinscriptions' => $s['preinscriptions'] ?: null, 'certificats' => $lu('certificats', $s['certificats']), 'saisie' => ! empty($saisies[$a])];
+        }
+
+        // Les apprenants sans année connue vont dans l'année prévue, sauf si son total a été écrit à la main.
+        $reste = config('historique.ecole.reste');
+        if (! isset($saisies[$reste]['apprenants'])) {
+            $l[$reste]['apprenants'] += max(0, self::apprenants() - array_sum(array_column($l, 'apprenants')));
         }
 
         return $l;
@@ -180,6 +193,10 @@ class StatsGlobales
         [$cle, $libelle, $de, $a] = self::bornes($cle);
         $dans = fn ($de, $a) => fn ($m) => $de === null || ($m !== null && $m >= $de && $m <= $a);
         $r = ['cle' => $cle, 'libelle' => $libelle, 'de' => $de, 'a' => $a, 'avant' => null] + self::somme($dans($de, $a));
+        if ($cle !== 'tout' && strlen($cle) === 4) {
+            $an = self::annees()[(int) $cle];
+            $r = ['etudiants' => (int) $an['apprenants'], 'projets' => (int) $an['projets'], 'certificats' => (int) $an['certificats']] + $r;
+        }
         $debut = array_key_first(config('historique.mois'));
         if ($de && strlen($cle) !== 4) {
             $n = (int) Carbon::parse($de.'-01')->diffInMonths(Carbon::parse($a.'-01')) + 1;
