@@ -57,7 +57,7 @@ class WhatsappApi
 
     public function deconnecter(): void
     {
-        foreach (['wa_cle', 'wa_secret', 'wa_numero_id', 'wa_compte_id'] as $k) {
+        foreach (['wa_cle', 'wa_secret', 'wa_numero_id', 'wa_compte_id', 'wa_branche'] as $k) {
             Setting::put($k, null);
         }
     }
@@ -106,6 +106,35 @@ class WhatsappApi
         $h = Http::acceptJson()->asJson()->connectTimeout(5)->timeout(20)->withoutRedirecting();
 
         return self::fournisseur() === 'meta' ? $h->baseUrl('https://graph.facebook.com/v25.0')->withToken(self::secret('wa_cle')) : $h->baseUrl('https://waba-v2.360dialog.io')->withHeaders(['D360-API-KEY' => self::secret('wa_cle')]);
+    }
+
+    /** Déclare chez Meta l'adresse où arrivent les réponses, puis y relie le compte WhatsApp. @return ?string motif en clair si Meta refuse */
+    public function brancher(string $adresse): ?string
+    {
+        if (self::fournisseur() !== 'meta' || ! $this->connecte()) {
+            return 'Connectez d’abord WhatsApp en direct avec Meta.';
+        }
+        try {
+            $r = $this->http()->get('/app', ['fields' => 'id']);
+            if (! $r->successful() || ! ctype_digit($id = (string) $r->json('id'))) {
+                return $this->motif($r);
+            }
+            // Ce réglage se fait au nom de l'application : identifiant et clé secrète, jamais dans l'adresse.
+            $r = Http::acceptJson()->asJson()->connectTimeout(5)->timeout(40)->withoutRedirecting()->withToken($id.'|'.self::secret('wa_secret'))
+                ->post('https://graph.facebook.com/v25.0/'.$id.'/subscriptions', ['object' => 'whatsapp_business_account', 'callback_url' => $adresse, 'verify_token' => self::jeton(), 'fields' => 'messages,message_template_status_update', 'include_values' => true]);
+            if (! $r->successful() || ! $r->json('success')) {
+                return (int) $r->json('error.code') === 190 || $r->status() === 401 ? 'Meta refuse la clé secrète de l’application. Collez la nouvelle dans le formulaire, puis recommencez.' : $this->motif($r);
+            }
+            $r = $this->http()->post('/'.Setting::get('wa_compte_id').'/subscribed_apps');
+            if (! $r->successful() || ! $r->json('success')) {
+                return $this->motif($r);
+            }
+        } catch (\Illuminate\Http\Client\ConnectionException) {
+            return 'Meta n’a pas répondu. Réessayez dans quelques minutes.';
+        }
+        Setting::put('wa_branche', now()->toDateTimeString());
+
+        return null;
     }
 
     private function chemin(string $quoi): string

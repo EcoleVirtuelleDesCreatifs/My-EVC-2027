@@ -56,6 +56,7 @@
   @if ($o === 'connexion')
     <div class="wam-cnx"><section class="panel p-4"><h2>{{ $connecte ? 'WhatsApp est connecté' : 'Connecter le numéro des relances' }}</h2>
       <p class="muted">Numéro prévu : <b>+{{ \App\Models\Setting::get('whatsapp_relances') }}</b>.@if ($connecte) {{ $n($joints) }} personne{{ $joints > 1 ? 's' : '' }} jointe{{ $joints > 1 ? 's' : '' }} ces dernières 24 heures.@endif</p>
+      @if ($connecte && $reglages && \App\Services\WhatsappApi::fournisseur() === 'meta')<div class="alert-strip {{ $branche ? 'as-ok' : 'as-warn' }} mb-3"><i class="fa-solid {{ $branche ? 'fa-circle-check' : 'fa-inbox' }}"></i><span><b>{{ $branche ? 'Réception des réponses activée.' : 'Les réponses n’arrivent pas encore ici.' }}</b> {{ $branche ? 'Réglée chez Meta le '.\Illuminate\Support\Carbon::parse($branche)->translatedFormat('j F Y à H\hi').'.' : 'MY EVC peut faire ce réglage chez Meta, sans rien à copier.' }} <button type="button" class="ch-lien" wire:click="brancher" wire:loading.attr="disabled" wire:target="brancher">{{ $branche ? 'Refaire le réglage' : 'Activer la réception' }}</button>@error('brancher')<span class="d-block text-danger mt-1">{{ $message }}</span>@enderror</span></div>@endif
       @if ($reglages)<form wire:submit="connecter">
         <fieldset class="mb-3"><legend class="form-label fs-6">Comment ce numéro est-il utilisé ?</legend>
           <label class="form-check"><input type="radio" class="form-check-input" value="meta" wire:model.live="c.fournisseur"><span class="form-check-label"><b>Le numéro sert seulement à MY EVC</b>, en direct avec Meta, sans abonnement. Il ne doit pas avoir de compte WhatsApp</span></label>
@@ -75,8 +76,8 @@
         <li>Un compte Meta Business au nom de l’École Virtuelle des Créatifs, avec un moyen de paiement.</li>
         @if ($c['fournisseur'] === 'meta')<li>Une application Meta de type Entreprise, avec le produit WhatsApp, où le numéro est ajouté.</li>@else<li>Le numéro actif depuis au moins 7 jours dans l’application <b>WhatsApp Business</b> du téléphone.</li><li>Un compte 360dialog, où vous reliez ce numéro en choisissant de garder l’application.</li>@endif
         <li>La clé, à coller dans ce formulaire.</li>
-        <li>Cette adresse, à coller chez {{ $c['fournisseur'] === 'meta' ? 'Meta' : '360dialog' }} comme « webhook », pour recevoir les réponses :<input class="form-control mt-2" readonly value="{{ $adresse }}" onclick="this.select()" aria-label="Adresse du webhook"></li>
-        @if ($c['fournisseur'] === 'meta')<li>Le jeton de vérification demandé avec cette adresse :<input class="form-control mt-2" readonly value="{{ $jeton }}" onclick="this.select()" aria-label="Jeton de vérification"></li><li>Dans les champs du webhook, cochez « messages » et « message_template_status_update ».</li>@endif
+        @if ($c['fournisseur'] === 'meta')<li>Le bouton « Activer la réception », pour recevoir les réponses. En secours, à la main chez Meta :<details class="mt-2"><summary>Adresse et jeton de vérification</summary><input class="form-control mt-2" readonly value="{{ $adresse }}" onclick="this.select()" aria-label="Adresse du webhook"><input class="form-control mt-2" readonly value="{{ $jeton }}" onclick="this.select()" aria-label="Jeton de vérification"><p class="small muted mt-2 mb-0">Champs à cocher : « messages » et « message_template_status_update ».</p></details></li>
+        @else<li>Cette adresse, à coller chez 360dialog comme « webhook », pour recevoir les réponses :<input class="form-control mt-2" readonly value="{{ $adresse }}" onclick="this.select()" aria-label="Adresse du webhook"></li>@endif
         <li>Dans « Modèles de message », soumettez vos messages à Meta.</li></ol></section>@endif</div>
   @endif
 

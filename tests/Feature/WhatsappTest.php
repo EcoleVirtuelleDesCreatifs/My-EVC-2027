@@ -222,4 +222,35 @@ class WhatsappTest extends TestCase
         Livewire::actingAs($this->makeStaff('formateur', 'DG'))->test(WhatsappCentre::class)->assertForbidden();
         $this->assertSame([14, 52], [TarifsWhatsapp::fcfa(['2250700000001'], 'MARKETING'), TarifsWhatsapp::fcfa(['33605668823'], 'MARKETING')]);
     }
+
+    public function test_la_reception_se_regle_chez_meta_sans_copie(): void
+    {
+        $this->connecter('meta');
+        $ok = false;
+        Http::fake(function ($r) use (&$ok) {
+            return match (true) {
+                str_contains($r->url(), '/app?') => Http::response(['id' => '999']),
+                str_ends_with($r->url(), '/999/subscriptions') => $ok ? Http::response(['success' => true]) : Http::response(['error' => ['code' => 190, 'message' => 'Invalid']], 400),
+                str_ends_with($r->url(), '/444555666/subscribed_apps') => Http::response(['success' => true]),
+            };
+        });
+        $p = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(WhatsappCentre::class)->call('aller', 'connexion')->assertSee('Activer la réception')
+            ->call('brancher')->assertHasErrors('brancher')->assertSee('refuse la clé secrète');
+        $this->assertNull(Setting::get('wa_branche'));
+        $ok = true;
+        $p->call('brancher')->assertHasNoErrors()->assertSee('Réception des réponses activée')->assertDontSee('secret-appli');
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/999/subscriptions') && $r->hasHeader('Authorization', 'Bearer 999|secret-appli') && $r['verify_token'] === WhatsappApi::jeton() && str_ends_with($r['callback_url'], '/webhooks/whatsapp/'.WhatsappApi::jeton()));
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/subscribed_apps') && $r->hasHeader('Authorization', 'Bearer cle-secrete'));
+    }
+
+    public function test_la_reception_est_reservee_aux_parametres(): void
+    {
+        $this->connecter('meta');
+        Http::fake();
+        $u = $this->makeStaff('Super Administrateur');
+        $u->syncRoles([]);
+        $u->givePermissionTo('admin.messages');
+        Livewire::actingAs($u->fresh())->test(WhatsappCentre::class)->call('brancher')->assertForbidden();
+        Http::assertNothingSent();
+    }
 }

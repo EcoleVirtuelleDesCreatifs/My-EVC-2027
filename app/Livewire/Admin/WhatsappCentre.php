@@ -387,6 +387,19 @@ class WhatsappCentre extends Page
         $e ? $this->addError('c.cle', $e) : $this->toast('WhatsApp est connecté.');
     }
 
+    /** Règle la réception des réponses directement chez Meta : rien à copier. */
+    public function brancher(WhatsappApi $wa): void
+    {
+        $this->autoriser('admin.parametres');
+        if ($e = $wa->brancher(url('/myevc/webhooks/whatsapp/'.WhatsappApi::jeton()))) {
+            $this->addError('brancher', $e);
+
+            return;
+        }
+        AuditLog::record('Réception des réponses WhatsApp activée', '');
+        $this->toast('Réception des réponses activée chez Meta.');
+    }
+
     public function deconnecter(WhatsappApi $wa): void
     {
         $this->autoriser('admin.parametres');
@@ -430,7 +443,7 @@ class WhatsappCentre extends Page
             }
         }
         if ($onglet === 'connexion') {
-            $v += ['adresse' => $v['reglages'] ? url('/myevc/webhooks/whatsapp/'.WhatsappApi::jeton()) : null, 'jeton' => $v['reglages'] ? WhatsappApi::jeton() : null, 'joints' => WhatsappApi::joints24h()];
+            $v += ['adresse' => $v['reglages'] ? url('/myevc/webhooks/whatsapp/'.WhatsappApi::jeton()) : null, 'jeton' => $v['reglages'] ? WhatsappApi::jeton() : null, 'joints' => WhatsappApi::joints24h(), 'branche' => Setting::get('wa_branche')];
         }
 
         return $this->page('livewire.admin.whatsapp', $v, 'WhatsApp', 'Administration <span class="sep">›</span> Admissions <span class="sep">›</span> WhatsApp',
