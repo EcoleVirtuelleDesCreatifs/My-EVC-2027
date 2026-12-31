@@ -728,3 +728,6 @@ img.reco-logo.xl { background: #fff; }
 .test-recu details[open],.test-ecoule details[open]{padding-left:14px;border-left:3px solid var(--t)}
 .test-recu summary,.test-ecoule summary{font-weight:600}
 .pill.tag-test{gap:6px;font-weight:700}.tools .tag-test{margin-right:6px}
+.tbl tr.grp th{padding:12px 20px;background:var(--soft);color:var(--fg);font-size:14px;font-weight:700;letter-spacing:0;text-transform:none}
+.tbl tr.grp-recu th,.grp-t.grp-recu{background:var(--brand);color:#fff}
+.grp-t{margin:18px 0 10px;padding:10px 14px;border-radius:12px;background:var(--soft);font-size:15px;font-weight:700}

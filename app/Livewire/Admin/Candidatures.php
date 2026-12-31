@@ -35,8 +35,11 @@ class Candidatures extends Page
             ->when(! in_array($this->etape, ['actives', 'toutes', 'qualifiees', 'saop', 'evaluer']), fn ($q) => $q->where('stage', $this->etape))
             ->when($this->q, fn ($q) => $q->where(fn ($w) => $w->where('reference', 'like', "%{$this->q}%")->orWhere('first_name', 'like', "%{$this->q}%")
                 ->orWhere('last_name', 'like', "%{$this->q}%")->orWhere('email', 'like', "%{$this->q}%")->orWhere('phone', 'like', "%{$this->q}%")))
-            ->latest()->paginate(15);
+            // Les dossiers reçus d'abord, puis les dossiers déjà traités (tests à évaluer en tête).
+            ->orderByRaw("case when stage = 'recue' then 0 when stage = 'eligible' and (saop_submitted_at is not null or saop_started_at <= ?) then 1 else 2 end", [now()->subMinutes(30)->toDateTimeString()])
+            ->latest()->latest('id')->paginate(15);
+        $groupes = in_array($this->etape, ['actives', 'toutes'], true);
 
-        return $this->page('livewire.admin.candidatures', compact('items', 'counts') + ['aEvaluer' => Candidature::aEvaluer()->count()], 'Préinscriptions', 'Administration <span class="sep">›</span> Préinscriptions');
+        return $this->page('livewire.admin.candidatures', compact('items', 'counts', 'groupes') + ['aEvaluer' => Candidature::aEvaluer()->count()], 'Préinscriptions', 'Administration <span class="sep">›</span> Préinscriptions');
     }
 }

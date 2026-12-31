@@ -227,4 +227,14 @@ class SaopTest extends TestCase
             ->assertSee('Awa Attente')->assertSee('Awa Nouveau')
             ->assertDontSee('Awa Active')->assertDontSee('Awa Refuse')->assertDontSee('Awa Rattache')->assertDontSee('Awa Memail');
     }
+
+    public function test_les_dossiers_recus_passent_avant_les_dossiers_traites(): void
+    {
+        $this->candidate(['last_name' => 'Recu', 'stage' => 'recue'])->forceFill(['created_at' => now()->subMonth()])->save();
+        $this->candidate(['last_name' => 'Repondu', 'saop_started_at' => now()->subDay(), 'saop_submitted_at' => now()->subDay()])->forceFill(['created_at' => now()->subWeek()])->save();
+        $this->candidate(['last_name' => 'Eligible']);
+        $page = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(\App\Livewire\Admin\Candidatures::class);
+        $page->assertSeeInOrder(['Dossiers reçus, à étudier', 'Awa Recu', 'Dossiers déjà traités', 'Awa Repondu', 'Awa Eligible']);
+        $page->set('etape', 'eligible')->assertDontSee('Dossiers déjà traités');
+    }
 }
