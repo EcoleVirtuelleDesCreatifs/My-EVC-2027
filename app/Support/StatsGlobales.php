@@ -123,7 +123,7 @@ class StatsGlobales
         $pays = collect($e['continents'])->flatten();
 
         return ['depuis' => $e['depuis'], 'apprenants' => self::apprenants(),
-            'pays' => $pays->count(), 'continents' => $e['continents'], 'horsListe' => $x['pays']->except($pays->all()),
+            'pays' => $pays->count(), 'continents' => $e['continents'],
             'projets' => $x['projets'] + array_sum(array_map(fn ($a) => max(0, $a['projets'] - $a['projetsLus']), self::annees())), 'certificats' => max($x['certificats'], array_sum(array_column(self::annees(), 'certificats')))];
     }
 

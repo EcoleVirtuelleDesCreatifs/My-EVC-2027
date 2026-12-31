@@ -51,8 +51,7 @@
 
   @if ($tout)
   <section class="ch-carte ch-large"><header><div><h2>{{ $e['pays'] }} pays, {{ count($e['continents']) }} continents</h2><p>Le nombre indique les étudiants retrouvés dans les dossiers depuis 2025.</p></div></header>
-    <div class="ch-continents">@foreach ($e['continents'] as $c => $liste)<div><h3>{{ $c }} <small>{{ count($liste) }} pays</small></h3><ul>@foreach ($liste as $nomPays)<li>{{ $nomPays }}@if ($x['pays'][$nomPays] ?? 0) <b>{{ $x['pays'][$nomPays] }}</b>@endif</li>@endforeach</ul></div>@endforeach</div>
-    @if ($e['horsListe']->count())<p class="ch-note">Présent dans les dossiers mais absent de la liste des {{ $e['pays'] }} pays : {{ $e['horsListe']->map(fn ($v, $k) => $k.' ('.$v.')')->implode(', ') }}.</p>@endif</section>
+    <div class="ch-continents">@foreach ($e['continents'] as $c => $liste)<div><h3>{{ $c }} <small>{{ count($liste) }} pays</small></h3><ul>@foreach ($liste as $nomPays)<li>{{ $nomPays }}@if ($x['pays'][$nomPays] ?? 0) <b>{{ $x['pays'][$nomPays] }}</b>@endif</li>@endforeach</ul></div>@endforeach</div></section>
   @else
   <section class="ch-carte"><header><div><h2>D’où viennent les nouveaux étudiants</h2><p>Pays de résidence ou nationalité.</p></div></header>
     @if ($p['pays']->count())<ul class="ch-barres">@foreach ($p['pays'] as $k => $v)<li><span>{{ $k }}</span><i><u style="width:{{ max(1.5, round(100 * $v / $p['pays']->max(), 1)) }}%"></u></i><b>{{ $v }}</b></li>@endforeach</ul>@else<p class="ch-vide">Aucun nouvel étudiant enregistré sur cette période.</p>@endif</section>
