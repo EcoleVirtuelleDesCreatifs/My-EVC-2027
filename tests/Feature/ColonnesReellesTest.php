@@ -16,13 +16,16 @@ class ColonnesReellesTest extends TestCase
     {
         $this->seedBase();
         $this->actingAs($this->makeStaff('Super Administrateur'));
-        $connues = collect(Schema::getTables())->pluck('name')->flatMap(fn ($t) => [$t, ...Schema::getColumnListing($t)])->flip();
+        $colonnes = collect(Schema::getTables())->pluck('name')->mapWithKeys(fn ($t) => [$t => Schema::getColumnListing($t)]);
         $inconnues = [];
-        DB::listen(function ($q) use (&$inconnues, $connues) {
-            preg_match_all('/ as "([^"]+)"/', $q->sql, $alias);
-            preg_match_all('/"([^"]+)" (?:is (?:not )?null|in \(|[=<>!]+ )/', $q->sql, $m);
-            foreach (array_diff($m[1], $alias[1]) as $c) {
-                $connues->has($c) || $c === 'latestOfMany' || $c === 'id_aggregate' ?: $inconnues[$c] = $q->sql;
+        DB::listen(function ($q) use (&$inconnues, $colonnes) {
+            // Requêtes simples, sur une seule table : chaque colonne citée dans le filtre doit lui appartenir.
+            if (substr_count($q->sql, 'from ') !== 1 || str_contains($q->sql, ' join ') || ! preg_match('/from "(\w+)" where (.*)$/', $q->sql, $m)) {
+                return;
+            }
+            preg_match_all('/(?<!\.)"(\w+)"(?!\.)/', $m[2], $c);
+            foreach (array_diff($c[1], $colonnes[$m[1]] ?? []) as $absente) {
+                $inconnues[] = $m[1].'.'.$absente;
             }
         });
         foreach (['admin.dashboard', 'admin.chiffres', 'admin.contacts'] as $r) {
