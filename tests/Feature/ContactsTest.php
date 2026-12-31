@@ -87,13 +87,38 @@ class ContactsTest extends TestCase
         $this->assertSame([2, 1, 1130, 851, 1], [$x['etudiants'], $x['actifs'], $x['projets'], $x['valides'], $x['programmes']]);
         $this->assertSame(['DG' => 2, 'CM' => 1], $x['formations']->pluck('etudiants', 'code')->only(['DG', 'CM'])->all());
         $this->assertSame(3, $x['pays']->count());
-        $r = $this->actingAs($this->makeStaff('Super Administrateur'))->get(route('admin.dashboard'))->assertOk()->assertSee('EVC en chiffres')->assertSee('1 130')->assertSee('Voir le détail');
-        $page = $this->get(route('admin.chiffres'))->assertOk()->assertSee('projets confiés à nos étudiants')->assertSee('Mois le plus actif : septembre 2026, avec 164 projets')->assertSee('Où en sont les projets')->assertSee('988')->assertSee('La vie sur MY EVC');
+        $r = $this->actingAs($this->makeStaff('Super Administrateur'))->get(route('admin.dashboard'))->assertOk()->assertSee('EVC en chiffres')->assertSee('1 130')->assertSee('2 042')->assertSee('3 mois');
+        $page = $this->get(route('admin.chiffres'))->assertOk()->assertSee('2 042')->assertSee('18 pays représentés sur 4 continents')->assertSee('Année par année')->assertSee('988')->assertSee('À compléter')->assertSee('La vie sur MY EVC');
         Livewire::test(\App\Livewire\Admin\Chiffres::class)->call('exporter')->assertFileDownloaded('evc-en-chiffres-'.now()->format('Y-m-d').'.csv');
         $this->assertSame(1130, $x['mois']->sum(fn ($m) => array_sum($m)));
         foreach (['IVOIRIEN' => 'Côte d’Ivoire', 'Guineen' => 'Guinée', 'Nigerienne' => 'Niger', 'Nigeria' => 'Nigéria', 'USA' => 'États-Unis', 'Homme' => null, 'IVOIRIENNE SENEGALAISE BURKINABE' => 'Côte d’Ivoire'] as $a => $b) {
             $this->assertSame($b, Pays::nom($a), $a);
         }
+    }
+
+    public function test_chiffres_par_mois_trois_mois_six_mois_et_annee(): void
+    {
+        $this->seedBase();
+        $this->travelTo('2026-12-31 10:00:00');
+        Contact::create(['email' => 'a@example.test', 'country' => 'Mali', 'formations' => ['DG'], 'origines' => ['ancien_etudiant'], 'contacted_at' => '2025-06-10']);
+        Contact::create(['email' => 'b@example.test', 'country' => 'Togo', 'formations' => ['PERSO'], 'origines' => ['ancien_etudiant'], 'contacted_at' => '2026-10-10']);
+        foreach (['tout' => [1130, 851, 2], '2026-10' => [71, 46, 1], '3m' => [158, 100, 1], '6m' => [489, 312, 1], '2025' => [88, 85, 1], '2026' => [1042, 766, 1], '2023' => [0, 0, 0], '2027-05' => [1130, 851, 2], "x'" => [1130, 851, 2]] as $c => $attendu) {
+            $p = StatsGlobales::periode((string) $c);
+            $this->assertSame($attendu, [$p['projets'], $p['valides'], $p['etudiants']], (string) $c);
+        }
+        $this->assertSame([], array_filter(StatsGlobales::periode('6m')['courbe']->keys()->all(), fn ($m) => $m > '2026-12'));
+        $this->assertSame(553, StatsGlobales::periode('6m')['avant']['projets']);   // janvier à juin
+        $page = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(\App\Livewire\Admin\Chiffres::class);
+        foreach (['3m', '6m', '2026', '2025', '2022', '2026-11'] as $c) {
+            $page->call('choisir', $c)->assertOk()->assertSet('periode', $c);
+        }
+        $page->call('completer')->set('saisie.2022.apprenants', '3000')->call('enregistrer')->assertHasErrors('saisie')
+            ->set('saisie.2022.apprenants', '300')->set('saisie.2023.projets', '500')->set('saisie.2025.projets', '')->call('enregistrer')->assertHasNoErrors()->assertSet('saisie', null);
+        $a = StatsGlobales::annees();
+        $this->assertSame([300, 500, 88, null], [$a[2022]['apprenants'], $a[2023]['projets'], $a[2025]['projets'], $a[2024]['projets']]);
+        $e = StatsGlobales::ecole();
+        $this->assertSame([2042, 18, 1630], [$e['apprenants'], $e['pays'], $e['projets']]);
+        Livewire::actingAs($this->makeStaff('formateur', 'DG'))->test(\App\Livewire\Admin\Chiffres::class)->assertForbidden();
     }
 
     public function test_supprimer_un_compte_efface_tout_apres_saisie_du_matricule(): void
