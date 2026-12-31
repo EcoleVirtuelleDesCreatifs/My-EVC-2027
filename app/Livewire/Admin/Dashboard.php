@@ -28,7 +28,8 @@ class Dashboard extends Page
             : null;
         $aValider = Assignment::where('status', 'soumis')->count();
         $etats = $u->can('admin.projets') ? cache()->remember('dash:dispo', 60, fn () => $dispo->summary()) : null;
-        $candidatures = Candidature::with('files')->latest()->take(6)->get();
+        $candidatures = Candidature::sansCompte()->with('files')->latest()->take(6)->get();
+        $sansCompte = Candidature::sansCompte()->count();
         // Uniquement les étudiants ayant au moins une échéance échue : l'imputation reste en PHP (calcul en cascade).
         $retards = $u->can('admin.finances')
             ? Student::debiteurs()->with('user', 'schedules', 'payments')->where('status', 'actif')
@@ -96,7 +97,7 @@ class Dashboard extends Page
             $u->can('admin.finances') ? ['fa-hourglass-half', $retards->count(), 'étudiant(s) en retard de paiement', route('admin.finances', ['vue' => 'retards'])] : null,
         ])->filter();
 
-        return $this->page('livewire.admin.dashboard', compact('actifs', 'aTraiter', 'caisse', 'aValider', 'etats', 'candidatures', 'retards', 'today', 'actions', 'pipeline', 'activites', 'connexions', 'enLigneIds', 'enLigneVisiteurs', 'audience', 'topPays', 'topVilles', 'topPages') + ['masquer' => session('masquer_montants', false)],
+        return $this->page('livewire.admin.dashboard', compact('actifs', 'aTraiter', 'caisse', 'aValider', 'etats', 'candidatures', 'sansCompte', 'retards', 'today', 'actions', 'pipeline', 'activites', 'connexions', 'enLigneIds', 'enLigneVisiteurs', 'audience', 'topPays', 'topVilles', 'topPages') + ['masquer' => session('masquer_montants', false)],
             'Tableau de bord', 'Administration · '.ucfirst(now()->translatedFormat('l j F Y')));
     }
 }

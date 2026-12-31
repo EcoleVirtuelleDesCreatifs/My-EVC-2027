@@ -212,4 +212,19 @@ class SaopTest extends TestCase
         Livewire::actingAs($admin)->test(\App\Livewire\Admin\Candidatures::class)->assertSee('Tests à évaluer')->assertSee('Temps écoulé')
             ->set('etape', 'evaluer')->assertSee('awa@example.test')->assertDontSee('zoe@example.test');
     }
+
+    public function test_le_tableau_de_bord_ne_liste_que_les_candidats_sans_compte(): void
+    {
+        $admin = $this->makeStaff('Super Administrateur');
+        $etudiant = $this->makeStudent();
+        $this->candidate(['last_name' => 'Attente', 'email' => 'attente@example.test']);
+        $this->candidate(['last_name' => 'Nouveau', 'email' => 'nouveau@example.test', 'stage' => 'recue']);
+        $this->candidate(['last_name' => 'Active', 'email' => 'active@example.test', 'stage' => 'activee']);
+        $this->candidate(['last_name' => 'Refuse', 'email' => 'refuse@example.test', 'stage' => 'refusee']);
+        $this->candidate(['last_name' => 'Rattache', 'email' => 'rattache@example.test', 'student_id' => $etudiant->id]);
+        $this->candidate(['last_name' => 'Memail', 'email' => $etudiant->user->email]);
+        Livewire::actingAs($admin)->test(\App\Livewire\Admin\Dashboard::class)->assertSee('2 candidats sans compte étudiant')
+            ->assertSee('Awa Attente')->assertSee('Awa Nouveau')
+            ->assertDontSee('Awa Active')->assertDontSee('Awa Refuse')->assertDontSee('Awa Rattache')->assertDontSee('Awa Memail');
+    }
 }

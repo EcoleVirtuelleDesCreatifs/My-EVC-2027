@@ -69,11 +69,12 @@
             </div>
           </div>
           <div class="p-3 pt-2">
-            @forelse ($candidatures->take(4) as $c)
+            <p class="small muted mb-1">{{ $sansCompte }} candidat{{ $sansCompte > 1 ? 's' : '' }} sans compte étudiant, du plus récent au plus ancien</p>
+            @forelse ($candidatures as $c)
               <a class="row-item text-decoration-none" href="{{ route('admin.candidature', $c) }}" wire:navigate><x-avatar :src="$c->photoUrl()" :name="$c->full_name" :size="34" />
-                <div class="ri-main"><div class="ri-t">{{ $c->full_name }}</div><div class="ri-s">{{ implode(' + ', $c->formations) }} · {{ $c->created_at->diffForHumans() }}</div></div><x-pill :tone="$c->stageTone()">{{ $c->stageLabel() }}</x-pill></a>
+                <div class="ri-main"><div class="ri-t">{{ $c->full_name }}</div><div class="ri-s">{{ implode(' + ', $c->formations) }} · {{ $c->created_at->diffForHumans() }}</div></div>@if ($t = $c->etiquetteTest())<x-pill :tone="$t[1]" :nodot="true" class="tag-test"><i class="fa-solid {{ $t[2] }}"></i>{{ strtok($t[0], ',') }}</x-pill>@endif<x-pill :tone="$c->stageTone()">{{ $c->stageLabel() }}</x-pill></a>
             @empty
-              <div class="p-3"><x-empty title="Aucune préinscription" /></div>
+              <div class="p-3"><x-empty title="Aucun candidat en attente de compte" /></div>
             @endforelse
           </div>
         </x-panel>

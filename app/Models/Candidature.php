@@ -51,6 +51,13 @@ class Candidature extends Model
         return $this->stage === 'eligible' && ! $this->saopClosed();
     }
 
+    /** Candidats encore en cours d'admission : ni refusés, ni dotés d'un compte étudiant (rattaché au dossier ou créé avec le même e-mail). */
+    public function scopeSansCompte($q)
+    {
+        return $q->whereNotIn('stage', ['activee', 'refusee'])->whereNull('student_id')
+            ->whereNotIn('email', User::whereHas('student')->whereNotNull('email')->select('email'));
+    }
+
     /** Tests terminés (envoyés, ou temps écoulé) que l'équipe n'a pas encore évalués. */
     public function scopeAEvaluer($q)
     {
