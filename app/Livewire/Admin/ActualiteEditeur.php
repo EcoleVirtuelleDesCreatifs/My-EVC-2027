@@ -5,14 +5,13 @@ namespace App\Livewire\Admin;
 use App\Livewire\Concerns\ImagesDuTexte;
 use App\Livewire\Page;
 use App\Models\AuditLog;
+use App\Models\Campagne;
 use App\Models\News;
 use App\Models\NewsletterSubscriber;
-use App\Notifications\ActualiteNewsletter;
 use App\Support\ProjectBrief;
 use App\Support\ResponsiveImages;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\WithFileUploads;
@@ -23,6 +22,9 @@ class ActualiteEditeur extends Page
     use ImagesDuTexte, WithFileUploads;
 
     public const MAX_TEXTE = 40000;
+
+    /** E-mails envoyés pendant la publication ; au-delà, la page mettrait trop longtemps à répondre. */
+    private const ENVOI_DIRECT = 5;
 
     #[Locked]
     public ?int $newsId = null;
@@ -105,7 +107,7 @@ class ActualiteEditeur extends Page
         // Pas d'e-mail pour un article programmé : le lien ne répondrait pas encore.
         $envoyes = $this->n['newsletter'] && ! $programme ? $this->diffuserNewsletter($x) : 0;
         session()->flash('toast', ($enLigne && ! $programme ? 'Article mis à jour.' : ($programme ? 'Article programmé pour le '.$x->published_at->translatedFormat('j F Y à H:i').'.' : 'Article publié.'))
-            .($envoyes ? " Newsletter envoyée à $envoyes abonné".($envoyes > 1 ? 's' : '').'.' : ''));
+            .($envoyes ? " Newsletter en cours d’envoi à $envoyes abonné".($envoyes > 1 ? 's' : '').'.' : ''));
         $this->redirectRoute('admin.actualites', navigate: true);
 
         return true;
@@ -172,9 +174,9 @@ class ActualiteEditeur extends Page
     private function diffuserNewsletter(News $x): int
     {
         $abonnes = NewsletterSubscriber::actifs()->get();
-        foreach ($abonnes as $abonne) {
-            Notification::route('mail', $abonne->email)->notify(new ActualiteNewsletter($x, $abonne));
-        }
+        $envoi = Campagne::create(['news_id' => $x->id, 'created_by' => auth()->id(), 'sujet' => $x->title, 'publics' => ['newsletter']]);
+        $envoi->destinataires($abonnes->map(fn ($a) => ['email' => $a->email, 'name' => $a->name]));
+        $envoi->expedier(self::ENVOI_DIRECT);   // les suivants partent chaque minute (evc:campagnes)
         $x->update(['newsletter_sent_at' => now()]);
         AuditLog::record('Newsletter envoyée', $x->title.' — '.$abonnes->count().' abonné(s)');
 

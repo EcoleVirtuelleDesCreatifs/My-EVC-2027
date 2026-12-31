@@ -6,13 +6,13 @@
       <x-avatar :src="$u->avatarUrl()" :name="$u->name" :size="52" style="font-size:1.1rem" />
       <div class="flex-grow-1 min-w-0">
         <div class="small" style="opacity:.75;text-transform:uppercase;letter-spacing:.1em;font-weight:700">{{ ucfirst(now()->translatedFormat('l j F Y')) }}</div>
-        <h2 class="h4 mb-0">Bonjour {{ \Illuminate\Support\Str::before($u->name, ' ') }}</h2>
+        <h2 class="h4 mb-0" style="color:#fff">Bonjour {{ \Illuminate\Support\Str::before($u->name, ' ') }}</h2>
         <div class="small" style="opacity:.8">{{ $u->roleLabel() }} · {{ $actifs }} étudiant{{ $actifs > 1 ? 's' : '' }} actif{{ $actifs > 1 ? 's' : '' }}</div>
       </div>
       @can('admin.finances')
         <div class="text-end">
           <div class="small" style="opacity:.75">Solde de caisse <button type="button" class="btn btn-link p-0 border-0 align-baseline" style="color:#fff;opacity:.8" wire:click="basculerMontants" aria-label="{{ $masquer ? 'Afficher les montants' : 'Masquer les montants' }}" title="{{ $masquer ? 'Afficher les montants' : 'Masquer les montants' }}"><i class="fa-solid {{ $masquer ? 'fa-eye-slash' : 'fa-eye' }}"></i></button></div>
-          <div class="h4 mb-0">{{ $m($caisse['balance']) }}</div>
+          <div class="h4 mb-0" style="color:#fff">{{ $m($caisse['balance']) }}</div>
           <div class="small" style="opacity:.8">Ce mois : +{{ $m($caisse['periodIn']) }} / −{{ $m($caisse['periodOut']) }}</div>
         </div>
       @endcan
@@ -42,6 +42,8 @@
       @endforelse
     </div>
   </section>
+
+  <x-stats-globales :x="$globales" />
 
   <div class="row g-4">
     {{-- Colonne principale --}}

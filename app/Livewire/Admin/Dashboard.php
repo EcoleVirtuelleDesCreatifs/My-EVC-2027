@@ -97,7 +97,9 @@ class Dashboard extends Page
             $u->can('admin.finances') ? ['fa-hourglass-half', $retards->count(), 'étudiant(s) en retard de paiement', route('admin.finances', ['vue' => 'retards'])] : null,
         ])->filter();
 
-        return $this->page('livewire.admin.dashboard', compact('actifs', 'aTraiter', 'caisse', 'aValider', 'etats', 'candidatures', 'sansCompte', 'retards', 'today', 'actions', 'pipeline', 'activites', 'connexions', 'enLigneIds', 'enLigneVisiteurs', 'audience', 'topPays', 'topVilles', 'topPages') + ['masquer' => session('masquer_montants', false)],
+        $globales = \App\Support\StatsGlobales::tout();
+
+        return $this->page('livewire.admin.dashboard', ['globales' => $globales] + compact('actifs', 'aTraiter', 'caisse', 'aValider', 'etats', 'candidatures', 'sansCompte', 'retards', 'today', 'actions', 'pipeline', 'activites', 'connexions', 'enLigneIds', 'enLigneVisiteurs', 'audience', 'topPays', 'topVilles', 'topPages') + ['masquer' => session('masquer_montants', false)],
             'Tableau de bord', 'Administration · '.ucfirst(now()->translatedFormat('l j F Y')));
     }
 }

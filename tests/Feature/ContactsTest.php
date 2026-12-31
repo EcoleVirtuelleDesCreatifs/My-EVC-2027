@@ -1,0 +1,131 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Admin\ActualiteEditeur;
+use App\Livewire\Admin\Contacts;
+use App\Livewire\Admin\EtudiantFiche;
+use App\Models\{Campagne, CampagneEnvoi, Candidature, Contact, Conversation, NewsletterSubscriber, Payment, Student, User};
+use App\Notifications\MessageCampagne;
+use App\Services\{ImportContacts, PaymentService};
+use App\Support\{Pays, Publics, StatsGlobales};
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\{Notification, Storage};
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class ContactsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function paquet(): string
+    {
+        return json_encode(['contacts' => [
+            ['email' => 'Awa@Example.test', 'nom' => 'Awa Koné', 'telephone' => '0701020304', 'pays' => 'COTE D IVOIRE', 'formations' => ['DG'], 'origines' => ['programme'], 'date' => '2026-03-01', 'newsletter' => true],
+            ['email' => 'moussa@example.test', 'nom' => 'Moussa Traoré', 'pays' => 'Malienne', 'formations' => ['DG', 'CM'], 'origines' => ['ancien_etudiant'], 'date' => '2026-01-01'],
+            ['email' => 'pas-un-mail', 'nom' => 'X']],
+            'abonnes' => [['email' => 'parti@example.test'], ['email' => 'lecteur@example.test', 'nom' => 'Lecteur']],
+            'preinscriptions' => [['id' => 76, 'prenom' => 'Carole', 'nom' => 'Oubliée', 'email' => 'carole@example.test', 'formations' => ['CM'], 'date' => '2026-02-02 05:56:12']]]);
+    }
+
+    public function test_import_relance_progressive_et_desinscription(): void
+    {
+        Notification::fake();
+        $this->seedBase();
+        $admin = $this->makeStaff('Super Administrateur');
+        NewsletterSubscriber::create(['email' => 'parti@example.test', 'unsubscribed_at' => now()]);
+        $page = Livewire::actingAs($admin)->test(Contacts::class)->set('import', true)->set('fichier', UploadedFile::fake()->createWithContent('export.json', $this->paquet()))->call('importer')->assertHasNoErrors()->assertSee('Awa Koné')->assertSee('Reçoit les actualités');
+        $this->assertSame(['Côte d’Ivoire', 'Mali'], Contact::orderBy('id')->pluck('country')->all());
+        $this->assertNotNull(NewsletterSubscriber::firstWhere('email', 'parti@example.test')->unsubscribed_at, 'Un désabonné ne revient jamais.');
+        $this->assertSame(2, NewsletterSubscriber::actifs()->count());
+        $this->assertSame('2026-02-02', Candidature::firstWhere('email', 'carole@example.test')->created_at->toDateString());
+        $this->assertSame(1, Candidature::anciens()->count());
+        $n = app(ImportContacts::class)->depuis($this->paquet(), 'json');
+        $this->assertSame([0, 0, 0], [$n['contacts'], $n['abonnes'], $n['preinscriptions']], 'Rejouable sans doublon.');
+        Notification::assertNothingSent();
+
+        $eleve = $this->makeStudent(['DG']);
+        Contact::create(['email' => $eleve->user->email, 'origines' => ['programme']]);
+        $this->assertSame(['awa@example.test'], Publics::personnes(['programme'])->pluck('email')->all(), 'Un étudiant en cours n’est pas relancé.');
+        foreach (range(1, 6) as $i) {
+            Contact::create(['email' => "p$i@example.test", 'origines' => ['programme']]);
+        }
+        $page->call('rediger')->assertSee('7 personnes')->set('c.publics', [])->call('envoyer')->assertHasErrors('c.publics')
+            ->set('c.publics', ['programme', 'newsletter', 'candidats', 'anciens'])->call('envoyer')->assertHasNoErrors()->assertSee('En cours');
+        Notification::assertNothingSent();
+        $this->assertSame(10, CampagneEnvoi::count());
+        NewsletterSubscriber::updateOrCreate(['email' => 'p1@example.test'], ['unsubscribed_at' => now()]);   // se retire entre-temps
+        $this->artisan('evc:campagnes');
+        $this->assertLessThanOrEqual(5, CampagneEnvoi::where('etat', 'envoye')->count());
+        $this->artisan('evc:campagnes');
+        $this->artisan('evc:campagnes');
+        $this->artisan('evc:campagnes');
+        Notification::assertSentOnDemandTimes(MessageCampagne::class, 9);
+        $this->assertSame(['total' => 10, 'envoye' => 9, 'attente' => 0, 'echec' => 0, 'exclu' => 1], Campagne::first()->bilan());
+
+        $mail = (new MessageCampagne(Campagne::first(), new NewsletterSubscriber(['email' => 'awa@example.test', 'name' => 'Awa'])))->toMail(new \stdClass);
+        $this->assertStringContainsString('Bonjour Awa,', (string) $mail->render());
+        $this->get($mail->viewData['desinscriptionUrl'])->assertOk()->assertSee('désabonné');
+        $this->assertNotContains('awa@example.test', Publics::personnes(['programme'])->pluck('email')->all());
+
+        $csv = app(ImportContacts::class)->depuis("Nom;Prénom;E-mail;Téléphone;Pays;Formation\nKoffi;Ama;ama@example.test;0102;Togolaise;Design graphique", 'csv');
+        $this->assertSame(1, $csv['contacts']);
+        $this->assertSame(['Ama Koffi', 'Togo', ['DG'], ['import']], array_values(Contact::firstWhere('email', 'ama@example.test')->only(['name', 'country', 'formations', 'origines'])));
+        Livewire::actingAs($this->makeStaff('formateur', 'DG'))->test(Contacts::class)->assertForbidden();
+    }
+
+    public function test_statistiques_globales_sur_le_tableau_de_bord(): void
+    {
+        $this->seedBase();
+        $s = $this->makeStudent(['DG']);
+        $s->update(['country' => 'Côte d\'Ivoire']);
+        Contact::create(['email' => mb_strtolower($s->user->email), 'country' => 'Guinée', 'formations' => ['CM'], 'origines' => ['ancien_etudiant']]);   // même personne
+        Contact::create(['email' => 'b@example.test', 'country' => 'Mali', 'formations' => ['DG'], 'origines' => ['ancien_etudiant', 'programme']]);
+        $x = StatsGlobales::tout();
+        $this->assertSame([2, 1, 1130, 851, 1], [$x['etudiants'], $x['actifs'], $x['projets'], $x['valides'], $x['programmes']]);
+        $this->assertSame(['DG' => 2, 'CM' => 1], $x['formations']->pluck('etudiants', 'code')->only(['DG', 'CM'])->all());
+        $this->assertSame(3, $x['pays']->count());
+        $r = $this->actingAs($this->makeStaff('Super Administrateur'))->get(route('admin.dashboard'))->assertOk()->assertSee('L’EVC en chiffres')->assertSee('1 130')->assertSee('Projets par formation');
+        foreach (['IVOIRIEN' => 'Côte d’Ivoire', 'Guineen' => 'Guinée', 'Nigerienne' => 'Niger', 'Nigeria' => 'Nigéria', 'USA' => 'États-Unis', 'Homme' => null, 'IVOIRIENNE SENEGALAISE BURKINABE' => 'Côte d’Ivoire'] as $a => $b) {
+            $this->assertSame($b, Pays::nom($a), $a);
+        }
+    }
+
+    public function test_supprimer_un_compte_efface_tout_apres_saisie_du_matricule(): void
+    {
+        Storage::fake('local');
+        Notification::fake();
+        $this->seedBase();
+        $admin = $this->makeStaff('Super Administrateur');
+        $s = $this->makeStudent(['CM']);
+        $autre = $this->makeStudent(['CM']);
+        $p = app(PaymentService::class)->record($s->fresh(), 40000, 'Wave');
+        app(PaymentService::class)->record($autre->fresh(), 10000, 'Wave');
+        $c = Candidature::create(['reference' => 'PRE-2026-0900', 'first_name' => 'A', 'last_name' => 'B', 'email' => $s->user->email, 'phone' => '07', 'formations' => ['CM'], 'answers' => [], 'stage' => 'activee', 'student_id' => $s->id]);
+        $c->forceFill(['first_payment_id' => $p->id])->save();
+        Storage::disk('local')->put('candidatures/x/photo.png', 'x');
+        Storage::disk('local')->put('ailleurs/autre.png', 'x');
+        $c->files()->create(['label' => 'Photo', 'path' => 'candidatures/x/photo.png', 'original_name' => 'p.png', 'size' => 1]);
+        $d = Conversation::create(['subject' => 'Question', 'created_by' => $admin->id]);
+        $d->participants()->attach([$admin->id, $s->user_id]);
+        $d->messages()->create(['user_id' => $s->user_id, 'body' => 'Bonjour']);
+        Contact::create(['email' => mb_strtolower($s->user->email), 'origines' => ['programme']]);
+
+        $page = Livewire::actingAs($admin)->test(EtudiantFiche::class, ['student' => $s])->set('onglet', 'compte')->assertSee('Supprimer le compte')
+            ->call('ouvrirSuppression')->assertSee('irréversible')->assertSee(fcfa(40000))->set('confirmation', 'FAUX')->call('supprimerCompte')->assertHasErrors('confirmation');
+        $this->assertNotNull($s->fresh());
+        $page->set('confirmation', mb_strtolower($s->matricule))->call('supprimerCompte')->assertHasNoErrors()->assertRedirect(route('admin.etudiants'));
+
+        $this->assertNull(Student::find($s->id));
+        $this->assertNull(User::find($s->user_id));
+        $this->assertNull($c->fresh());
+        $this->assertNull($d->fresh());
+        $this->assertSame([10000], Payment::pluck('amount')->all(), 'Les versements des autres restent.');
+        $this->assertSame(0, Contact::count());
+        Storage::disk('local')->assertMissing('candidatures/x/photo.png');
+        Storage::disk('local')->assertExists('ailleurs/autre.png');
+        $this->assertNotNull($autre->fresh());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'Compte étudiant supprimé définitivement']);
+    }
+}

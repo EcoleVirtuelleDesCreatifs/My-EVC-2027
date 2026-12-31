@@ -415,7 +415,7 @@ class EtudiantFiche extends Page
 
     public function closeModal(): void
     {
-        $this->versement = $this->attribution = $this->editionProfil = $this->inscription = $this->remise = false;
+        $this->suppression = $this->versement = $this->attribution = $this->editionProfil = $this->inscription = $this->remise = false;
         $this->reset('versementId', 'profil', 'echEditId', 'echMontant', 'echDate');
         $this->resetErrorBag();
         $this->corrige = null;
@@ -441,6 +441,33 @@ class EtudiantFiche extends Page
         $this->student = $this->student->fresh();
         AuditLog::record('Accès étudiant modifié', $this->student->matricule.' — '.($this->accesJusquau ? 'accès complet jusqu’au '.\Illuminate\Support\Carbon::parse($this->accesJusquau)->format('d/m/Y') : 'fin de session'));
         $this->toast($this->student->isReadOnly() ? 'Compte en lecture seule.' : 'Accès complet jusqu’au '.$this->student->accessEndsOn()?->translatedFormat('j F Y').'.');
+    }
+
+    public bool $suppression = false;
+
+    public string $confirmation = '';
+
+    public function ouvrirSuppression(): void
+    {
+        abort_unless(auth()->user()->can('admin.etudiants'), 403);
+        $this->resetErrorBag();
+        $this->confirmation = '';
+        $this->suppression = true;
+    }
+
+    /** Efface le compte et toutes ses données, après saisie du matricule. */
+    public function supprimerCompte(\App\Services\SuppressionEtudiant $svc): void
+    {
+        abort_unless(auth()->user()->can('admin.etudiants'), 403);
+        $this->resetErrorBag();
+        if (mb_strtoupper(trim($this->confirmation)) !== mb_strtoupper($this->student->matricule)) {
+            $this->addError('confirmation', 'Écrivez le matricule exact : '.$this->student->matricule.'.');
+
+            return;
+        }
+        $trace = $svc->supprimer($this->student);
+        session()->flash('toast', 'Compte supprimé définitivement : '.$trace.'.');
+        $this->redirectRoute('admin.etudiants', navigate: true);
     }
 
     public function renvoyerActivation(): void

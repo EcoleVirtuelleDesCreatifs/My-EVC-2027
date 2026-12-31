@@ -203,6 +203,8 @@
         @if ($s->status === 'suspendu')<button class="btn btn-primary btn-sm" wire:click="statut('actif')">Réactiver le compte</button>
         @else<button class="btn btn-outline-danger btn-sm" wire:click="statut('suspendu')" wire:confirm="Suspendre ce compte ? L'étudiant ne pourra plus se connecter. Sa dette est gelée et reprend s'il revient.">Suspendre le compte</button>@endif
         @if ($s->status !== 'abandon')<button class="btn btn-ghost btn-sm" wire:click="statut('abandon')" wire:confirm="Marquer cet étudiant en abandon ou exclu ? Sa dette est gelée et reprend s'il revient.">Abandon</button>@endif
+        <div class="sup-zone"><div><b>Supprimer le compte</b><p>Efface définitivement l’étudiant et tout ce qui lui appartient. Pour seulement bloquer l’accès, suspendez le compte.</p></div>
+          <button class="btn btn-danger btn-sm" wire:click="ouvrirSuppression"><i class="fa-solid fa-trash"></i>Supprimer le compte</button></div>
       </div>
     </x-panel>
     <x-panel title="Dossier pro" class="mt-3">
@@ -345,4 +347,17 @@
     </x-modal>
   @endif
   @include('livewire.partials.correction')
+  @if ($suppression)
+    <x-modal title="Supprimer définitivement {{ $s->user->name }}" icon="fa-triangle-exclamation">
+      @php($efface = app(\App\Services\SuppressionEtudiant::class)->bilan($s))
+      <p>Cette action est <b>irréversible</b>. Le compte et la connexion disparaissent, ainsi que :</p>
+      @if ($efface)<ul class="sup-liste">@foreach ($efface as $quoi => $combien)<li><span>{{ $quoi }}</span><b>{{ $combien }}</b></li>@endforeach</ul>@endif
+      @if (isset($efface['Versements']))<div class="alert-strip as-bad mb-3"><i class="fa-solid fa-wallet"></i><span>Ses versements sortiront aussi de la caisse : le solde et les totaux des mois passés vont baisser. Pour garder la comptabilité, choisissez plutôt « Suspendre » ou « Abandon ».</span></div>@endif
+      <p class="small muted">Un certificat déjà publié au registre officiel y reste.</p>
+      <label class="form-label" for="sup-mat">Pour confirmer, écrivez le matricule <b class="mono">{{ $s->matricule }}</b></label>
+      <input id="sup-mat" class="form-control mono @error('confirmation') is-invalid @enderror" autocomplete="off" wire:model="confirmation" wire:keydown.enter="supprimerCompte">
+      @error('confirmation')<div class="invalid-feedback">{{ $message }}</div>@enderror
+      <x-slot:footer><button type="button" class="btn btn-ghost" wire:click="closeModal">Annuler</button><button type="button" class="btn btn-danger" wire:click="supprimerCompte" wire:loading.attr="disabled"><i class="fa-solid fa-trash"></i>Supprimer définitivement</button></x-slot:footer>
+    </x-modal>
+  @endif
 </div>

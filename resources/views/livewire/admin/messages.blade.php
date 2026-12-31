@@ -21,7 +21,7 @@
     <x-panel title="Abonnés à la newsletter" :p0="true">
       <x-slot:tools><button class="btn btn-ghost btn-sm" wire:click="exporter"><i class="fa-solid fa-file-csv"></i>Exporter (CSV)</button></x-slot:tools>
       @forelse ($subscribers as $s)
-        <div class="row-item"><span class="icon-sq"><i class="fa-solid fa-envelope"></i></span><div class="ri-main"><div class="ri-t">{{ $s->email }}</div></div><span class="small muted">{{ $s->created_at->translatedFormat('j M Y') }}</span></div>
+        <div class="row-item"><span class="icon-sq"><i class="fa-solid fa-envelope"></i></span><div class="ri-main"><div class="ri-t">{{ $s->name ?: $s->email }}</div><div class="ri-s">{{ $s->name ? $s->email : '' }}{{ $s->unsubscribed_at ? ' désabonné le '.$s->unsubscribed_at->translatedFormat('j M Y') : '' }}</div></div><span class="small muted">{{ $s->created_at->translatedFormat('j M Y') }}</span></div>
       @empty
         <div class="p-4"><x-empty title="Aucun abonné pour le moment" /></div>
       @endforelse

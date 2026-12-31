@@ -139,10 +139,11 @@ class FormController extends Controller
     public function desinscriptionNewsletter(Request $request)
     {
         $email = strtolower(trim((string) $request->query('email')));
-        $abonne = $email !== '' ? NewsletterSubscriber::where('email', $email)->first() : null;
-        $ok = $abonne && hash_equals($abonne->jeton(), (string) $request->query('jeton'));
+        // Un contact relancé sans être abonné peut aussi se retirer : son adresse est gardée comme désabonnée, pour ne plus jamais lui écrire.
+        $abonne = NewsletterSubscriber::firstOrNew(['email' => $email]);
+        $ok = $email !== '' && hash_equals($abonne->jeton(), (string) $request->query('jeton'));
         if ($ok) {
-            $abonne->update(['unsubscribed_at' => now()]);
+            $abonne->fill(['unsubscribed_at' => now()])->save();
         }
 
         return view('site.newsletter-desinscription', ['ok' => $ok, 'email' => $ok ? $email : null]);

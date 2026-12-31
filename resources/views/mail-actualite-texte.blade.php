@@ -1,11 +1,11 @@
-{{ $titre }}
-{{ $categorie }} · École Virtuelle des Créatifs
+{!! $titre !!}
+{!! $categorie !!}
 
-{{ $chapeau }}
+{!! $chapeau !!}
 
-Lire l'article : {{ $articleUrl }}
+{!! $bouton ?? 'Lire l’article' !!} : {!! $articleUrl !!}
 
 ---
-Vous recevez cet e-mail car vous êtes abonné à la newsletter de l'EVC.
-Se désabonner : {{ $desinscriptionUrl }}
+{!! $motif ?? 'Vous recevez cet e-mail car vous êtes abonné à la newsletter de l’EVC.' !!}
+Se désabonner : {!! $desinscriptionUrl !!}
 © {{ date('Y') }} École Virtuelle des Créatifs. Tous droits réservés.

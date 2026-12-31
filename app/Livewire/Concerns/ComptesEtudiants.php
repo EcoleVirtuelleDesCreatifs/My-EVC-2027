@@ -6,7 +6,6 @@ use App\Models\AuditLog;
 use App\Models\Student;
 use App\Notifications\CompteActive;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Facades\Storage;
 
 /** Actions de cycle de vie d'un compte étudiant : suspension/réactivation et suppression définitive. */
 trait ComptesEtudiants
@@ -38,17 +37,12 @@ trait ComptesEtudiants
         $this->toast($new === 'suspendu' ? 'Compte désactivé : '.$s->user->name.' ne peut plus se connecter.' : 'Compte réactivé : '.$s->user->name.' peut à nouveau se connecter.', $new === 'suspendu' ? 'warn' : 'ok');
     }
 
-    /** Suppression définitive : utilisateur + étudiant + échéancier, versements, présences, projets et certificats (cascades). */
+    /** Suppression définitive du compte et de tout ce qui appartient à l'étudiant. */
     public function supprimer(int $id): void
     {
         abort_unless(auth()->user()->can('admin.etudiants'), 403);
         $s = Student::with('user')->findOrFail($id);
-        $trace = $s->matricule.' — '.$s->user->name;
-        if ($s->user->avatar_path) {
-            Storage::disk('public')->delete($s->user->avatar_path);
-        }
-        $s->user->delete();
-        AuditLog::record('Compte étudiant supprimé définitivement', $trace);
+        $trace = app(\App\Services\SuppressionEtudiant::class)->supprimer($s);
         $this->toast('Supprimé définitivement : '.$trace.'.', 'warn');
     }
 }
