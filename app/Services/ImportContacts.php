@@ -65,7 +65,7 @@ class ImportContacts
                 $n['preinscriptions']++;
             }
             AuditLog::record('Contacts importés', collect($n)->map(fn ($v, $k) => $k.' : '.$v)->implode(', '));
-            \Illuminate\Support\Facades\Cache::forget('evc-en-chiffres');
+            \Illuminate\Support\Facades\Cache::forget(\App\Support\StatsGlobales::CACHE);
 
             return $n;
         });

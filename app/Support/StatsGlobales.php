@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Cache;
 /** « L'EVC en chiffres » : ancienne plateforme et MY EVC réunies, chaque personne comptée une seule fois. */
 class StatsGlobales
 {
-    public const CACHE = 'evc-en-chiffres';
+    public const CACHE = 'evc-en-chiffres-periodes';
 
     /** Années antérieures aux bases de données, complétées à la main : [2023 => ['apprenants' => 400, 'projets' => 900, 'certificats' => 60]]. */
     private const ANNEES = 'chiffres_annees';

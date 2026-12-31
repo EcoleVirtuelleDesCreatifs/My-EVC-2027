@@ -15,5 +15,5 @@ for f in $N; do mkdir -p "${f%/*}"; cp "$SRC/$f" "$f"; done
 for f in $M; do cp "$SRC/$f" "$f"; done
 [ ! -f bootstrap/cache/config.php ] || php artisan config:cache
 [ ! -f bootstrap/cache/routes-v7.php ] || php artisan route:cache
-php artisan cache:forget evc-en-chiffres; php artisan view:clear; php artisan view:cache
+php artisan view:clear; php artisan view:cache
 echo "INSTALLE"
