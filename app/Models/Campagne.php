@@ -14,6 +14,8 @@ class Campagne extends Model
 {
     protected $guarded = ['id'];
 
+    protected $attributes = ['canal' => 'email'];
+
     protected $casts = ['publics' => 'array', 'stopped_at' => 'datetime'];
 
     public function envois(): HasMany

@@ -112,6 +112,7 @@ class Menu
         $groups = [
             ['', [
                 ['admin.dashboard', 'Tableau de bord', 'fa-chart-pie', null, 'dashboard'],
+                ['admin.chiffres', 'EVC en chiffres', 'fa-chart-column', null, 'dashboard'],
                 ['admin.audience', 'Audience du site', 'fa-chart-line', null, 'dashboard'],
                 ['admin.marketing', 'Marketing', 'fa-bullhorn', null, 'parametres'],
                 ['myevc.messagerie', 'Messagerie', 'fa-message', fn () => Conversation::unreadCount($u), null],

@@ -82,11 +82,15 @@ class ContactsTest extends TestCase
         $s->update(['country' => 'Côte d\'Ivoire']);
         Contact::create(['email' => mb_strtolower($s->user->email), 'country' => 'Guinée', 'formations' => ['CM'], 'origines' => ['ancien_etudiant']]);   // même personne
         Contact::create(['email' => 'b@example.test', 'country' => 'Mali', 'formations' => ['DG'], 'origines' => ['ancien_etudiant', 'programme']]);
+        $this->travelTo('2026-12-31 10:00:00');
         $x = StatsGlobales::tout();
         $this->assertSame([2, 1, 1130, 851, 1], [$x['etudiants'], $x['actifs'], $x['projets'], $x['valides'], $x['programmes']]);
         $this->assertSame(['DG' => 2, 'CM' => 1], $x['formations']->pluck('etudiants', 'code')->only(['DG', 'CM'])->all());
         $this->assertSame(3, $x['pays']->count());
-        $r = $this->actingAs($this->makeStaff('Super Administrateur'))->get(route('admin.dashboard'))->assertOk()->assertSee('L’EVC en chiffres')->assertSee('1 130')->assertSee('Projets par formation');
+        $r = $this->actingAs($this->makeStaff('Super Administrateur'))->get(route('admin.dashboard'))->assertOk()->assertSee('EVC en chiffres')->assertSee('1 130')->assertSee('Voir le détail');
+        $page = $this->get(route('admin.chiffres'))->assertOk()->assertSee('projets confiés à nos étudiants')->assertSee('Mois le plus actif : septembre 2026, avec 164 projets')->assertSee('Où en sont les projets')->assertSee('988')->assertSee('La vie sur MY EVC');
+        Livewire::test(\App\Livewire\Admin\Chiffres::class)->call('exporter')->assertFileDownloaded('evc-en-chiffres-'.now()->format('Y-m-d').'.csv');
+        $this->assertSame(1130, $x['mois']->sum(fn ($m) => array_sum($m)));
         foreach (['IVOIRIEN' => 'Côte d’Ivoire', 'Guineen' => 'Guinée', 'Nigerienne' => 'Niger', 'Nigeria' => 'Nigéria', 'USA' => 'États-Unis', 'Homme' => null, 'IVOIRIENNE SENEGALAISE BURKINABE' => 'Côte d’Ivoire'] as $a => $b) {
             $this->assertSame($b, Pays::nom($a), $a);
         }

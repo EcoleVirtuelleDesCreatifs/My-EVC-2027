@@ -1,5 +1,5 @@
 #!/bin/bash
-# Contacts : diffusion WhatsApp assistée et photos.
+# Contacts : diffusion WhatsApp assistée et photos. Page « EVC en chiffres ». Notifications ouvertes rangées.
 # Sans argument : contrôle seul. Ajoute une colonne à « campagnes » et deux à « campagne_envois ».
 set -euo pipefail
 SRC="$(cd "${0%/*}/.." && pwd)"; APP="${EVC_APP:-$HOME/htdocs/evc}"; BASE=a244edb

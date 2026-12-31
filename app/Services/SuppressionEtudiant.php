@@ -60,7 +60,7 @@ class SuppressionEtudiant
         if ($avatar) {
             Storage::disk('public')->delete($avatar);
         }
-        Cache::forget('stats-globales');
+        Cache::forget('evc-en-chiffres');
         AuditLog::record('Compte étudiant supprimé définitivement', $trace);
 
         return $trace;

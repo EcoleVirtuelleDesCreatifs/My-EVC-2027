@@ -309,6 +309,23 @@ class ModulesTest extends TestCase
         }
     }
 
+    public function test_une_notification_ouverte_quitte_la_liste_et_se_retrouve(): void
+    {
+        $admin = $this->makeStaff('Super Administrateur');
+        $autre = $this->makeStaff('Super Administrateur');
+        $admin->notify(new \App\Notifications\Avis('Dossier reçu', 'Awa a postulé', '/myevc/admin'));
+        $admin->notify(new \App\Notifications\Avis('Paiement reçu', '10 000 FCFA'));
+        $autre->notify(new \App\Notifications\Avis('Privée', 'Autre personne'));
+        $id = fn ($t) => $admin->notifications()->get()->first(fn ($n) => $n->data['title'] === $t)->id;
+        $page = fn () => Livewire::actingAs($admin)->test(\App\Livewire\Shared\Notifications::class);
+        $page()->assertSee('Dossier reçu')->assertDontSee('Déjà ouvertes (')->call('ouvrir', $id('Dossier reçu'))->assertRedirect('/myevc/admin');
+        $page()->assertDontSee('Awa a postulé')->assertSee('Paiement reçu')->assertSee('Déjà ouvertes (1)')->call('ranger', $id('Paiement reçu'))->assertSee('Vous êtes à jour')
+            ->set('vue', 'ouvertes')->assertSee('Awa a postulé')->assertSee('Paiement reçu')->assertDontSee('Autre personne')->call('remettre', $id('Dossier reçu'))->assertDontSee('Awa a postulé')
+            ->set('vue', 'nouvelles')->assertSee('Awa a postulé');
+        $page()->call('ranger', $autre->notifications()->first()->id);
+        $this->assertNull($autre->notifications()->first()->read_at, 'Jamais celle d’un autre.');
+    }
+
     public function test_compteurs_menu_synchronises_apres_reception_et_lecture(): void
     {
         $s = $this->makeStudent(['DG']);

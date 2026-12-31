@@ -224,6 +224,7 @@ Route::prefix('myevc')->group(function () {
             Route::get('/actualites', Admin\Actualites::class)->middleware('can:admin.actualites')->name('actualites');
             Route::get('/actualites/nouvelle', Admin\ActualiteEditeur::class)->middleware('can:admin.actualites')->name('actualite.nouvelle');
             Route::get('/actualites/{id}/modifier', Admin\ActualiteEditeur::class)->whereNumber('id')->middleware('can:admin.actualites')->name('actualite.modifier');
+            Route::get('/evc-en-chiffres', Admin\Chiffres::class)->middleware('can:admin.dashboard')->name('chiffres');
             Route::get('/contacts', Admin\Contacts::class)->middleware('can:admin.messages')->name('contacts');
             Route::get('/messages', Admin\Messages::class)->middleware('can:admin.messages')->name('messages');
             Route::get('/certificats', Admin\Certificats::class)->middleware('can:admin.certificats')->name('certificats');
