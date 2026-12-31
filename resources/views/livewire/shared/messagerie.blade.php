@@ -1,4 +1,4 @@
-<div class="msg-app {{ $c ? 'has-thread' : '' }}" wire:poll.5s.visible="actualiser(document.visibilityState === 'visible')" x-data="{ soundEnabled: window.evcMessageSoundsEnabled() }" x-on:message-sound-setting.window="soundEnabled = $event.detail.enabled" x-on:visibilitychange.document="if (document.visibilityState === 'visible') $wire.actualiser(true)">
+<div class="msg-app {{ $c || $cible ? 'has-thread' : '' }}" wire:poll.5s.visible="actualiser(document.visibilityState === 'visible')" x-data="{ soundEnabled: window.evcMessageSoundsEnabled() }" x-on:message-sound-setting.window="soundEnabled = $event.detail.enabled" x-on:visibilitychange.document="if (document.visibilityState === 'visible') $wire.actualiser(true)">
   <aside class="msg-list panel">
     <div class="px-3 pt-3 d-flex flex-wrap gap-2">
       <button type="button" class="btn btn-ghost btn-sm" x-on:click="window.evcToggleMessageSounds()" x-bind:aria-pressed="soundEnabled" aria-label="Activer ou couper les sonneries"><i class="fa-solid" x-bind:class="soundEnabled ? 'fa-volume-high' : 'fa-volume-xmark'" aria-hidden="true"></i><span x-text="soundEnabled ? 'Sonneries activées' : 'Activer les sonneries'">Sonneries activées</span></button>
@@ -9,6 +9,23 @@
       <label class="search-field flex-grow-1 mb-0"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" placeholder="Rechercher…" wire:model.live.debounce.300ms="recherche"></label>
       <button class="btn btn-primary btn-icon d-sm-none" wire:click="ouvrirNouveau" aria-label="Nouveau message"><i class="fa-solid fa-pen"></i></button>
     </div>
+    @if ($equipe)
+      <div class="msg-volets" role="tablist"><button type="button" role="tab" aria-selected="{{ $volet !== 'etudiants' ? 'true' : 'false' }}" wire:click="$set('volet','conversations')">Conversations</button><button type="button" role="tab" aria-selected="{{ $volet === 'etudiants' ? 'true' : 'false' }}" wire:click="$set('volet','etudiants')">Étudiants <span>{{ $nEtudiants }}</span></button></div>
+    @endif
+    @if ($equipe && $volet === 'etudiants')
+      @if ($formations->count() > 1)<div class="px-3 pb-3 border-bottom"><select class="form-select" wire:model.live="formation" aria-label="Formation"><option value="">Toutes les formations</option>@foreach ($formations as $f)<option value="{{ $f->code }}">{{ $f->short_name }}</option>@endforeach</select></div>@endif
+      <div class="msg-items">
+        @forelse ($etudiants as $x)
+          <button type="button" class="msg-item msg-etu {{ $cible?->id === $x->id || ($c && $c->participants->count() === 2 && $c->participants->contains('id', $x->id)) ? 'on' : '' }}" wire:click="ecrire({{ $x->id }})" wire:key="etu-{{ $x->id }}" title="Écrire à {{ $x->name }}">
+            <x-avatar :src="$x->avatarUrl() ?? $x->student->photoUrl()" :name="$x->name" :size="64" />
+            <span class="mi-main"><b>{{ $x->name }}</b><span class="mi-prev">{{ $x->student->formations->pluck('short_name')->implode(', ') }}</span><x-tag-eligibilite :s="$x->student" /></span>
+            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+          </button>
+        @empty
+          <div class="p-4"><x-empty title="Aucun étudiant ici" text="Effacez la recherche ou changez de formation." /></div>
+        @endforelse
+      </div>
+    @else
     <div class="msg-items">
       @forelse ($list as $conv)
         @php($others = $conv->participants->where('id', '!=', $u->id))
@@ -24,6 +41,7 @@
         <div class="p-4"><x-empty title="Aucune conversation" text="Écrivez à vos formateurs ou à l'équipe de l'école."><button class="btn btn-primary btn-sm" wire:click="ouvrirNouveau">Nouveau message</button></x-empty></div>
       @endforelse
     </div>
+    @endif
   </aside>
 
   <section class="msg-thread panel">
@@ -61,8 +79,23 @@
         </div>
         <button class="btn btn-primary btn-icon" type="submit" wire:loading.attr="disabled" wire:target="envoyer,piece" aria-label="Envoyer"><i class="fa-solid fa-paper-plane"></i></button>
       </form>
+    @elseif ($cible)
+      <header class="mt-head">
+        <button class="btn btn-quiet btn-icon d-md-none" wire:click="fermer" aria-label="Retour"><i class="fa-solid fa-arrow-left"></i></button>
+        <div class="mt-who"><b>{{ $cible->name }}</b><small>{{ $cible->roleLabel() }}</small></div>
+      </header>
+      <div class="mt-body d-flex align-items-center justify-content-center"><p class="muted text-center mb-0">Écrivez votre premier message à {{ explode(' ', $cible->name)[0] }}.<br>Il le recevra dans son espace, avec une notification.</p></div>
+      <form class="mt-compose" wire:submit="envoyer">
+        <label class="btn btn-quiet btn-icon mb-0" title="Joindre un fichier"><i class="fa-solid fa-paperclip"></i><input type="file" class="d-none" wire:model="piece"></label>
+        <div class="flex-grow-1">
+          @if ($piece)<span class="file-chip mb-1"><i class="fa-solid fa-paperclip"></i>{{ $piece->getClientOriginalName() }}<button type="button" class="btn-close ms-1" style="font-size:9px" wire:click="$set('piece', null)" aria-label="Retirer"></button></span>@endif
+          <textarea class="form-control @error('texte') is-invalid @enderror" rows="1" placeholder="Votre message…" wire:model="texte" x-data x-on:keydown.enter="if (!$event.shiftKey) { $event.preventDefault(); $wire.envoyer() }"></textarea>
+          @error('texte')<div class="invalid-feedback">{{ $message }}</div>@enderror @error('piece')<div class="small text-danger">{{ $message }}</div>@enderror
+        </div>
+        <button class="btn btn-primary btn-icon" type="submit" wire:loading.attr="disabled" wire:target="envoyer,piece" aria-label="Envoyer"><i class="fa-solid fa-paper-plane"></i></button>
+      </form>
     @else
-      <div class="d-flex h-100 align-items-center justify-content-center p-4"><x-empty title="Sélectionnez une conversation" text="Ou écrivez un nouveau message à un formateur ou à l'équipe de l'école." /></div>
+      <div class="d-flex h-100 align-items-center justify-content-center p-4"><x-empty title="Sélectionnez une conversation" :text="$equipe ? 'Ou ouvrez « Étudiants » et cliquez sur un nom pour lui écrire.' : 'Ou écrivez un nouveau message à un formateur ou à l’équipe de l’école.'" /></div>
     @endif
   </section>
 

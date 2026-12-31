@@ -237,4 +237,24 @@ class SuiviEtudiantTest extends TestCase
         $page->set('resultat', 'reussi')->assertDontSee('8/10 points')->set('resultat', 'arepasser')->assertSee('8/10 points')->assertDontSee('Zoé Pasencore');
         Livewire::actingAs($this->makeStaff('formateur', 'DG'))->test(\App\Livewire\Gestion\Quiz::class)->set('vue', 'resultats')->assertDontSee($a->user->name);
     }
+
+    public function test_messagerie_liste_des_etudiants_et_message_direct(): void
+    {
+        $a = $this->makeStudent(['CM']);
+        $b = $this->makeStudent(['DG']);
+        $b->user->update(['name' => 'Zoé Graphiste']);
+        $admin = $this->makeStaff('Super Administrateur');
+        $M = \App\Livewire\Shared\Messagerie::class;
+        $p = Livewire::actingAs($admin)->test($M)->assertDontSee('Zoé Graphiste')->set('volet', 'etudiants')->assertSee('Zoé Graphiste')->assertSee($a->user->name)
+            ->set('formation', 'DG')->assertDontSee($a->user->name)->assertSee('Zoé Graphiste')
+            ->call('ecrire', $b->user_id)->assertSee('Écrivez votre premier message à Zoé');
+        $this->assertDatabaseCount('conversations', 0);   // rien n'est créé avant l'envoi
+        $p->call('envoyer')->assertHasErrors('texte')->set('texte', 'Bonjour Zoé, où en est votre affiche ?')->call('envoyer')->assertHasNoErrors()->assertSee('où en est votre affiche');
+        $c = \App\Models\Conversation::sole();
+        $this->assertEqualsCanonicalizing([$admin->id, $b->user_id], $c->participants->pluck('id')->all());
+        $p->call('fermer')->call('ecrire', $b->user_id)->assertSet('conversation', $c->id)->set('texte', 'Suite')->call('envoyer');
+        $this->assertDatabaseCount('conversations', 1);   // même conversation la fois suivante
+        Livewire::actingAs($b->user)->test($M)->assertSee('Suite')->assertDontSee('msg-volets', false)->call('ecrire', $a->user_id)->assertForbidden();
+        Livewire::actingAs($this->makeStaff('formateur', 'DG'))->test($M)->set('volet', 'etudiants')->assertSee('Zoé Graphiste')->assertDontSee($a->user->name)->call('ecrire', $a->user_id)->assertStatus(404);
+    }
 }

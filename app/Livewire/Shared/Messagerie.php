@@ -16,6 +16,16 @@ class Messagerie extends Page
     #[Url(as: 'c', except: null)]
     public ?int $conversation = null;
 
+    /** Colonne de gauche : conversations, ou liste des étudiants (équipe et formateurs). */
+    #[Url(except: 'conversations')]
+    public string $volet = 'conversations';
+
+    public string $formation = '';
+
+    /** Étudiant choisi dans la liste, avant le premier message. */
+    #[\Livewire\Attributes\Locked]
+    public ?int $direct = null;
+
     #[\Livewire\Attributes\Locked]
     public int $dernierMessageVu = 0;
 
@@ -68,8 +78,31 @@ class Messagerie extends Page
         return $this->conversation ? Conversation::forUser(auth()->user())->find($this->conversation) : null;
     }
 
+    private function voitEtudiants(): bool
+    {
+        return auth()->user()->space() !== 'etudiant';
+    }
+
+    /** Un clic sur un étudiant : sa conversation à deux si elle existe, sinon un message vierge qui lui est adressé. */
+    public function ecrire(int $userId, MessagingService $svc): void
+    {
+        abort_unless($this->voitEtudiants(), 403);
+        $u = $svc->recipients(auth()->user())->firstWhere('id', $userId);
+        abort_unless($u?->student, 404);
+        $c = Conversation::forUser(auth()->user())->whereHas('participants', fn ($q) => $q->where('users.id', $userId))->has('participants', '=', 2)->first();
+        if ($c) {
+            $this->ouvrir($c->id);
+
+            return;
+        }
+        $this->reset('texte', 'piece', 'conversation');
+        $this->resetErrorBag();
+        $this->direct = $userId;
+    }
+
     public function ouvrir(int $id): void
     {
+        $this->direct = null;
         $this->conversation = $id;
         $this->actualiser();
         $this->reset('texte', 'piece');
@@ -78,15 +111,21 @@ class Messagerie extends Page
 
     public function fermer(): void
     {
-        $this->conversation = null;
+        $this->conversation = $this->direct = null;
     }
 
     public function envoyer(MessagingService $svc): void
     {
-        $c = $this->courante();
-        abort_unless($c, 404);
+        $c = $this->direct ? null : $this->courante();
+        abort_unless($c || $this->direct, 404);
         $this->validate(['texte' => 'required_without:piece|nullable|string|max:5000', 'piece' => 'nullable|file|max:20480'], ['texte.required_without' => 'Écrivez un message ou joignez un fichier.']);
-        $svc->send($c, auth()->user(), trim($this->texte) ?: '📎 '.$this->piece->getClientOriginalName(), $this->piece);
+        $corps = trim($this->texte) ?: '📎 '.$this->piece->getClientOriginalName();
+        if ($c) {
+            $svc->send($c, auth()->user(), $corps, $this->piece);
+        } else {
+            $this->conversation = $svc->start(auth()->user(), [$this->direct], 'Message direct', $corps, $this->piece)->id;
+            $this->direct = null;
+        }
         $this->reset('texte', 'piece');
         $this->dispatch('message-envoye');
         $this->dispatch('menu-actualiser');
@@ -125,10 +164,20 @@ class Messagerie extends Page
         $list = Conversation::forUser($u)->with(['participants', 'lastMessage.user'])
             ->when($this->recherche, fn ($q) => $q->where(fn ($w) => $w->where('subject', 'like', "%{$this->recherche}%")
                 ->orWhereHas('participants', fn ($p) => $p->where('name', 'like', "%{$this->recherche}%"))))->take(60)->get();
-        $c = $this->courante()?->load(['messages.user', 'participants']);
-        $recipients = $this->nouveau ? $svc->recipients($u)->filter(fn ($r) => ! $this->filtreDest || str_contains(mb_strtolower($r->name.' '.$r->roleLabel()), mb_strtolower($this->filtreDest)))->take(40) : collect();
+        $etudiants = collect();
+        $formations = collect();
+        if ($this->voitEtudiants()) {
+            $tous = $svc->recipients($u)->load('student.formations', 'student.certificates', 'student.user')->filter(fn ($x) => $x->student)->values();
+            $formations = $tous->flatMap(fn ($x) => $x->student->formations)->unique('id')->sortBy('position')->values();
+            $terme = mb_strtolower(trim($this->recherche));
+            $etudiants = $tous->when($this->formation, fn ($l) => $l->filter(fn ($x) => $x->student->formations->contains('code', $this->formation)))
+                ->when($terme !== '', fn ($l) => $l->filter(fn ($x) => str_contains(mb_strtolower($x->name.' '.$x->student->matricule), $terme)))->values();
+        }
+        $cible = $this->direct ? \App\Models\User::with('student.formations')->find($this->direct) : null;
+        $c = $this->direct ? null : $this->courante()?->load(['messages.user', 'participants']);
+        $recipients = $this->nouveau ? $svc->recipients($u)->filter(fn ($r) => ! $this->filtreDest || str_contains(mb_strtolower($r->name.' '.$r->roleLabel()), mb_strtolower($this->filtreDest)))->take(300) : collect();
 
-        return $this->page('livewire.shared.messagerie', compact('list', 'c', 'u', 'recipients'), 'Messagerie', 'MY EVC <span class="sep">›</span> Messagerie',
+        return $this->page('livewire.shared.messagerie', compact('list', 'c', 'u', 'recipients', 'etudiants', 'formations', 'cible') + ['equipe' => $this->voitEtudiants(), 'nEtudiants' => isset($tous) ? $tous->count() : 0], 'Messagerie', 'MY EVC <span class="sep">›</span> Messagerie',
             '<button class="btn btn-primary t-cta" wire:click="ouvrirNouveau"><i class="fa-solid fa-pen"></i>Nouveau message</button>');
     }
 }
