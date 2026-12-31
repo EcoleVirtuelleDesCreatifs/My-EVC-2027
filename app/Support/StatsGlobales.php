@@ -75,7 +75,7 @@ class StatsGlobales
             'projets' => $formations->sum('total'), 'valides' => $formations->sum('valides'), 'encours' => $formations->sum('encours'), 'afaire' => $formations->sum('afaire'), 'anciens' => array_sum(array_map('array_sum', config('historique.projets'))),
             'preinscriptions' => Candidature::count(), 'programmes' => Contact::origine('programme')->count(), 'abonnes' => NewsletterSubscriber::actifs()->count(),
             'certificats' => $certificats->count(), 'certificatsParFormation' => $certificats->countBy(fn ($c) => trim($c['formation']) ?: 'Autre')->sortDesc(), 'mois' => $suite($mois, ['DG' => 0, 'CM' => 0, 'autres' => 0]), 'inscriptionsParMois' => $suite($inscriptions, 0),
-            'inscrits' => count(Inscrits::ids()), 'sansCompte' => Candidature::sansCompte()->count(), 'quiz' => \App\Models\QuizAttempt::whereNotNull('finished_at')->count(), 'videos' => \App\Models\Video::count(), 'articles' => \App\Models\News::published()->count(), 'lecteurs' => (int) \App\Models\News::sum('views'),
+            'inscrits' => count(Inscrits::ids()), 'sansCompte' => Candidature::sansCompte()->count(), 'quiz' => \App\Models\QuizAttempt::whereNotNull('submitted_at')->count(), 'videos' => \App\Models\Video::count(), 'articles' => \App\Models\News::published()->count(), 'lecteurs' => (int) \App\Models\News::sum('views'),
             'offres' => \App\Models\JobLead::count(), 'livres' => (int) \App\Models\ResourcePurchase::where('status', 'valide')->sum('quantity'), 'seances' => Seance::where('starts_at', '<', now())->where('cancelled', false)->count(), 'reco' => RecoProject::count()];
     }
 }
