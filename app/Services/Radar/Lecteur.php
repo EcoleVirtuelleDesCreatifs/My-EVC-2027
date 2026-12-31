@@ -27,7 +27,6 @@ class Lecteur
         'goafrica_cd' => ['Go Africa RD Congo', 'RD Congo', 'https://www.goafricaonline.com/cd/emploi', 'html', 'goafrica', 'afrique'],
         'goafrica_ne' => ['Go Africa Niger', 'Niger', 'https://www.goafricaonline.com/ne/emploi', 'html', 'goafrica', 'afrique'],
         'goafrica_mg' => ['Go Africa Madagascar', 'Madagascar', 'https://www.goafricaonline.com/mg/emploi', 'html', 'goafrica', 'afrique'],
-        'goafrica_td' => ['Go Africa Tchad', 'Tchad', 'https://www.goafricaonline.com/td/emploi', 'html', 'goafrica', 'afrique'],
         'myjobmag_ng' => ['MyJobMag Nigeria', 'Nigeria', 'https://www.myjobmag.com/jobsxml.xml', 'rss', 'rss', 'anglophone'],
         'myjobmag_ke' => ['MyJobMag Kenya', 'Kenya', 'https://www.myjobmag.co.ke/jobsxml.xml', 'rss', 'rss', 'anglophone'],
         'myjobmag_za' => ['MyJobMag South Africa', 'Afrique du Sud', 'https://www.myjobmag.co.za/jobsxml.xml', 'rss', 'rss', 'anglophone'],
@@ -236,13 +235,17 @@ class Lecteur
     /** Flux RSS courant : « Poste at Entreprise », balises job_listing de WordPress, ou simple titre. */
     private static function rss(string $xml, string $zone, string $pays): array
     {
-        $rss = @simplexml_load_string(trim($xml), options: LIBXML_NOCDATA | LIBXML_NONET);
+        $rss = @simplexml_load_string(trim($xml), options: LIBXML_NOCDATA | LIBXML_NONET)
+            ?: @simplexml_load_string(preg_replace('/&(?!#?\w+;)/', '&amp;', trim($xml)), options: LIBXML_NOCDATA | LIBXML_NONET);   // « & » oubliés par certains sites
         $offres = [];
         foreach ($rss->channel->item ?? [] as $i) {
             $jl = @$i->children('job_listing', true);
             $corps = self::texte(html_entity_decode((string) ($i->children('content', true)->encoded ?? '') ?: (string) $i->description, ENT_QUOTES | ENT_HTML5));
             $titre = self::titre(html_entity_decode((string) $i->title, ENT_QUOTES | ENT_HTML5));
             $entreprise = self::court((string) ($jl->company ?? '')) ?? self::court((string) $i->company);
+            if (! $entreprise && preg_match('/^(.{2,80}?) is (?:hiring for a position of|seeking an?)\s+(.{3,})$/iu', $titre, $m)) {
+                [$titre, $entreprise] = [trim($m[2]), self::court($m[1])];
+            }
             if (! $entreprise && $zone !== 'freelance' && preg_match('/^(.{3,}?)(?:\s+(?:at|chez)\s+(?:the\s+)?|\s+Jobs?\s+[–-]\s+)(.{2,})$/iu', $titre, $m)) {
                 [$titre, $entreprise] = [trim($m[1]), self::court($m[2])];
             }

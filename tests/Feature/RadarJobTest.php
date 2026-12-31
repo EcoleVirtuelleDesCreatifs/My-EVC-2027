@@ -150,6 +150,8 @@ class RadarJobTest extends TestCase
         $o = Lecteur::liste('remoteok', json_encode([['legal' => 'x'], ['url' => 'https://remoteok.com/1', 'position' => 'Social Media Manager', 'company' => 'B', 'location' => '', 'epoch' => 1798600000]]));
         $this->assertCount(1, $o);
         $this->assertContains('Télétravail : vérifiez les pays acceptés', Analyste::analyser($o[0])['raisons']);
+        $o = Lecteur::liste('dribbble', $rss('<title>R&D Studio is hiring for a position of Graphic Designer</title><link>https://dribbble.com/jobs/1</link>'))[0];
+        $this->assertSame(['Graphic Designer', 'R&D Studio'], [$o['title'], $o['company']]);
         $o = Lecteur::liste('goafrica_sn', str_replace('/ci/', '/sn/', self::GO))[0];
         $this->assertSame(['Sénégal', 'afrique'], [$o['location'], $o['zone']]);
         $this->assertSame('ci', Lecteur::zone('authenticjobs', "Cote d'Ivoire"));
