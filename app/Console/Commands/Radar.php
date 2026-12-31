@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\JobLead;
-use App\Services\Radar\Lecteur;
 use App\Services\Radar\RadarJob;
+use App\Services\Radar\Reglages;
 use Illuminate\Console\Command;
 
 class Radar extends Command
@@ -23,7 +23,7 @@ class Radar extends Command
         $cles = $this->option('source') ? [$this->option('source')] : $radar->dues();
         $utiles = 0;
         foreach ($cles as $cle) {
-            if (! isset(Lecteur::SOURCES[$cle])) {
+            if (! isset(Reglages::sources()[$cle])) {
                 $this->error('Source inconnue : '.$cle);
 
                 return self::FAILURE;

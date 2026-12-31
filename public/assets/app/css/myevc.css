@@ -827,3 +827,14 @@ img.reco-logo.xl { background: #fff; }
 @media(max-width:767px){.rel-b{max-width:none;width:100%;justify-content:flex-start}}
 .ce-deliv .et-photo{align-self:flex-start}.me-corps .link-evc{text-decoration:underline;text-underline-offset:3px;font-weight:600}
 .ap-col{width:170px}.ap-video{width:148px}
+
+/* Réglages du Radar Job. */
+.rr-metiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}.rr-metier{display:flex;flex-direction:column;padding:18px;border-radius:16px;border:1px solid var(--line,#e2e1ef);background:var(--surface)}.rr-metier>div:last-child{margin-top:auto}.rr-metier.off{opacity:.6}
+.rr-h{display:flex;justify-content:space-between;gap:14px;margin-bottom:8px}.rr-h h3,.rr-st{margin:0;font-size:1.02rem;line-height:1.35}
+.rr legend{font-size:1rem;font-weight:700;margin-bottom:10px}.rr-choix{display:flex;flex-wrap:wrap;gap:10px}.rr-choix label{display:flex;align-items:center;gap:9px;padding:9px 14px;border-radius:11px;background:var(--soft);cursor:pointer}.rr-choix .form-check-input{margin:0}
+.rr-essai{padding:14px 16px;border-radius:12px;font-size:14px}.rr-essai.oui{background:var(--ok-soft)}.rr-essai.non{background:var(--warn-soft,#FFEFCF)}
+
+/* Quiz : résultats par étudiant. Certificats : validation de l'assiduité. */
+.qz-notes{list-style:none;margin:0;padding:0;display:grid;gap:9px}.qz-notes li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;align-items:center;max-width:460px}.qz-notes a{color:var(--fg);font-weight:600;text-decoration:none}.qz-notes a:hover{text-decoration:underline}.qz-notes small{grid-column:1/-1;color:var(--muted)}.qz-moy{font-size:1.2rem}
+.qz-att{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.ce-assid{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:16px;padding:14px 18px;border-radius:14px;background:var(--soft)}.ce-assid p{flex:1 1 320px}

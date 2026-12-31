@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Livewire\Admin\Offres;
 use App\Livewire\Admin\RadarJob;
+use App\Livewire\Admin\RadarReglages;
 use App\Livewire\Etudiant\Offres as OffresEtudiant;
 use App\Models\JobLead;
 use App\Models\JobOffer;
@@ -12,6 +13,7 @@ use App\Notifications\Avis;
 use App\Services\Radar\Analyste;
 use App\Services\Radar\Lecteur;
 use App\Services\Radar\RadarJob as Radar;
+use App\Services\Radar\Reglages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -264,5 +266,86 @@ class RadarJobTest extends TestCase
     public function test_acces_reserve_a_l_administration(): void
     {
         Livewire::actingAs($this->makeStudent()->user)->test(RadarJob::class)->assertForbidden();
+    }
+
+    public function test_reglages_ajouter_un_metier_et_des_mots(): void
+    {
+        $this->assertSame(0, Analyste::analyser(['title' => 'Monteuse vidéo'])['score']);
+        $ancien = JobLead::create(['source' => 'novojob', 'url_hash' => sha1('a'), 'title' => 'Monteur Video (H/F)', 'location' => 'Abidjan', 'score' => 0, 'formations' => [], 'status' => 'nouvelle']);
+        $p = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(RadarReglages::class)->assertSee('Community management et social media')
+            ->call('ouvrirMetier', '')->set('m.nom', 'Montage vidéo')->set('m.mots', 'x')->call('enregistrerMetier')->assertHasErrors('m.mots')
+            ->set('m.mots', "monteur vidéo\nvideo editor, monteuse vidéo")->set('m.competences', 'Premiere Pro')->set('m.formation', 'DG')->call('enregistrerMetier')->assertHasNoErrors()->assertSee('Montage vidéo');
+        $a = Analyste::analyser(['title' => 'Monteuses  Vidéo', 'description' => 'Maîtrise de premiere pro']);
+        $this->assertGreaterThanOrEqual(JobLead::SEUIL, $a['score']);
+        $this->assertContains('DG', $a['formations']);   // ses étudiants seront proposés
+        $this->assertGreaterThan(0, $ancien->fresh()->score);   // reclassé tout de suite
+        $this->assertSame(0, Analyste::analyser(['title' => 'Promonteur vidéos-club'])['score']);
+        $cle = collect(Reglages::metiers())->search(fn ($m) => $m['nom'] === 'Montage vidéo');
+        Livewire::test(RadarJob::class)->set('metier', $cle)->assertSee('Monteur Video');
+
+        $p->call('ouvrirMetier', 'CM')->set('m.mots', 'influenceur')->call('enregistrerMetier');
+        $this->assertSame(['CM'], Analyste::analyser(['title' => 'Influenceuse'])['formations'] ?: Analyste::analyser(['title' => 'Influenceur'])['formations']);
+        $this->assertSame(['CM'], Analyste::analyser(['title' => 'Community Manager'])['formations']);   // les mots d'origine restent
+        $p->call('basculerMetier', 'GIA');
+        $this->assertSame(0, Analyste::analyser(['title' => 'Secrétaire'])['score']);
+        $p->call('supprimerMetier', $cle);
+        $this->assertSame(0, $ancien->fresh()->score);
+        $p->call('supprimerMetier', 'DG')->assertStatus(422);
+    }
+
+    public function test_reglages_regles_de_tri(): void
+    {
+        $n = fn (array $o) => Analyste::analyser($o + ['title' => 'Infographiste'])['score'];
+        Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(RadarReglages::class)->set('g.zones', [])->call('enregistrerRegles')->assertHasErrors('g.zones')
+            ->set('g.zones', ['ci'])->set('g.contrats', ['CDI', 'Stage'])->set('g.exclus', "bénévole")->set('g.note_min', 70)->set('g.minutes_ci', 60)->call('enregistrerRegles')->assertHasNoErrors();
+        $this->assertGreaterThan(0, $n(['contract_type' => 'CDI']));
+        $this->assertGreaterThan(0, $n([]));
+        $this->assertSame(0, $n(['contract_type' => 'Freelance']));
+        $this->assertSame(0, $n(['remote' => true, 'location' => 'Worldwide']));
+        $this->assertSame(0, $n(['title' => 'Infographiste benevole']));
+        $this->assertGreaterThan(0, $n(['contract_type' => 'Freelance', 'manuel' => true]));   // collée par l'équipe : jamais filtrée
+        $this->assertSame(70, JobLead::seuil());
+        $this->assertEqualsCanonicalizing(['goafrica', 'educarriere', 'novojob', 'projobivoire'], app(Radar::class)->dues(99));
+    }
+
+    public function test_reglages_ajouter_un_site(): void
+    {
+        Http::fake([
+            'emplois.test/robots.txt' => Http::response("User-agent: *\nDisallow: /prive\n"),
+            'emplois.test/offres' => Http::response('<nav><a href="/offres/menu-des-offres-emploi">Toutes les offres</a></nav><a href="/offres/1234-infographiste-pao">Infographiste PAO</a><a href="https://autre.test/offre-1234-graphiste">Graphiste ailleurs</a><a href="/offres/1235-chauffeur-poids-lourd">Chauffeur poids lourd</a>'),
+            'emplois.test/offres/1234*' => Http::response('<p>CDI</p><p>Photoshop et Illustrator</p>'),
+            'flux.test/robots.txt' => Http::response('', 404),
+            'flux.test/jobs' => Http::response('<rss><channel><item><title>Secrétaire bilingue</title><link>https://flux.test/j/1</link></item></channel></rss>'),
+            'ferme.test/robots.txt' => Http::response("User-agent: *\nDisallow: /\n"),
+        ]);
+        $admin = $this->makeStaff('Super Administrateur');
+        $p = Livewire::actingAs($admin)->test(RadarReglages::class)->set('site', true);
+        foreach (['http://127.0.0.1/x', 'https://localhost/x', 'https://serveur.interne/x', 'https://u:p@emplois.test/', 'https://emplois.test:8080/'] as $mauvaise) {
+            $p->set('s.nom', 'Essai')->set('s.url', $mauvaise)->call('essayerSite')->assertHasErrors('s.url');
+        }
+        $p->set('s.url', 'emplois.test/offres')->call('essayerSite')->assertHasNoErrors()->assertSee('Le radar sait lire ce site')->assertSee('2 titres lus, dont 1 pour vos métiers')->assertSee('Infographiste PAO')->assertDontSee('Graphiste ailleurs')
+            ->call('ajouterSite')->assertHasNoErrors()->assertSet('site', false);
+        $cle = array_key_last(Reglages::sources());
+        $this->assertSame(['ok', 2, 1, 1], array_slice([...array_values(array_intersect_key(app(Radar::class)->scanner($cle), array_flip(['etat', 'lues', 'nouvelles', 'utiles'])))], 0, 4));
+        $l = JobLead::sole();
+        $this->assertSame(['Infographiste PAO', 'CDI', 'Essai'], [$l->title, $l->contract_type, $l->sourceNom()]);
+
+        $p->set('site', true)->set('s.nom', 'Flux')->set('s.url', 'https://flux.test/jobs')->call('ajouterSite')->assertHasNoErrors();
+        $this->assertSame('rss', collect(Reglages::get('sites'))->firstWhere('nom', 'Flux')['type']);
+        $p->set('site', true)->set('s.nom', 'Doublon')->set('s.url', 'https://flux.test/jobs')->call('ajouterSite')->assertHasErrors('s.url');
+        $p->set('s.nom', 'Fermé')->set('s.url', 'https://ferme.test/jobs')->call('essayerSite')->assertSee('n’autorise pas la lecture automatique')->call('ajouterSite')->assertHasNoErrors();
+        Livewire::test(RadarJob::class)->assertSee('Sites ajoutés par l’équipe')->assertSee('Fermé');
+        $p->call('retirerSite', $cle);
+        $this->assertArrayNotHasKey($cle, Reglages::sources());
+        $this->assertSame('Ajout manuel', $l->fresh()->sourceNom());
+        Livewire::actingAs($this->makeStudent(['DG'])->user)->test(RadarReglages::class)->assertForbidden();
+        $this->actingAs($admin)->get(route('admin.offres', ['vue' => 'reglages']))->assertOk()->assertSee('Métiers recherchés');
+    }
+
+    public function test_regles_des_sites_pour_les_robots(): void
+    {
+        $r = "User-agent: Bad\nDisallow: /\n\nUser-agent: *\nDisallow: /jobs\nAllow: /jobs/public\nDisallow: /*?q=\n";
+        $this->assertSame([false, true, false, true], array_map(fn ($c) => \App\Services\Radar\SiteAjoute::permis($r, $c), ['/jobs/1', '/jobs/public/2', '/a?q=x', '/offres']));
+        $this->assertTrue(\App\Services\Radar\SiteAjoute::permis('', '/x'));
     }
 }

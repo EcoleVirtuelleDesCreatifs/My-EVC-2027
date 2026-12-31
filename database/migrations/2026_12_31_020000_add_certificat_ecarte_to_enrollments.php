@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** Un étudiant peut être écarté du suivi du certificat pour une formation, puis y être remis. */
+/** Par formation suivie : étudiant écarté du suivi du certificat, assiduité validée par l'administration. */
 return new class extends Migration
 {
     public function up(): void
@@ -15,10 +15,13 @@ return new class extends Migration
                 $t->string('certificat_ecarte_motif', 250)->nullable();
             });
         }
+        if (! Schema::hasColumn('enrollments', 'assiduite_validee_at')) {
+            Schema::table('enrollments', fn (Blueprint $t) => $t->timestamp('assiduite_validee_at')->nullable());
+        }
     }
 
     public function down(): void
     {
-        Schema::table('enrollments', fn (Blueprint $t) => $t->dropColumn(['certificat_ecarte_at', 'certificat_ecarte_motif']));
+        Schema::table('enrollments', fn (Blueprint $t) => $t->dropColumn(['certificat_ecarte_at', 'certificat_ecarte_motif', 'assiduite_validee_at']));
     }
 };

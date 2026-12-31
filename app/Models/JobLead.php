@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Services\Radar\Lecteur;
+use App\Services\Radar\Reglages;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -10,6 +10,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class JobLead extends Model
 {
     public const SEUIL = 50;
+
+    /** Note minimale pour « À trier », réglable dans l'administration. */
+    public static function seuil(): int
+    {
+        return (int) Reglages::get('note_min');
+    }
 
     protected $guarded = ['id'];
 
@@ -22,7 +28,7 @@ class JobLead extends Model
 
     public function scopeATrier($q)
     {
-        return $q->where('status', 'nouvelle')->where('score', '>=', self::SEUIL)->enCours();
+        return $q->where('status', 'nouvelle')->where('score', '>=', self::seuil())->enCours();
     }
 
     /** Annonces montrées à l'équipe : nos métiers, plus tout ce qu'elle a déjà classé. */
@@ -33,11 +39,11 @@ class JobLead extends Model
 
     public function scopeZone($q, string $zone)
     {
-        $cles = array_keys(array_filter(Lecteur::SOURCES, fn ($s) => $s[5] === $zone));
+        $cles = array_keys(array_filter(Reglages::sources(), fn ($s) => $s[5] === $zone));
 
         return match ($zone) {
             'teletravail' => $q->where('remote', true)->whereNotIn('source', ['codeur', 'freelancer']),
-            'ci' => $q->where('remote', false)->where(fn ($w) => $w->whereIn('source', $cles)->orWhereNotIn('source', array_keys(Lecteur::SOURCES))),
+            'ci' => $q->where('remote', false)->where(fn ($w) => $w->whereIn('source', $cles)->orWhereNotIn('source', array_keys(Reglages::sources()))),
             default => $q->whereIn('source', $cles),
         };
     }
@@ -49,11 +55,11 @@ class JobLead extends Model
 
     public function sourceNom(): string
     {
-        return Lecteur::SOURCES[$this->source][0] ?? ['linkedin' => 'LinkedIn', 'facebook' => 'Facebook', 'indeed' => 'Indeed', 'emploici' => 'Emploi.ci', 'whatsapp' => 'WhatsApp'][$this->source] ?? 'Ajout manuel';
+        return Reglages::sources()[$this->source][0] ?? ['linkedin' => 'LinkedIn', 'facebook' => 'Facebook', 'indeed' => 'Indeed', 'emploici' => 'Emploi.ci', 'whatsapp' => 'WhatsApp'][$this->source] ?? 'Ajout manuel';
     }
 
     public function ton(): string
     {
-        return $this->score >= 75 ? 'fort' : ($this->score >= self::SEUIL ? 'moyen' : 'faible');
+        return $this->score >= 75 ? 'fort' : ($this->score >= self::seuil() ? 'moyen' : 'faible');
     }
 }

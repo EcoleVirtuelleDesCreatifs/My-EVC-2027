@@ -24,6 +24,11 @@
     @if ($onglet === 'delivres' && $annees->count() > 1)<select class="form-select" wire:model.live="annee" aria-label="Année"><option value="">Toutes les années</option>@foreach ($annees as $an)<option>{{ $an }}</option>@endforeach</select>@endif
   </div>
   @if ($onglet === 'eligibles')
+    @if ($assiduite && $assiduite['reste'] + $assiduite['faits'])
+      <div class="ce-assid"><i class="fa-solid fa-user-check" aria-hidden="true"></i><p class="mb-0">@if ($assiduite['reste'])<b>Assiduité</b> : la condition suit les présences relevées pour {{ $assiduite['reste'] }} étudiant{{ $assiduite['reste'] > 1 ? 's' : '' }}{{ $assiduite['faits'] ? ', et elle est validée par l’administration pour '.$assiduite['faits'] : '' }}.@else<b>Assiduité validée par l’administration</b> pour {{ $assiduite['faits'] > 1 ? 'les '.$assiduite['faits'].' étudiants' : 'l’étudiant' }} en cours de formation.@endif</p>
+        @if ($assiduite['reste'])<button type="button" class="btn btn-ghost btn-sm" wire:click="validerAssiduite" wire:confirm="Valider la condition d’assiduité pour {{ $assiduite['reste'] }} étudiant(s) ? Leurs présences relevées ne changent pas ; la condition est remplie par décision de l’administration.">Valider pour tous</button>@endif
+        @if ($assiduite['faits'])<button type="button" class="btn btn-quiet btn-sm" wire:click="validerAssiduite(false)" wire:confirm="Annuler la validation ? La condition dépendra de nouveau des présences relevées.">Annuler la validation</button>@endif</div>
+    @endif
     <div class="ce-liste" wire:loading.class="wire-loading" wire:target="etat,q,formation,onglet">
       @forelse ($eligibles as $row)
         @php([$s, $f, $e, $acquis] = [$row['s'], $row['f'], $row['e'], array_keys(array_filter($row['e']['checks']))])

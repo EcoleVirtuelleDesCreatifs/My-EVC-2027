@@ -14,7 +14,7 @@ class Analyste
      * Par famille : métier reconnu dans le titre, compétences citées dans le texte,
      * puis titres voisins acceptés seulement si le texte cite au moins une de ces compétences.
      */
-    private const METIERS = [
+    public const METIERS = [
         'DG' => ['/infograph|graphist|graphisme|graphic (design|artist)|design(er|euse)? graphique|(visual|brand|print|layout|packaging|presentation|creative) design|maquettist|\bpao\b|direct(eur|rice) artistique|art director|illustrat(eur|rice|or)\b/iu',
             '/photoshop|illustrator|indesign|figma|canva|adobe|identit[ée] visuelle|charte graphique|affiche|flyer/iu',
             '/^(designer|cr[ée]atif|cr[ée]ative)\b/iu'],
@@ -33,7 +33,20 @@ class Analyste
         $texte = (string) ($o['description'] ?? '');
         $points = 0;
         $formations = $raisons = [];
-        foreach (self::METIERS as $code => [$metier, $outils, $voisin]) {
+        $r = Reglages::tout();
+        $manuel = $o['manuel'] ?? false;   // annonce collée par l'équipe : jamais filtrée
+        $ecart = fn (string $raison) => ['score' => 0, 'formations' => [], 'raisons' => [$raison], 'alerte' => self::alerte($texte)];
+        if (! $manuel && $r['exclus'] && preg_match(Reglages::motif($r['exclus']), $titre, $x)) {
+            return $ecart('Mot exclu dans les réglages : '.trim($x[0]));
+        }
+        if (! $manuel && $r['contrats'] && ($o['contract_type'] ?? null) && ! in_array($o['contract_type'], $r['contrats'], true)) {
+            return $ecart('Type de contrat non retenu : '.$o['contract_type']);
+        }
+        $zoneLue = ($o['remote'] ?? false) && ($o['zone'] ?? '') !== 'freelance' ? 'teletravail' : ($o['zone'] ?? 'ci');
+        if (! $manuel && ! in_array($zoneLue, $r['zones'], true)) {
+            return $ecart('Zone non suivie : '.(Lecteur::ZONES[$zoneLue] ?? $zoneLue));
+        }
+        foreach (Reglages::metiers() as $code => ['metier' => $metier, 'outils' => $outils, 'voisin' => $voisin]) {
             $n = preg_match_all($outils, $texte, $m) ? count(array_unique(array_map('mb_strtolower', $m[0]))) : 0;
             if (preg_match($metier, $titre, $x)) {
                 $formations[] = $code;
@@ -49,9 +62,11 @@ class Analyste
             }
         }
         if (! $formations) {
-            return ['score' => 0, 'formations' => [], 'raisons' => ['Hors des métiers suivis : design graphique, community management, secrétariat'], 'alerte' => self::alerte($texte)];
+            return ['score' => 0, 'formations' => [], 'raisons' => ['Hors des métiers suivis'], 'alerte' => self::alerte($texte)];
         }
 
+        // Un métier ajouté peut être relié à une formation : ses étudiants sont proposés au transfert
+        $formations = array_values(array_unique(array_filter([...$formations, ...array_map(fn ($c) => Reglages::metiers()[$c]['formation'], $formations)])));
         $lieu = (string) ($o['location'] ?? '');
         $zone = $o['zone'] ?? 'ci';
         if (! ($o['remote'] ?? false) && in_array($zone, ['afrique', 'anglophone'], true)) {
@@ -102,7 +117,7 @@ class Analyste
     /** Titre voisin d'un de nos métiers : il faut lire l'annonce pour savoir. */
     public static function aVerifier(string $titre): bool
     {
-        return (bool) array_filter(self::METIERS, fn ($m) => $m[2] && preg_match($m[2], $titre));
+        return (bool) array_filter(Reglages::metiers(), fn ($m) => $m['voisin'] && preg_match($m['voisin'], $titre));
     }
 
     /** Demande d'argent au candidat : signe classique d'une fausse offre. */

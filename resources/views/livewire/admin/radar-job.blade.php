@@ -9,10 +9,11 @@
     <div class="rj-ecran" aria-hidden="true"><i></i>@foreach ($leads->take(5) as $l)<b style="--a:{{ ($l->id * 73) % 360 }}deg;--r:{{ 28 + ($l->id * 31) % 66 }}"></b>@endforeach</div>
     <div class="rj-intro">
       <h2>{{ $compteurs['trier'] ? $compteurs['trier'].' offre'.($compteurs['trier'] > 1 ? 's' : '').' à trier' : 'Rien à trier pour le moment' }}</h2>
-      <p>Le radar relit {{ count($sources) }} sites d’emploi dans le monde et ne garde que trois familles de métiers : design graphique et infographie, community management et social media, assistanat de direction et secrétariat. {{ $aujourdhui }} annonce{{ $aujourdhui > 1 ? 's' : '' }} repérée{{ $aujourdhui > 1 ? 's' : '' }} aujourd’hui.</p>
+      <p>Le radar relit {{ count($sources) }} sites d’emploi dans le monde et garde les offres de vos métiers : {{ mb_strtolower(implode(', ', $formations)) }}. {{ $aujourdhui }} annonce{{ $aujourdhui > 1 ? 's' : '' }} repérée{{ $aujourdhui > 1 ? 's' : '' }} aujourd’hui.</p>
       <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-primary" @click="lancer" :disabled="encours"><i class="fa-solid fa-satellite-dish" :class="encours && 'fa-beat-fade'"></i><span x-text="encours ? 'Lecture de ' + noms[encours] + ' (' + (fait + 1) + ' sur ' + cles.length + ')' : 'Chercher maintenant'">Chercher maintenant</span></button>
         <button type="button" class="btn btn-ghost" wire:click="$set('coller', true)"><i class="fa-solid fa-paste"></i>Coller une annonce</button>
+        <button type="button" class="btn btn-ghost" wire:click="$parent.$set('vue', 'reglages')"><i class="fa-solid fa-sliders"></i>Réglages</button>
       </div>
       <p class="rj-etat" role="status"><span x-show="trouve !== null" x-cloak x-text="trouve ? trouve + ' nouvelle(s) offre(s) utile(s).' : 'Aucune nouvelle offre utile depuis le dernier passage.'"></span><span x-show="trouve === null">{{ $dernier ? 'Dernier passage '.$dernier->diffForHumans().'.' : 'Le radar n’est pas encore passé.' }}</span></p>
     </div>
@@ -20,7 +21,7 @@
 
   @php($zones = \App\Services\Radar\Lecteur::ZONES) @php($pannes = $etats->filter(fn ($e) => $e->active && in_array($e->etat, ['erreur', 'refus'], true))->count())
   <details class="rj-pli" wire:ignore.self>
-    <summary><span><b>{{ count($sources) }} sites lus automatiquement</b><small>{{ $etats->where('etat', 'ok')->count() }} répondent{{ $pannes ? ', '.$pannes.' à revoir' : '' }}. Côte d’Ivoire toutes les 30 minutes, le reste du monde toutes les 2 heures.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+    <summary><span><b>{{ count($sources) }} sites lus automatiquement</b><small>{{ $etats->where('etat', 'ok')->count() }} répondent{{ $pannes ? ', '.$pannes.' à revoir' : '' }}. Côte d’Ivoire toutes les {{ $reglages['minutes_ci'] }} minutes, le reste du monde toutes les {{ $reglages['heures_monde'] }} heure{{ $reglages['heures_monde'] > 1 ? 's' : '' }}.</small></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
     @foreach ($zones as $z => $titre)
       <h3>{{ $titre }}</h3>
       <div class="rj-sources">
@@ -60,7 +61,7 @@
         <div class="rj-corps">
           <h3><button type="button" wire:click="ouvrir({{ $l->id }})" aria-expanded="{{ $ouvert === $l->id ? 'true' : 'false' }}">{{ $l->title }}</button></h3>
           <p class="rj-qui">{{ implode(', ', array_filter([$l->company, $l->location])) ?: 'Entreprise non précisée' }}</p>
-          <div class="rj-tags">@foreach ($l->formations ?? [] as $c)<x-fchip :code="$c" />@endforeach @if ($l->contract_type)<span>{{ $l->contract_type }}</span>@endif @if ($l->remote)<span>Télétravail</span>@endif @if ($l->salary)<span>{{ $l->salary }}</span>@endif</div>
+          <div class="rj-tags">@foreach ($l->formations ?? [] as $c)@if (isset(\App\Services\Radar\Analyste::FAMILLES[$c]))<x-fchip :code="$c" />@elseif (isset($formations[$c]))<span>{{ $formations[$c] }}</span>@endif @endforeach @if ($l->contract_type)<span>{{ $l->contract_type }}</span>@endif @if ($l->remote)<span>Télétravail</span>@endif @if ($l->salary)<span>{{ $l->salary }}</span>@endif</div>
           <p class="rj-quand">{{ $l->sourceNom() }}, repérée {{ $l->created_at->diffForHumans() }}@if ($l->expires_on), <b>limite le {{ $l->expires_on->translatedFormat('j M Y') }}</b>@endif</p>
           @if ($l->alerte)<p class="rj-alerte"><i class="fa-solid fa-triangle-exclamation"></i>{{ $l->alerte }}</p>@endif
         </div>

@@ -200,4 +200,41 @@ class SuiviEtudiantTest extends TestCase
         $s->update(['status' => 'suspendu']);
         $this->assertNull($s->fresh()->relanceSolde());
     }
+
+    public function test_assiduite_validee_pour_tous_par_l_administration(): void
+    {
+        $a = $this->makeStudent(['CM']);
+        $b = $this->makeStudent(['DG']);
+        $f = $a->formations->first();
+        $this->assertFalse($a->certificationChecks($f)['Assiduité d\'au moins 80 %']);
+        $page = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(\App\Livewire\Admin\Certificats::class)->assertSee('Valider pour tous')->call('validerAssiduite');
+        $checks = $a->fresh()->certificationChecks($f);
+        $this->assertTrue($checks['Assiduité validée par l’administration']);
+        $this->assertArrayNotHasKey('Assiduité d\'au moins 80 %', $checks);
+        $this->assertNull($a->fresh()->attendanceRate($f->id));   // aucune présence inventée
+        $this->assertTrue($b->fresh()->certificationChecks($b->formations->first())['Assiduité validée par l’administration']);
+        $this->actingAs($a->user)->get(route('myevc.profil'))->assertSee('Assiduité validée par l’administration');
+        $c = $this->makeStudent(['CM']);   // inscrit après la décision : ses présences comptent
+        $this->assertFalse($c->certificationChecks($f)['Assiduité d\'au moins 80 %']);
+        $page->call('validerAssiduite', false);
+        $this->assertFalse($a->fresh()->certificationChecks($f)['Assiduité d\'au moins 80 %']);
+        $this->assertSame(2, AuditLog::where('action', 'like', '%ssiduité%')->count());
+    }
+
+    public function test_resultats_des_quiz_par_formation(): void
+    {
+        $a = $this->makeStudent(['CM']);
+        $b = $this->makeStudent(['CM']);
+        $b->user->update(['name' => 'Zoé Pasencore']);
+        $f = $a->formations->first()->id;
+        $quiz = fn ($t) => \App\Models\Quiz::create(['formation_id' => $f, 'title' => $t, 'pass_percent' => 60, 'published' => true]);
+        [$x, $y] = [$quiz('Réseaux'), $quiz('Rédaction')];
+        foreach ([[$x, 40], [$x, 80], [$y, 50]] as [$q, $p]) {
+            $q->attempts()->create(['student_id' => $a->id, 'score' => $p / 10, 'total' => 10, 'percent' => $p, 'started_at' => now(), 'submitted_at' => now()]);
+        }
+        $page = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(\App\Livewire\Gestion\Quiz::class)->assertDontSee($a->user->name)->set('vue', 'resultats')
+            ->assertSee('1 étudiant a répondu')->assertSee($a->user->name)->assertSee('8/10 points, réussi, 2 passages')->assertSee('5/10 points, non réussi')->assertSee('65 %')->assertSee('1 étudiant n’a encore répondu à aucun quiz')->assertSee('Zoé Pasencore');
+        $page->set('resultat', 'reussi')->assertDontSee('8/10 points')->set('resultat', 'arepasser')->assertSee('8/10 points')->assertDontSee('Zoé Pasencore');
+        Livewire::actingAs($this->makeStaff('formateur', 'DG'))->test(\App\Livewire\Gestion\Quiz::class)->set('vue', 'resultats')->assertDontSee($a->user->name);
+    }
 }

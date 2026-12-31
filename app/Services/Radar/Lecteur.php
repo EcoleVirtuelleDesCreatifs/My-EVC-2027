@@ -76,7 +76,10 @@ class Lecteur
     /** @return array<int, array<string, mixed>> */
     public static function liste(string $source, string $corps): array
     {
-        [, $pays, , , $lecteur, $zone] = self::SOURCES[$source];
+        [, $pays, $adresse, , $lecteur, $zone] = self::SOURCES[$source] ?? Reglages::sources()[$source];
+        if ($lecteur === 'page' || ! isset(self::SOURCES[$source])) {
+            return self::brut($lecteur, $adresse, $corps, $zone);
+        }
         $offres = match ($lecteur) {
             'goafrica' => self::listeGoAfrica($corps, $pays),
             'educarriere' => self::listeEducarriere($corps),
@@ -94,10 +97,61 @@ class Lecteur
         return array_values($uniques);
     }
 
+    /** Site ajouté dans les réglages : flux RSS, ou page dont on relève les liens qui ressemblent à des annonces. */
+    public static function brut(string $type, string $url, string $corps, string $zone): array
+    {
+        $pays = ['ci' => 'Côte d’Ivoire', 'freelance' => 'Monde entier'][$zone] ?? '';
+        $offres = $type === 'rss' ? self::rss($corps, $zone, $pays) : self::page($corps, $url, $zone, $pays);
+        $uniques = [];
+        foreach ($offres as $o) {
+            if (($o['title'] ?? '') !== '' && str_starts_with($o['url'] ?? '', 'https://')) {
+                $uniques[$o['url']] ??= $o + ['zone' => $zone];
+            }
+        }
+
+        return array_values($uniques);
+    }
+
+    private static function page(string $html, string $url, string $zone, string $pays): array
+    {
+        $html = preg_replace('#<(script|style|nav|header|footer|svg)\b.*?</\1>#si', ' ', $html) ?? '';
+        preg_match_all('#<a\b[^>]*href=["\']([^"\'\#][^"\']*)["\'][^>]*>(.*?)</a>#si', $html, $m, PREG_SET_ORDER);
+        $hote = parse_url($url, PHP_URL_HOST);
+        $loin = in_array($zone, ['teletravail', 'freelance'], true);
+        $r = [];
+        foreach (array_slice($m, 0, 1500) as $x) {
+            $lien = self::adresse(html_entity_decode($x[1]), $url);
+            $titre = self::titre(self::lignes($x[2])[0] ?? '');
+            // Une annonce a sa propre page, sur le même site, avec un titre de plusieurs mots ou un numéro dans l'adresse
+            if (parse_url($lien, PHP_URL_HOST) !== $hote || strlen(trim((string) parse_url($lien, PHP_URL_PATH), '/')) < 8 || mb_strlen($titre) < 8 || mb_strlen($titre) > 160
+                || (! preg_match('/\d{3,}/', $lien) && substr_count(basename((string) parse_url($lien, PHP_URL_PATH)), '-') < 2)) {
+                continue;
+            }
+            $r[] = ['url' => $lien, 'title' => $titre, 'remote' => $loin || self::distance($titre), 'location' => $pays ?: null, 'contract_type' => $zone === 'freelance' ? 'Freelance' : self::contrat($titre)];
+        }
+
+        return $r;
+    }
+
+    /** Adresse complète d'un lien trouvé dans une page. */
+    public static function adresse(string $lien, string $page): string
+    {
+        $u = parse_url($page);
+        $site = $u['scheme'].'://'.$u['host'];
+
+        return match (true) {
+            (bool) preg_match('#^https?://#i', $lien) => $lien,
+            str_starts_with($lien, '//') => 'https:'.$lien,
+            str_starts_with($lien, '/') => $site.$lien,
+            str_starts_with($lien, '?') => $site.($u['path'] ?? '/').$lien,
+            default => $site.rtrim(preg_replace('#[^/]*$#', '', $u['path'] ?? '/'), '/').'/'.$lien,
+        };
+    }
+
     /** Où se passe le travail : zone du site, ou Afrique et Côte d'Ivoire quand un site mondial le précise. */
     public static function zone(string $source, ?string $lieu): string
     {
-        $zone = self::SOURCES[$source][5] ?? 'ci';
+        $zone = (self::SOURCES[$source] ?? Reglages::sources()[$source] ?? [])[5] ?? 'ci';
         if ($zone === 'monde' && $lieu) {
             return preg_match('/ivoir|ivory/iu', $lieu) ? 'ci' : (preg_match(self::AFRIQUE, $lieu) ? 'afrique' : 'monde');
         }
@@ -130,6 +184,8 @@ class Lecteur
                 'contract_type' => self::contrat(self::entre($t, '/Type de contrat\s*/u', '/\n\s*\n|\z/u') ?: ''),
                 'description' => preg_replace('/\A[^\n]{0,40}\n/u', '', (string) self::entre($t, '/Type de contrat\s*/u', '/Postuler|Partager cette|Offres similaires|Annonces similaires/u')),
             ],
+            // Site ajouté : le texte de la page, sans découpage fin
+            '' => ['description' => mb_substr((string) self::entre($t, '/\A/u', '/Offres similaires|Annonces similaires|Partager (?:cette|sur)|Laisser un commentaire/u'), 0, 6000), 'contract_type' => self::contrat(mb_substr($t, 0, 3000)), 'expires_on' => self::date(self::entre($t, '/(?:date limite|limite de dépôt|avant le|expire le)[^\d\n]{0,40}/iu', '/\n/u'))],
             default => [],
         });
     }

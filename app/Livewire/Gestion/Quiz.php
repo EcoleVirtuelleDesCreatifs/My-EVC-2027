@@ -15,6 +15,16 @@ class Quiz extends Page
     #[Url(except: '')]
     public string $formation = '';
 
+    #[Url(except: 'quiz')]
+    public string $vue = 'quiz';
+
+    /** Résultats : reussi, arepasser ou vide. */
+    #[Url(except: '')]
+    public string $resultat = '';
+
+    #[Url(as: 'q', except: '')]
+    public string $cherche = '';
+
     public bool $form = false;
 
     public array $q = [];
@@ -53,6 +63,38 @@ class Quiz extends Page
         $this->form = false;
     }
 
+    /** Par formation : chaque étudiant, sa meilleure note à chaque quiz, sa moyenne et son dernier passage. */
+    private function resultats(): \Illuminate\Support\Collection
+    {
+        $quiz = QuizModel::with(['formation', 'attempts' => fn ($a) => $a->whereNotNull('submitted_at')->select('id', 'quiz_id', 'student_id', 'score', 'total', 'percent', 'submitted_at')])
+            ->when($this->formationsGerees(), fn ($q, $ids) => $q->whereIn('formation_id', $ids))->when($this->formation, fn ($q) => $q->where('formation_id', $this->formation))
+            ->where(fn ($q) => $q->where('published', true)->orWhereHas('attempts', fn ($a) => $a->whereNotNull('submitted_at')))->oldest()->get()->groupBy('formation_id');
+        $terme = mb_strtolower(trim($this->cherche));
+
+        return $quiz->map(function ($liste) use ($terme) {
+            $f = $liste->first()->formation;
+            $essais = $liste->flatMap->attempts->groupBy('student_id');
+            $lignes = \App\Models\Student::with('user', 'formations', 'certificates', 'schedules', 'payments')->where(fn ($q) => $q->whereIn('id', $essais->keys())
+                ->orWhere(fn ($w) => $w->where('status', 'actif')->whereHas('enrollments', fn ($e) => $e->where('formation_id', $f->id))))->get()
+                ->when($terme !== '', fn ($c) => $c->filter(fn ($s) => str_contains(mb_strtolower($s->user->name.' '.$s->matricule), $terme)))
+                ->map(function ($s) use ($liste, $essais) {
+                    $parQuiz = ($essais->get($s->id) ?? collect())->groupBy('quiz_id');
+                    $notes = $liste->filter(fn ($q) => $parQuiz->has($q->id))->map(function ($q) use ($parQuiz) {
+                        $best = $parQuiz[$q->id]->sortByDesc('percent')->first();
+
+                        return ['quiz' => $q, 'percent' => $best->percent, 'score' => $best->score, 'total' => $best->total, 'fois' => $parQuiz[$q->id]->count(), 'reussi' => $best->percent >= $q->pass_percent];
+                    })->values();
+
+                    return ['s' => $s, 'notes' => $notes, 'moyenne' => $notes->isNotEmpty() ? (int) round($notes->avg('percent')) : null, 'dernier' => $parQuiz->flatten(1)->max('submitted_at')];
+                })
+                ->when($this->resultat === 'reussi', fn ($c) => $c->filter(fn ($r) => $r['notes']->isNotEmpty() && $r['notes']->every('reussi')))
+                ->when($this->resultat === 'arepasser', fn ($c) => $c->filter(fn ($r) => $r['notes']->contains('reussi', false)));
+
+            return ['f' => $f, 'n' => $liste->count(), 'passes' => $lignes->filter(fn ($r) => $r['notes']->isNotEmpty())->sortByDesc('moyenne')->values(),
+                'attente' => $this->resultat ? collect() : $lignes->filter(fn ($r) => $r['notes']->isEmpty())->sortBy(fn ($r) => $r['s']->user->name)->values()];
+        })->sortBy(fn ($g) => [$g['f']->position ?? 999, $g['f']->short_name])->values();
+    }
+
     public function render()
     {
         $fids = $this->formationsGerees();
@@ -63,7 +105,7 @@ class Quiz extends Page
             ->map(fn ($qs) => ['f' => $qs->first()->formation, 'items' => $qs])
             ->sortBy(fn ($g) => [$g['f']->position ?? 999, $g['f']->short_name])->values();
 
-        return $this->page('livewire.gestion.quiz', ['groupes' => $groupes, 'formations' => $this->listeFormations()], 'Quiz', $this->filAriane('Quiz'),
+        return $this->page('livewire.gestion.quiz', ['groupes' => $groupes, 'resultats' => $this->vue === 'resultats' ? $this->resultats() : collect(), 'formations' => $this->listeFormations()], 'Quiz', $this->filAriane('Quiz'),
             '<button class="btn btn-primary t-cta" wire:click="creer"><i class="fa-solid fa-plus"></i>Nouveau quiz</button>');
     }
 }

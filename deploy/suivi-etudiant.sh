@@ -1,6 +1,6 @@
 #!/bin/bash
-# Suivi étudiant : éligibilité partout, rappels, écart et image de certificat, registre, relances de solde, aperçu vidéo.
-# Sans argument : contrôle seul. Ajoute deux colonnes à « enrollments », ne supprime rien.
+# Suivi étudiant : éligibilité partout, rappels, écart et image de certificat, registre, relances de solde, aperçu vidéo, réglages du radar, résultats des quiz.
+# Sans argument : contrôle seul. Ajoute trois colonnes à « enrollments », ne supprime rien.
 set -euo pipefail
 SRC="$(cd "${0%/*}/.." && pwd)"; APP="${EVC_APP:-$HOME/htdocs/evc}"; BASE=e7ff3b5
 E='^(README\.md|database/seeders/|tests/|deploy/)'; l() { git -C "$SRC" diff --no-renames --name-only --diff-filter=$1 $BASE HEAD | grep -vE "$E" || true; }

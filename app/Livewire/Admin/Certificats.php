@@ -126,6 +126,24 @@ class Certificats extends Page
         $this->toast($s->user->name.' est de nouveau dans le suivi du certificat.');
     }
 
+    /** Inscriptions des étudiants en cours de formation : celles sur lesquelles porte la validation d'assiduité. */
+    private function inscriptionsEnCours(): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Models\Enrollment::whereIn('student_id', Student::where('status', 'actif')->select('id'))
+            ->when($this->formation, fn ($q) => $q->where('formation_id', $this->formation));
+    }
+
+    /** Valide ou annule la condition d'assiduité pour tous, par décision de l'administration. Les présences relevées ne changent pas. */
+    public function validerAssiduite(bool $valider = true): void
+    {
+        $q = $this->inscriptionsEnCours()->whereNull('assiduite_validee_at', not: ! $valider);
+        $ids = (clone $q)->pluck('student_id')->unique();
+        $q->update(['assiduite_validee_at' => $valider ? now() : null]);
+        $ids->each(fn ($id) => \Illuminate\Support\Facades\Cache::forget('repere-elig:'.$id));
+        AuditLog::record($valider ? 'Assiduité validée par l’administration' : 'Validation de l’assiduité annulée', $ids->count().' étudiant(s)'.($this->formation ? ' — '.Formation::find($this->formation)?->code : ''));
+        $this->toast($valider ? 'Assiduité validée pour '.$ids->count().' étudiant'.($ids->count() > 1 ? 's' : '').'.' : 'La condition d’assiduité dépend de nouveau des présences relevées.');
+    }
+
     public function ouvrirBilan(string $cle): void
     {
         $this->dossier($cle);
@@ -262,6 +280,6 @@ class Certificats extends Page
             ->when($this->annee, fn ($c) => $c->where('annee', $this->annee))
             ->when($terme !== '', fn ($c) => $c->filter(fn ($d) => str_contains(mb_strtolower($d['nom'].' '.$d['matricule'].' '.$d['reference']), $terme)))->values();
 
-        return $this->page('livewire.admin.certificats', ['lecture' => $lecture, 'delivres' => $delivres, 'nDelivres' => $nDelivres, 'annees' => $annees, 'eligibles' => $eligibles, 'donnees' => $this->donneesBilan(), 'cibleEcart' => $this->ecarter ? $this->dossier($this->ecarter) : null, 'compteurs' => $compteurs, 'issued' => $issued, 'formations' => Formation::active()->get()], 'Certificats', 'Administration <span class="sep">›</span> Scolarité <span class="sep">›</span> Certificats');
+        return $this->page('livewire.admin.certificats', ['assiduite' => $this->onglet === 'eligibles' ? ['reste' => $this->inscriptionsEnCours()->whereNull('assiduite_validee_at')->distinct()->count('student_id'), 'faits' => $this->inscriptionsEnCours()->whereNotNull('assiduite_validee_at')->distinct()->count('student_id')] : null, 'lecture' => $lecture, 'delivres' => $delivres, 'nDelivres' => $nDelivres, 'annees' => $annees, 'eligibles' => $eligibles, 'donnees' => $this->donneesBilan(), 'cibleEcart' => $this->ecarter ? $this->dossier($this->ecarter) : null, 'compteurs' => $compteurs, 'issued' => $issued, 'formations' => Formation::active()->get()], 'Certificats', 'Administration <span class="sep">›</span> Scolarité <span class="sep">›</span> Certificats');
     }
 }

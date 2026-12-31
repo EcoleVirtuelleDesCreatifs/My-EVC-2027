@@ -7,10 +7,13 @@
     <ul class="nav nav-tabs mb-3">
       <li class="nav-item"><button class="nav-link {{ $vue === 'radar' ? 'active' : '' }}" wire:click="$set('vue','radar')"><i class="fa-solid fa-satellite-dish me-1"></i>Radar Job EVC @if ($aTrier)<span class="tab-n tn-warn">{{ $aTrier }}</span>@endif</button></li>
       <li class="nav-item"><button class="nav-link {{ $vue === 'offres' ? 'active' : '' }}" wire:click="$set('vue','offres')">Offres de l’école <span class="tab-n">{{ $offres->count() }}</span></button></li>
+      <li class="nav-item"><button class="nav-link {{ $vue === 'reglages' ? 'active' : '' }}" wire:click="$set('vue','reglages')"><i class="fa-solid fa-sliders me-1"></i>Réglages du radar</button></li>
     </ul>
   @endif
   @if ($edition === null && $vue === 'radar')
     <livewire:admin.radar-job />
+  @elseif ($edition === null && $vue === 'reglages')
+    <livewire:admin.radar-reglages />
   @elseif ($edition === null)
     <div class="filters-row mb-3">
       <label class="search-field flex-grow-1 mb-0" style="min-width:220px"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" style="background:var(--surface)" placeholder="Titre ou entreprise…" wire:model.live.debounce.300ms="q" aria-label="Rechercher une offre"></label>

@@ -1,8 +1,36 @@
 <div>
+  <ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><button class="nav-link {{ $vue === 'quiz' ? 'active' : '' }}" wire:click="$set('vue','quiz')">Les quiz</button></li>
+    <li class="nav-item"><button class="nav-link {{ $vue === 'resultats' ? 'active' : '' }}" wire:click="$set('vue','resultats')">Résultats des étudiants</button></li>
+  </ul>
   <div class="filters-row mb-3">
+    @if ($vue === 'resultats')<label class="search-field mb-0" style="min-width:240px"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" style="background:var(--surface)" placeholder="Nom ou matricule…" wire:model.live.debounce.300ms="cherche" aria-label="Rechercher un étudiant"></label>
+      <select class="form-select" wire:model.live="resultat" aria-label="Résultat"><option value="">Tous les résultats</option><option value="reussi">Tout réussi</option><option value="arepasser">Au moins un quiz non réussi</option></select>@endif
     @if ($formations->count() > 1)<select class="form-select" wire:model.live="formation" aria-label="Formation"><option value="">Toutes les formations</option>@foreach ($formations as $f)<option value="{{ $f->id }}">{{ $f->short_name }}</option>@endforeach</select>@endif
     <button class="btn btn-primary d-sm-none" wire:click="creer"><i class="fa-solid fa-plus"></i>Nouveau quiz</button>
   </div>
+  @if ($vue === 'resultats')
+    @forelse ($resultats as $g)
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2 {{ ! $loop->first ? 'mt-4' : '' }}"><x-fchip :code="$g['f']->code" /><h3 class="h6 fw-sb mb-0">{{ $g['f']->short_name }}</h3><span class="small muted">{{ $g['passes']->count() }} étudiant{{ $g['passes']->count() > 1 ? 's ont' : ' a' }} répondu</span></div>
+      <div class="panel tbl" wire:loading.class="wire-loading" wire:target="cherche,resultat,formation"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Étudiant</th><th>Notes obtenues</th><th class="text-end">Moyenne</th><th>Dernier passage</th></tr></thead><tbody>
+        @forelse ($g['passes'] as $r)
+          <tr wire:key="res-{{ $g['f']->id }}-{{ $r['s']->id }}"><td style="min-width:270px"><x-etudiant-cellule :s="$r['s']" /></td>
+            <td style="min-width:300px"><ul class="qz-notes">@foreach ($r['notes'] as $n)<li><a href="{{ gestion_route('quiz.editeur', $n['quiz']) }}" wire:navigate>{{ $n['quiz']->title }}</a><x-pill :tone="$n['reussi'] ? 'ok' : 'bad'" :nodot="true">{{ $n['percent'] }} %</x-pill><small>{{ $n['score'] }}/{{ $n['total'] }} points, {{ $n['reussi'] ? 'réussi' : 'non réussi' }}{{ $n['fois'] > 1 ? ', '.$n['fois'].' passages' : '' }}</small></li>@endforeach</ul>
+              @if ($r['notes']->count() < $g['n'])<div class="small muted">{{ $g['n'] - $r['notes']->count() }} quiz pas encore passé{{ $g['n'] - $r['notes']->count() > 1 ? 's' : '' }}</div>@endif</td>
+            <td class="text-end"><b class="qz-moy">{{ $r['moyenne'] }} %</b></td>
+            <td class="small text-nowrap">{{ $r['dernier']?->translatedFormat('j M Y à H\hi') }}</td></tr>
+        @empty
+          <tr><td colspan="4"><x-empty title="Aucun étudiant ici" :text="$cherche || $resultat ? 'Effacez la recherche ou le filtre.' : 'Les notes apparaîtront dès le premier quiz terminé.'" /></td></tr>
+        @endforelse
+      </tbody></table></div></div>
+      @if ($g['attente']->isNotEmpty())
+        <details class="rj-pli" wire:ignore.self><summary><span><b>{{ $g['attente']->count() }} étudiant{{ $g['attente']->count() > 1 ? 's n’ont' : ' n’a' }} encore répondu à aucun quiz</b></span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+          <div class="qz-att">@foreach ($g['attente'] as $r)<x-etudiant-cellule :s="$r['s']" />@endforeach</div></details>
+      @endif
+    @empty
+      <div class="panel tbl"><x-empty title="Aucun résultat" text="Publiez un quiz : les notes des étudiants s’afficheront ici, formation par formation." /></div>
+    @endforelse
+  @else
   @forelse ($groupes as $g)
     <div class="d-flex align-items-center gap-2 mb-2 {{ ! $loop->first ? 'mt-4' : '' }}"><x-fchip :code="$g['f']->code" /><h3 class="h6 fw-sb mb-0">{{ $g['f']->short_name }}</h3><span class="small muted">{{ $g['items']->count() }} quiz</span></div>
     <div class="panel tbl"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Quiz</th><th class="text-end">Questions</th><th>Paramètres</th><th class="text-end">Passages</th><th class="text-end">Moyenne</th><th>Statut</th><th></th></tr></thead><tbody>
@@ -18,6 +46,7 @@
   @empty
     <div class="panel tbl"><x-empty title="Aucun quiz" text="Créez un quiz pour vérifier les acquis à la fin d'un module." /></div>
   @endforelse
+  @endif
   @if ($form)
     <x-modal title="Nouveau quiz" icon="fa-list-check">
       <div class="row g-3">

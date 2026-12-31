@@ -1,4 +1,4 @@
-<?php /* Essai du Radar Job EVC sur les vrais sites, sans rien enregistrer. */ require getenv('HOME').'/htdocs/evc/vendor/autoload.php'; foreach (['Lecteur', 'Analyste'] as $f) { require __DIR__.'/../app/Services/Radar/'.$f.'.php'; }
+<?php /* Essai du Radar Job EVC sur les vrais sites, sans rien enregistrer. */ require getenv('HOME').'/htdocs/evc/vendor/autoload.php'; foreach (['Lecteur', 'Analyste', 'Reglages'] as $f) { require __DIR__.'/../app/Services/Radar/'.$f.'.php'; } (require getenv('HOME').'/htdocs/evc/bootstrap/app.php')->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 use App\Services\Radar\{Lecteur,Analyste};
 function lire($u){$c=curl_init($u);curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>1,CURLOPT_FOLLOWLOCATION=>1,CURLOPT_TIMEOUT=>20,CURLOPT_USERAGENT=>'RadarJobEVC/1.0 (+https://www.ecolevirtuelledescreatifs.com)']);$r=curl_exec($c);return [curl_getinfo($c,CURLINFO_HTTP_CODE),(string)$r];}
 $voir=$argv[1]??null;

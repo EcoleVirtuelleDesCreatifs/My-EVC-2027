@@ -4,10 +4,10 @@ namespace App\Livewire\Admin;
 
 use App\Models\JobLead;
 use App\Models\JobRadarSource;
-use App\Services\Radar\Analyste;
 use App\Services\Radar\Annuaire;
 use App\Services\Radar\Lecteur;
 use App\Services\Radar\RadarJob as Radar;
+use App\Services\Radar\Reglages;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -59,7 +59,7 @@ class RadarJob extends Component
     /** Appelée site par site depuis l'écran, pour montrer l'avancement. */
     public function scanner(string $cle, Radar $radar): array
     {
-        abort_unless(isset(Lecteur::SOURCES[$cle]), 404);
+        abort_unless(isset(Reglages::sources()[$cle]), 404);
         $s = JobRadarSource::find($cle);
         if ($s && (! $s->active || $s->pause_jusqua?->isFuture() || $s->passage_at?->gt(now()->subMinutes(10)))) {
             return ['nouvelles' => 0, 'utiles' => 0];   // site en pause ou lu il y a moins de dix minutes
@@ -71,7 +71,7 @@ class RadarJob extends Component
 
     public function basculerSource(string $cle): void
     {
-        abort_unless(isset(Lecteur::SOURCES[$cle]), 404);
+        abort_unless(isset(Reglages::sources()[$cle]), 404);
         $s = JobRadarSource::firstOrNew(['cle' => $cle]);
         $s->fill(['active' => ! $s->active, 'pause_jusqua' => null])->save();
     }
@@ -125,12 +125,12 @@ class RadarJob extends Component
             ->latest('id')->paginate(12);
         $etats = JobRadarSource::all()->keyBy('cle');
 
-        return view('livewire.admin.radar-job', [
-            'leads' => $leads, 'etats' => $etats, 'sources' => Lecteur::SOURCES, 'annuaire' => Annuaire::liens($this->metier),
+        return view('livewire.admin.radar-job', ['reglages' => Reglages::tout(),
+            'leads' => $leads, 'etats' => $etats, 'sources' => Reglages::sources(), 'annuaire' => Annuaire::liens($this->metier),
             'compteurs' => ['trier' => JobLead::aTrier()->count()] + JobLead::selectRaw('status, count(*) n')->groupBy('status')->pluck('n', 'status')->all() + ['toutes' => JobLead::visible()->count()],
             'aujourdhui' => JobLead::visible()->where('created_at', '>=', now()->startOfDay())->count(),
             'dernier' => $etats->max('passage_at'),
-            'formations' => Analyste::FAMILLES,
+            'formations' => Reglages::noms(),
         ]);
     }
 }

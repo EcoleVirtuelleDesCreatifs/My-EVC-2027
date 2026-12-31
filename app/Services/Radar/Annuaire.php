@@ -123,9 +123,11 @@ class Annuaire
     /** @return array<string, array<string, string>> */
     public static function liens(string $metier): array
     {
-        [$fr, $en] = self::MOTS[$metier] ?? self::MOTS['DG'];
+        $mot = Reglages::metiers()[$metier]['mots'][0] ?? null;
+        [$fr, $en] = self::MOTS[$metier] ?? ($mot ? [$mot, $mot] : self::MOTS['DG']);
+        $miens = collect(Reglages::get('sites'))->where('type', 'lien')->pluck('url', 'nom')->all();
         $mots = ['{fr}' => rawurlencode($fr), '{en}' => rawurlencode($en), '{ent}' => str_replace(' ', '-', $en)];
 
-        return array_map(fn ($sites) => array_map(fn ($u) => strtr($u, $mots), $sites), self::SITES);
+        return array_map(fn ($sites) => array_map(fn ($u) => strtr($u, $mots), $sites), ($miens ? ['Sites ajoutés par l’équipe' => $miens] : []) + self::SITES);
     }
 }

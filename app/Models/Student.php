@@ -59,7 +59,7 @@ class Student extends Model
 
     public function formations(): BelongsToMany
     {
-        return $this->belongsToMany(Formation::class, 'enrollments')->withPivot(['mode', 'status', 'promotion_id', 'ended_on', 'certificat_ecarte_at', 'certificat_ecarte_motif'])->orderBy('position');
+        return $this->belongsToMany(Formation::class, 'enrollments')->withPivot(['mode', 'status', 'promotion_id', 'ended_on', 'certificat_ecarte_at', 'certificat_ecarte_motif', 'assiduite_validee_at'])->orderBy('position');
     }
 
     public function assignments(): HasMany
@@ -409,10 +409,14 @@ class Student extends Model
         $projectsOk = $projects->isNotEmpty() && $projects->every(fn ($a) => $a->status === 'valide');
         $seancesDone = $this->progress($f->id) >= 100;
 
+        // Décision de l'administration : le relevé de présences garde ses vrais chiffres, et le registre reçoit cet intitulé-ci
+        $assiduite = $this->formations->firstWhere('id', $f->id)?->pivot?->assiduite_validee_at
+            ? ['Assiduité validée par l’administration' => true]
+            : ['Assiduité d\'au moins '.self::MIN_ATTENDANCE.' %' => ($this->attendanceRate($f->id) ?? 0) >= self::MIN_ATTENDANCE];
         $checks = [
             'Formation soldée' => $paid,
             'Tous les projets validés' => $projectsOk,
-            'Assiduité d\'au moins '.self::MIN_ATTENDANCE.' %' => ($this->attendanceRate($f->id) ?? 0) >= self::MIN_ATTENDANCE,
+            ...$assiduite,
             'Toutes les séances réalisées' => $seancesDone,
         ];
         $required = Quiz::where('formation_id', $f->id)->where('published', true)->where('required', true)->with('attempts')->get();

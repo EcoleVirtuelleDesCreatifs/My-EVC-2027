@@ -13,34 +13,42 @@ use Illuminate\Support\Facades\Http;
 /** Passe sur les sites d'emploi, garde les nouveautés, les note et prévient l'équipe. */
 class RadarJob
 {
-    private const FREQUENCE = ['ci' => 30];   // minutes entre deux passages sur un même site, 120 pour les autres pays
-
     private const DETAILS_MAX = 8;     // pages d'annonce ouvertes par passage : on reste discret
 
     /** Sites à relire maintenant, du plus ancien passage au plus récent. */
     public function dues(int $max = 4): array
     {
         $etats = JobRadarSource::all()->keyBy('cle');
+        $reglages = Reglages::tout();
+        $sources = Reglages::sources();
+        $minutes = fn (string $k) => $sources[$k][5] === 'ci' ? $reglages['minutes_ci'] : $reglages['heures_monde'] * 60;
 
-        return collect(array_keys(Lecteur::SOURCES))
-            ->filter(function ($k) use ($etats) {
+        return collect(array_keys($sources))
+            ->filter(fn ($k) => in_array($sources[$k][5], $reglages['zones'], true) || $sources[$k][5] === 'monde' && in_array('teletravail', $reglages['zones'], true))
+            ->filter(function ($k) use ($etats, $minutes) {
                 $s = $etats->get($k);
 
-                return ! $s || ($s->active && ! $s->pause_jusqua?->isFuture() && (! $s->passage_at || $s->passage_at->lte(now()->subMinutes(self::FREQUENCE[Lecteur::SOURCES[$k][5]] ?? 120))));
+                return ! $s || ($s->active && ! $s->pause_jusqua?->isFuture() && (! $s->passage_at || $s->passage_at->lte(now()->subMinutes($minutes($k)))));
             })
-            ->sortBy(fn ($k) => [Lecteur::SOURCES[$k][5] === 'ci' ? 0 : 1, $etats->get($k)?->passage_at?->getTimestamp() ?? 0])->take($max)->values()->all();
+            ->sortBy(fn ($k) => [$sources[$k][5] === 'ci' ? 0 : 1, $etats->get($k)?->passage_at?->getTimestamp() ?? 0])->take($max)->values()->all();
     }
 
     /** @return array{etat:string, message:string, lues:int, nouvelles:int, utiles:int} */
     public function scanner(string $cle): array
     {
-        [$nom, , $adresse, $format] = Lecteur::SOURCES[$cle];
+        [$nom, , $adresse, $format] = Reglages::sources()[$cle];
+        $ajoute = ! isset(Lecteur::SOURCES[$cle]);
         $etat = JobRadarSource::firstOrNew(['cle' => $cle]);
         $r = ['etat' => 'ok', 'message' => '', 'lues' => 0, 'nouvelles' => 0, 'utiles' => 0];
         $pause = null;
         try {
-            $rep = $this->lire($adresse);
-            if (! $rep->successful()) {
+            $rep = $ajoute ? app(SiteAjoute::class)->lire($adresse) : $this->lire($adresse);
+            if ($ajoute && $rep && ! app(SiteAjoute::class)->autorise($adresse)) {
+                $r = ['etat' => 'refus', 'message' => $nom.' n’autorise plus la lecture automatique.'] + $r;
+                $pause = now()->addDay();
+            } elseif (! $rep) {
+                $r = ['etat' => 'erreur', 'message' => $nom.' ne répond pas. Nouvel essai au prochain passage.'] + $r;
+            } elseif (! $rep->successful()) {
                 $refus = in_array($rep->status(), [401, 403, 429], true);
                 $r = ['etat' => $refus ? 'refus' : 'erreur', 'message' => $refus ? $nom.' refuse la lecture automatique pour le moment. Nouvel essai demain.' : $nom.' ne répond pas (code '.$rep->status().').'] + $r;
                 $pause = $refus ? now()->addDay() : null;
@@ -56,7 +64,7 @@ class RadarJob
                 if (! $offres) {
                     $r = ['etat' => 'erreur', 'message' => 'Aucune annonce reconnue : la page de '.$nom.' a peut-être changé.'] + $r;
                 }
-                [$r['nouvelles'], $r['utiles']] = $this->retenir($cle, $offres, $format === 'html');
+                [$r['nouvelles'], $r['utiles']] = $this->retenir($cle, $offres, in_array($format, ['html', 'page'], true));
             }
         } catch (\Throwable $e) {
             report($e);
@@ -88,7 +96,7 @@ class RadarJob
         if ($o['remote'] && ! $o['location']) {
             $o['location'] = 'Monde entier';
         }
-        $a = Analyste::analyser($o);
+        $a = Analyste::analyser($o + ['manuel' => true]);
 
         return JobLead::create($this->colonnes($o, $a) + ['url_hash' => $hash, 'status' => 'gardee']);
     }
@@ -115,7 +123,7 @@ class RadarJob
                     continue;   // la suite au prochain passage
                 }
                 $ouvertes++;
-                $page = rescue(fn () => $this->lire($o['url']), null, false);
+                $page = rescue(fn () => isset(Lecteur::SOURCES[$cle]) ? $this->lire($o['url']) : app(SiteAjoute::class)->lire($o['url']), null, false);
                 if ($page?->successful()) {
                     $o = Lecteur::detail($cle, $page->body()) + $o;   // la zone vient de la liste
                     $a = Analyste::analyser($o);
@@ -128,7 +136,7 @@ class RadarJob
                 continue;   // mémorisée pour ne pas la rouvrir, mais jamais montrée
             }
             $nouvelles++;
-            $utiles += $a['score'] >= JobLead::SEUIL ? 1 : 0;
+            $utiles += $a['score'] >= JobLead::seuil() ? 1 : 0;
         }
 
         return [$nouvelles, $utiles];
@@ -148,7 +156,7 @@ class RadarJob
     {
         $n = 0;
         foreach (JobLead::where('status', 'nouvelle')->lazyById() as $l) {
-            $a = Analyste::analyser(['title' => $l->title, 'description' => $l->description, 'location' => $l->location, 'remote' => $l->remote, 'zone' => Lecteur::zone($l->source, $l->location), 'published_on' => $l->published_on?->toDateString()]);
+            $a = Analyste::analyser(['title' => $l->title, 'description' => $l->description, 'location' => $l->location, 'remote' => $l->remote, 'contract_type' => $l->contract_type, 'zone' => Lecteur::zone($l->source, $l->location), 'published_on' => $l->published_on?->toDateString()]);
             $l->update(['score' => $a['score'], 'formations' => $a['formations'], 'raisons' => $a['raisons']]);
             $n++;
         }
@@ -200,7 +208,7 @@ class RadarJob
     /** Prévient l'équipe sans e-mail, au plus une fois toutes les trois heures : l'alerte compte tout ce qui est arrivé depuis la précédente. */
     public function prevenir(int $utiles): void
     {
-        if ($utiles < 1 || ! Cache::add('radar-job-avis', 1, now()->addHours(3))) {
+        if ($utiles < 1 || ! Reglages::get('alertes') || ! Cache::add('radar-job-avis', 1, now()->addHours(3))) {
             return;
         }
         $neuves = JobLead::aTrier()->where('created_at', '>=', Cache::get('radar-job-depuis', now()->subDay()))->orderByDesc('score');
