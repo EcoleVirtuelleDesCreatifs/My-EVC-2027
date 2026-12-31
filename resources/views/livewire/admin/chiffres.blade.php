@@ -16,7 +16,7 @@
   </nav>
 
   <section class="ch-carte ch-large" wire:loading.class="ch-attente" wire:target="choisir">
-    <header><div><h2>{{ $p['libelle'] }}</h2><p>@if ($tout)Détail enregistré à partir de décembre 2025. Les années d’avant se complètent dans « Année par année ».@elseif ($p['avant'])Comparé à la période précédente de même durée.@else{{ $p['projets'] + $p['etudiants'] + $p['preinscriptions'] ? 'Chiffres enregistrés sur cette période.' : 'Aucune donnée détaillée n’est enregistrée sur cette période.' }}@endif</p></div></header>
+    <header><div><h2>{{ $p['libelle'] }}</h2><p>@if ($tout)Projets et préinscriptions enregistrés à partir de décembre 2025. Les années d’avant sont dans « Année par année ».@elseif ($p['avant'])Comparé à la période précédente de même durée.@else{{ $p['projets'] + $p['etudiants'] + $p['preinscriptions'] ? 'Chiffres enregistrés sur cette période.' : 'Aucune donnée détaillée n’est enregistrée sur cette période.' }}@endif</p></div></header>
     <dl class="ch-kpi">@foreach (['projets' => 'projets', 'valides' => 'projets validés', 'etudiants' => $tout ? 'étudiants dans les dossiers' : 'nouveaux étudiants', 'preinscriptions' => 'préinscriptions', 'certificats' => 'certificats délivrés'] as $k => $l)
       <div><dd>{{ $n($p[$k]) }}</dd><dt>{{ $l }}</dt>@if ($p['avant'])@php($d = $p[$k] - $p['avant'][$k])<small @class(['plus' => $d > 0, 'moins' => $d < 0])>{{ $d > 0 ? '+' : ($d < 0 ? '−' : '') }}{{ $d ? $n(abs($d)) : 'Stable' }} <span>({{ $n($p['avant'][$k]) }} avant)</span></small>@endif</div>@endforeach
       @if ($p['formations']->count())<div><dd>{{ $p['formations']->count() }}</dd><dt>formation{{ $p['formations']->count() > 1 ? 's' : '' }} suivie{{ $p['formations']->count() > 1 ? 's' : '' }}</dt></div>@endif</dl>
@@ -33,8 +33,9 @@
 
   <section class="ch-carte ch-large">
     <header><div><h2>Année par année</h2><p>Cliquez sur une année pour en voir le détail.</p></div><button type="button" class="btn btn-ghost" wire:click="completer"><i class="fa-solid fa-pen"></i>Compléter les années</button></header>
-    <div class="table-responsive"><table class="sg-table"><thead><tr><th scope="col">Année</th><th scope="col">Apprenants</th><th scope="col">Projets</th><th scope="col">Préinscriptions</th><th scope="col">Certificats</th></tr></thead>
-      <tbody>@foreach ($annees as $a => $v)<tr @class(['choisie' => $p['cle'] === (string) $a])><th scope="row"><button type="button" class="ch-lien" wire:click="choisir('{{ $a }}')">{{ $a }}</button></th>@foreach (['apprenants', 'projets', 'preinscriptions', 'certificats'] as $k)<td>@if ($v[$k] !== null){{ $n($v[$k]) }}@elseif ($a > (int) substr(config('historique.debut'), 0, 4))0 @else<span class="ch-manque">{{ $k === 'preinscriptions' ? 'Non suivi' : 'À compléter' }}</span>@endif</td>@endforeach</tr>@endforeach</tbody></table></div>
+    <div class="table-responsive"><table class="sg-table"><thead><tr><th scope="col">Année</th><th scope="col">Apprenants</th><th scope="col">Projets enregistrés</th><th scope="col">Préinscriptions</th><th scope="col">Certificats</th></tr></thead>
+      <tbody>@foreach ($annees as $a => $v)<tr @class(['choisie' => $p['cle'] === (string) $a])><th scope="row"><button type="button" class="ch-lien" wire:click="choisir('{{ $a }}')">{{ $a }}</button></th>@foreach (['apprenants', 'projets', 'preinscriptions', 'certificats'] as $k)<td>@if ($v[$k] !== null){{ $n($v[$k]) }}@elseif ($a > (int) substr(config('historique.debut'), 0, 4))0 @else<span class="ch-manque">{{ in_array($k, ['preinscriptions', 'projets'], true) ? 'Non suivi' : 'À compléter' }}</span>@endif</td>@endforeach</tr>@endforeach</tbody>
+      <tfoot><tr><th scope="row">Total</th>@foreach (['apprenants', 'projets', 'preinscriptions', 'certificats'] as $k)<td>{{ $n(collect($annees)->sum($k)) }}</td>@endforeach</tr></tfoot></table></div>
     @php($classes = collect($annees)->sum('apprenants'))
     @if ($e['apprenants'] > $classes)<p class="ch-note">{{ $n($e['apprenants'] - $classes) }} apprenants sur {{ $n($e['apprenants']) }} ne sont pas encore rattachés à une année.</p>@endif
   </section>
@@ -57,8 +58,10 @@
     @if ($p['pays']->count())<ul class="ch-barres">@foreach ($p['pays'] as $k => $v)<li><span>{{ $k }}</span><i><u style="width:{{ max(1.5, round(100 * $v / $p['pays']->max(), 1)) }}%"></u></i><b>{{ $v }}</b></li>@endforeach</ul>@else<p class="ch-vide">Aucun nouvel étudiant enregistré sur cette période.</p>@endif</section>
   @endif
 
-  <section class="ch-carte"><header><div><h2>Certificats délivrés</h2><p>D’après le registre officiel, à la date de délivrance.</p></div></header>
-    @if ($p['certificats'])<ul class="ch-barres">@foreach ($p['certificatsParFormation'] as $f => $v)<li><span>{{ $f }}</span><i><u style="width:{{ round(100 * $v / $p['certificatsParFormation']->max(), 1) }}%"></u></i><b>{{ $v }}</b></li>@endforeach</ul>@else<p class="ch-vide">Aucun certificat délivré sur cette période.</p>@endif</section>
+  <section class="ch-carte"><header><div><h2>Certificats délivrés</h2><p>Par formation, d’après le registre officiel.</p></div></header>
+    @php($sansFiche = $p['certificats'] - $p['certificatsParFormation']->sum())
+    @if ($p['certificatsParFormation']->count())<ul class="ch-barres">@foreach ($p['certificatsParFormation'] as $f => $v)<li><span>{{ $f }}</span><i><u style="width:{{ round(100 * $v / $p['certificatsParFormation']->max(), 1) }}%"></u></i><b>{{ $v }}</b></li>@endforeach</ul>@else<p class="ch-vide">{{ $sansFiche > 0 ? 'Aucun certificat de cette période n’est dans le registre.' : 'Aucun certificat délivré sur cette période.' }}</p>@endif
+    @if ($sansFiche > 0)<p class="ch-note">{{ $n($sansFiche) }} certificat{{ $sansFiche > 1 ? 's' : '' }} de plus dans le bilan des années, sans fiche dans le registre.</p>@endif</section>
 
   <section @class(['ch-carte', 'ch-large' => ! $tout])><header><div><h2>La vie sur MY EVC</h2><p>{{ $tout ? 'Depuis l’ouverture de la nouvelle plateforme.' : $p['libelle'].'.' }}</p></div></header>
     <ul class="ch-lignes">@foreach (['Séances tenues' => 'seances', 'Quiz passés' => 'quiz', 'Parcours RECO 60' => 'reco', 'Vidéos de la Web TV' => 'videos', 'Offres trouvées par le Radar Job' => 'offres', 'Livres vendus' => 'livres', 'Articles publiés' => 'articles'] as $l => $k)<li><span>{{ $l }}</span><b>{{ $n($p[$k]) }}</b></li>@endforeach

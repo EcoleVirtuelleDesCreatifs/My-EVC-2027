@@ -119,6 +119,13 @@ class ContactsTest extends TestCase
         $this->assertSame([300, 1740, 500, 88, null], [$a[2022]['apprenants'], $a[2023]['apprenants'], $a[2023]['projets'], $a[2025]['projets'], $a[2024]['projets']]);
         $e = StatsGlobales::ecole();
         $this->assertSame([2042, 18, 1630], [$e['apprenants'], $e['pays'], $e['projets']]);
+        // Le bilan fourni par l'école, année par année.
+        $page->call('completer');
+        foreach ([2022 => [450, 95], 2023 => [650, 160], 2024 => [842, 215], 2025 => [98, 12]] as $an => [$ap, $ce]) {
+            $page->set("saisie.$an.apprenants", (string) $ap)->set("saisie.$an.projets", '')->set("saisie.$an.certificats", (string) $ce);
+        }
+        $page->call('enregistrer')->assertHasNoErrors()->call('choisir', 'tout')->assertSee('Non suivi')->assertSee('482')->assertSee('sans fiche dans le registre');
+        $this->assertSame([482, 482, 215], [StatsGlobales::ecole()['certificats'], StatsGlobales::periode('tout')['certificats'], StatsGlobales::periode('2024')['certificats']]);
         Livewire::actingAs($this->makeStaff('formateur', 'DG'))->test(\App\Livewire\Admin\Chiffres::class)->assertForbidden();
     }
 

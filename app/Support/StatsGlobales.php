@@ -193,7 +193,9 @@ class StatsGlobales
         [$cle, $libelle, $de, $a] = self::bornes($cle);
         $dans = fn ($de, $a) => fn ($m) => $de === null || ($m !== null && $m >= $de && $m <= $a);
         $r = ['cle' => $cle, 'libelle' => $libelle, 'de' => $de, 'a' => $a, 'avant' => null] + self::somme($dans($de, $a));
-        if ($cle !== 'tout' && strlen($cle) === 4) {
+        if ($cle === 'tout') {
+            $r['certificats'] = self::ecole()['certificats'];   // années d'avant le registre comprises
+        } elseif (strlen($cle) === 4) {
             $an = self::annees()[(int) $cle];
             $r = ['etudiants' => (int) $an['apprenants'], 'projets' => (int) $an['projets'], 'certificats' => (int) $an['certificats']] + $r;
         }
