@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Services\Radar;
+
+use App\Models\JobLead;
+use App\Models\JobRadarSource;
+use App\Models\User;
+use App\Notifications\Avis;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Http;
+
+/** Passe sur les sites d'emploi, garde les nouveautés, les note et prévient l'équipe. */
+class RadarJob
+{
+    private const FREQUENCE = 30;      // minutes entre deux passages sur un même site
+
+    private const DETAILS_MAX = 8;     // pages d'annonce ouvertes par passage : on reste discret
+
+    /** Sites à relire maintenant, du plus ancien passage au plus récent. */
+    public function dues(int $max = 2): array
+    {
+        $etats = JobRadarSource::all()->keyBy('cle');
+
+        return collect(array_keys(Lecteur::SOURCES))
+            ->filter(function ($k) use ($etats) {
+                $s = $etats->get($k);
+
+                return ! $s || ($s->active && ! $s->pause_jusqua?->isFuture() && (! $s->passage_at || $s->passage_at->lte(now()->subMinutes(self::FREQUENCE))));
+            })
+            ->sortBy(fn ($k) => $etats->get($k)?->passage_at?->getTimestamp() ?? 0)->take($max)->values()->all();
+    }
+
+    /** @return array{etat:string, message:string, lues:int, nouvelles:int, utiles:int} */
+    public function scanner(string $cle): array
+    {
+        [$nom, , $adresse, $format] = Lecteur::SOURCES[$cle];
+        $etat = JobRadarSource::firstOrNew(['cle' => $cle]);
+        $r = ['etat' => 'ok', 'message' => '', 'lues' => 0, 'nouvelles' => 0, 'utiles' => 0];
+        $pause = null;
+        try {
+            $rep = $this->lire($adresse);
+            if (! $rep->successful()) {
+                $refus = in_array($rep->status(), [401, 403, 429], true);
+                $r = ['etat' => $refus ? 'refus' : 'erreur', 'message' => $refus ? $nom.' refuse la lecture automatique pour le moment. Nouvel essai demain.' : $nom.' ne répond pas (code '.$rep->status().').'] + $r;
+                $pause = $refus ? now()->addDay() : null;
+            } else {
+                $offres = Lecteur::liste($cle, $rep->body());
+                $r['lues'] = count($offres);
+                if (! $offres) {
+                    $r = ['etat' => 'erreur', 'message' => 'Aucune annonce reconnue : la page de '.$nom.' a peut-être changé.'] + $r;
+                }
+                [$r['nouvelles'], $r['utiles']] = $this->retenir($cle, $offres, $format === 'html');
+            }
+        } catch (\Throwable $e) {
+            report($e);
+            $r = ['etat' => 'erreur', 'message' => $nom.' n’a pas pu être lu. Nouvel essai au prochain passage.'] + $r;
+        }
+        $etat->fill(['etat' => $r['etat'], 'message' => $r['message'] ?: null, 'lues' => $r['lues'], 'nouvelles' => $r['nouvelles'], 'passage_at' => now(), 'pause_jusqua' => $pause])->save();
+
+        return $r;
+    }
+
+    /** Annonce copiée depuis LinkedIn, Facebook, WhatsApp… par un membre de l'équipe. */
+    public function ajouter(string $texte, ?string $url = null, ?string $titre = null): JobLead
+    {
+        $texte = Lecteur::texte(nl2br(e(trim($texte)), false));
+        $lignes = array_values(array_filter(array_map('trim', explode("\n", $texte))));
+        $url = trim((string) $url) ?: null;
+        $hash = sha1($url ? $this->canonique($url) : 'texte:'.mb_strtolower($texte));
+        if ($deja = JobLead::where('url_hash', $hash)->first()) {
+            return $deja;
+        }
+        $cherche = fn (string $re) => preg_match($re, $texte, $m) ? Lecteur::court($m[1]) : null;
+        $o = ['source' => $this->reseau((string) $url), 'url' => $url,
+            'title' => mb_substr(trim((string) $titre) ?: ($cherche('/(?:poste|intitulé|recrut\w+|recherch\w+)\s*(?::|un\(?e?\)?)\s*([^\n.,]{4,90})/iu') ?? ltrim($lignes[0] ?? 'Offre à compléter', '•-– ')), 0, 190),
+            'company' => $cherche('/(?:entreprise|société|structure|employeur)\s*:\s*([^\n]{2,90})/iu'),
+            'location' => $cherche('/(?:lieu|localisation|ville|zone)\s*(?:du poste|de travail)?\s*:\s*([^\n]{2,90})/iu'),
+            'salary' => $cherche('/(?:salaire|rémunération)\s*:\s*([^\n]{2,90})/iu'),
+            'expires_on' => Lecteur::date($cherche('/(?:date limite|avant le|au plus tard|délai)[^\n\d]{0,40}([^\n]{6,30})/iu')),
+            'contract_type' => Lecteur::contrat($texte), 'remote' => (bool) preg_match('/télétravail|remote|à distance/iu', $texte), 'description' => $texte];
+        if ($o['remote'] && ! $o['location']) {
+            $o['location'] = 'Monde entier';
+        }
+        $a = Analyste::analyser($o);
+
+        return JobLead::create($this->colonnes($o, $a) + ['url_hash' => $hash, 'status' => 'gardee']);
+    }
+
+    /** @return array{0:int, 1:int} nouvelles annonces, dont utiles aux étudiants */
+    private function retenir(string $cle, array $offres, bool $ouvrir): array
+    {
+        $hash = array_map(fn ($o) => sha1($this->canonique($o['url'])), $offres);
+        $connues = JobLead::whereIn('url_hash', $hash)->pluck('url_hash')->flip();
+        $nouvelles = $utiles = $ouvertes = 0;
+        foreach ($offres as $i => $o) {
+            if (isset($connues[$hash[$i]]) || (! empty($o['expires_on']) && $o['expires_on'] < now()->toDateString())) {
+                continue;
+            }
+            $a = Analyste::analyser($o);
+            if ($a['score'] && $ouvrir && $ouvertes < self::DETAILS_MAX) {
+                $ouvertes++;
+                $page = rescue(fn () => $this->lire($o['url']), null, false);
+                if ($page?->successful()) {
+                    $o = Lecteur::detail($cle, $page->body()) + $o;
+                    $a = Analyste::analyser($o);
+                }
+                if (! app()->runningUnitTests()) {
+                    usleep(400000);
+                }
+            }
+            $empreinte = $this->empreinte($o);
+            if ($empreinte && JobLead::where('empreinte', $empreinte)->where('created_at', '>=', now()->subDays(45))->exists()) {
+                continue;   // même poste, même entreprise, déjà vu sur un autre site
+            }
+            JobLead::firstOrCreate(['url_hash' => $hash[$i]], $this->colonnes($o + ['source' => $cle], $a));
+            $nouvelles++;
+            $utiles += $a['score'] >= JobLead::SEUIL ? 1 : 0;
+        }
+
+        return [$nouvelles, $utiles];
+    }
+
+    private function colonnes(array $o, array $a): array
+    {
+        return ['source' => $o['source'], 'url' => $o['url'] ? mb_substr($o['url'], 0, 700) : null, 'empreinte' => $this->empreinte($o), 'title' => $o['title'],
+            'company' => $o['company'] ?? null, 'location' => $o['location'] ?? null, 'remote' => $o['remote'] ?? false, 'contract_type' => $o['contract_type'] ?? null,
+            'salary' => $o['salary'] ?? null, 'description' => isset($o['description']) ? mb_strcut($o['description'], 0, 12000) : null,
+            'published_on' => $o['published_on'] ?? null, 'expires_on' => $o['expires_on'] ?? null,
+            'score' => $a['score'], 'formations' => $a['formations'], 'raisons' => $a['raisons'], 'alerte' => $a['alerte'] ? mb_substr($a['alerte'], 0, 250) : null];
+    }
+
+    private function empreinte(array $o): ?string
+    {
+        return empty($o['company']) ? null : mb_substr(str($o['title'].' '.$o['company'])->slug()->value(), 0, 190);
+    }
+
+    private function canonique(string $url): string
+    {
+        return rtrim(strtolower(preg_replace('/[?#].*$/', '', $url)), '/');
+    }
+
+    private function reseau(string $url): string
+    {
+        $hote = strtolower((string) parse_url($url, PHP_URL_HOST));
+        foreach (['linkedin' => 'linkedin.', 'facebook' => 'facebook.', 'indeed' => 'indeed.', 'emploici' => 'emploi.ci', 'whatsapp' => 'whatsapp.'] as $k => $h) {
+            if (str_contains($hote, $h)) {
+                return $k;
+            }
+        }
+
+        return 'manuel';
+    }
+
+    private function lire(string $url): Response
+    {
+        return Http::withUserAgent('RadarJobEVC/1.0 (+https://www.ecolevirtuelledescreatifs.com)')
+            ->withHeaders(['Accept-Language' => 'fr'])->timeout(20)->connectTimeout(8)->get($url);
+    }
+
+    /** Prévient l'équipe d'un coup, sans e-mail : une seule alerte par passage. */
+    public function prevenir(int $utiles): void
+    {
+        if ($utiles < 1) {
+            return;
+        }
+        $exemples = JobLead::aTrier()->latest('id')->take(2)->pluck('title')->implode(', ');
+        foreach (User::permission('admin.etudiants')->get() as $u) {
+            rescue(fn () => $u->notify(new Avis('Radar Job : '.$utiles.' nouvelle'.($utiles > 1 ? 's' : '').' offre'.($utiles > 1 ? 's' : '').' à trier',
+                $exemples.($utiles > 2 ? '…' : ''), route('admin.offres'), 'fa-satellite-dish', 'info')));
+        }
+    }
+}

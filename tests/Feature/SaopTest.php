@@ -237,4 +237,52 @@ class SaopTest extends TestCase
         $page->assertSeeInOrder(['Dossiers reçus, à étudier', 'Awa Recu', 'Dossiers déjà traités', 'Awa Repondu', 'Awa Eligible']);
         $page->set('etape', 'eligible')->assertDontSee('Dossiers déjà traités');
     }
+
+    public function test_la_liste_montre_le_lieu_et_l_avancement(): void
+    {
+        $this->candidate(['city' => 'Abidjan', 'country' => 'Côte d’Ivoire', 'answers' => ['Commune' => ['Angré']]]);
+        Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(\App\Livewire\Admin\Candidatures::class)
+            ->assertSee('Angré, Abidjan, Côte d’Ivoire')->assertSee('Étape 2 sur 5')->assertSee('ini-liste', false);
+    }
+
+    public function test_relance_automatique_apres_48_heures(): void
+    {
+        Notification::fake();
+        $admin = $this->makeStaff('Super Administrateur');
+        $c = $this->candidate(['stage' => 'recue', 'phone' => '0747259507']);
+        $commence = $this->candidate(['stage' => 'recue', 'email' => 'commence@example.test']);
+        $ancien = $this->candidate(['stage' => 'recue', 'email' => 'ancien@example.test']);
+        foreach ([$c, $commence, $ancien] as $x) {
+            Livewire::actingAs($admin)->test(CandidatureFiche::class, ['candidature' => $x])->call('etape', 'eligible');
+        }
+        \App\Models\AuditLog::where('subject', $ancien->reference)->update(['created_at' => now()->subDays(45)]);
+        $commence->update(['saop_started_at' => now()->subHour()]);
+        auth()->logout();
+        $this->travel(47)->hours();
+        $this->artisan('evc:relances-test')->assertSuccessful();
+        Notification::assertNotSentTo(new AnonymousNotifiable, RelanceQuestionnaire::class);
+        $this->travel(2)->hours();
+        $this->artisan('evc:relances-test')->assertSuccessful();
+        $this->artisan('evc:relances-test')->assertSuccessful();   // une seule fois
+        Notification::assertSentOnDemandTimes(RelanceQuestionnaire::class, 1);
+        Notification::assertSentTo($admin, Avis::class, fn ($n) => $n->title === 'Relance automatique : Awa Kouassi' && $n->url === route('admin.candidature', $c));
+        Livewire::actingAs($admin)->test(CandidatureFiche::class, ['candidature' => $c->fresh()])->assertSee('Relance automatique faite par e-mail')->assertSee('relance automatique envoyée par e-mail')
+            ->call('noterWhatsapp')->assertDontSee('Relance automatique faite par e-mail')->assertSee('2 relances');
+    }
+
+    public function test_une_relance_manuelle_repousse_la_relance_automatique(): void
+    {
+        Notification::fake();
+        $admin = $this->makeStaff('Super Administrateur');
+        $c = $this->candidate(['stage' => 'recue']);
+        $page = Livewire::actingAs($admin)->test(CandidatureFiche::class, ['candidature' => $c])->call('etape', 'eligible')->assertSee('Sans réponse, relance automatique par e-mail');
+        $this->travel(40)->hours();
+        $page->call('relancerMail');
+        $this->travel(10)->hours();
+        $this->artisan('evc:relances-test');
+        Notification::assertSentOnDemandTimes(RelanceQuestionnaire::class, 1);
+        $this->travel(40)->hours();
+        $this->artisan('evc:relances-test');
+        Notification::assertSentOnDemandTimes(RelanceQuestionnaire::class, 2);
+    }
 }

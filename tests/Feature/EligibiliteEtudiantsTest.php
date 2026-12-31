@@ -26,7 +26,7 @@ class EligibiliteEtudiantsTest extends TestCase
         $this->assertSame($s->certificationChecks($f), $e['checks']);
         $this->assertContains('Formation soldée', $e['manque']);
         Livewire::actingAs($admin)->test(Etudiants::class)->assertSee('Éligibilité en cours')->assertSee('Ce qui manque')->assertSee('Formation soldée')
-            ->assertSee('rep-encours', false)->assertSee('width:104px', false);
+            ->assertSee('rep-encours', false)->assertSee('ini-liste', false);
         Livewire::actingAs($admin)->test(EtudiantFiche::class, ['student' => $s])->assertSee('Éligibilité au certificat')->assertSee('Tous les projets validés');
 
         $pret = new class extends Student

@@ -5,9 +5,13 @@ namespace App\Livewire\Admin;
 use App\Livewire\Page;
 use App\Models\Formation;
 use App\Models\JobApplication;
+use App\Models\JobLead;
 use App\Models\JobOffer;
 use App\Models\Student;
 use App\Notifications\Avis;
+use App\Services\Radar\Analyste;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 
 /**
@@ -16,6 +20,14 @@ use Livewire\Attributes\Url;
  */
 class Offres extends Page
 {
+    /** 'radar' : annonces repérées sur le web ; 'offres' : offres de l'école. */
+    #[Url(except: 'radar')]
+    public string $vue = 'radar';
+
+    /** Annonce du radar en cours de transfert. */
+    #[Locked]
+    public ?int $leadId = null;
+
     #[Url(except: '')]
     public string $q = '';
 
@@ -53,6 +65,50 @@ class Offres extends Page
         $this->edition = 0;
     }
 
+    /** Le radar envoie une annonce : le formulaire s'ouvre déjà rempli et mis en page, l'administration relit et choisit les étudiants. */
+    #[On('radar-transferer')]
+    public function transferer(int $lead): void
+    {
+        $l = JobLead::findOrFail($lead);
+        if ($l->status === 'transferee' && $l->offer) {
+            $this->editer($l->offer);
+
+            return;
+        }
+        $this->nouvelle();
+        $this->leadId = $l->id;
+        $this->fill([
+            'title' => $l->title, 'company' => (string) $l->company, 'location' => $l->remote && ! str_contains(mb_strtolower((string) $l->location), 'télétravail') ? mb_substr('Télétravail · '.$l->location, 0, 190) : (string) $l->location,
+            'contract_type' => $l->contract_type ?: 'CDI', 'salary' => mb_substr((string) $l->salary, 0, 120),
+            'description' => Analyste::miseEnPage((string) $l->description, $l->sourceNom()),
+            'external_url' => mb_strlen((string) $l->url) <= 255 ? (string) $l->url : '',
+            'expires_on' => $l->expires_on?->isFuture() ? $l->expires_on->toDateString() : null,
+        ]);
+        $ids = Formation::whereIn('code', $l->formations ?? [])->pluck('id')->map(fn ($i) => (string) $i)->all();
+        if ($ids) {
+            $this->ciblage = 'formations';
+            $this->formationIds = $ids;
+        }
+    }
+
+    /** Étudiants dont la formation correspond à l'annonce, les plus avancés d'abord. */
+    private function recommandes(): \Illuminate\Support\Collection
+    {
+        $codes = $this->leadId ? (JobLead::find($this->leadId)?->formations ?? []) : [];
+
+        return $codes ? Student::with('user', 'formations')->whereIn('status', ['actif', 'certifie'])
+            ->whereHas('formations', fn ($f) => $f->whereIn('formations.code', $codes))
+            ->withCount(['assignments as valides' => fn ($a) => $a->where('status', 'valide')])
+            ->orderByDesc('valides')->limit(40)->get() : collect();
+    }
+
+    public function ajouterRecommandes(): void
+    {
+        foreach ($this->recommandes() as $s) {
+            $this->cibles[$s->id] = $s->user->name.' · '.$s->matricule;
+        }
+    }
+
     public function editer(JobOffer $offer): void
     {
         $this->resetForm();
@@ -85,7 +141,7 @@ class Offres extends Page
     private function resetForm(): void
     {
         $this->reset(['title', 'company', 'location', 'salary', 'description', 'external_url', 'expires_on',
-            'formationIds', 'cibles', 'rechercheEtudiant']);
+            'formationIds', 'cibles', 'rechercheEtudiant', 'leadId']);
         $this->contract_type = 'CDI';
         $this->ciblage = 'tous';
     }
@@ -143,6 +199,10 @@ class Offres extends Page
             $offer->published_at ??= now();
         }
         $offer->save();
+        if ($this->leadId) {
+            JobLead::whereKey($this->leadId)->update(['status' => 'transferee', 'job_offer_id' => $offer->id]);
+            $this->vue = 'offres';
+        }
 
         $offer->targets()->delete();
         $cibleIds = $this->ciblage === 'formations'
@@ -231,10 +291,12 @@ class Offres extends Page
             'offres' => $offres,
             'formations' => Formation::active()->orderBy('position')->get(),
             'resultats' => $resultats,
+            'recommandes' => $this->edition !== null && $this->ciblage === 'etudiants' ? $this->recommandes() : collect(),
+            'aTrier' => JobLead::aTrier()->count(),
             'contrats' => JobOffer::CONTRATS,
             'statuts' => JobOffer::STATUTS,
             'statutsCandidature' => JobApplication::STATUTS,
-        ], 'Offres d’emploi', 'Administration <span class="sep">›</span> Offres d’emploi', $this->edition === null
+        ], $this->vue === 'radar' && $this->edition === null ? 'Radar Job EVC' : 'Offres d’emploi', 'Administration <span class="sep">›</span> Offres d’emploi', $this->edition === null
             ? '<button class="btn btn-primary t-cta" wire:click="nouvelle"><i class="fa-solid fa-plus"></i>Nouvelle offre</button>'
             : null);
     }

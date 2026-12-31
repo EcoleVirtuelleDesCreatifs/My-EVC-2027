@@ -27,7 +27,7 @@ class Candidatures extends Page
     public function render()
     {
         $counts = Candidature::selectRaw('stage, count(*) as n')->groupBy('stage')->pluck('n', 'stage');
-        $items = Candidature::query()
+        $items = Candidature::with('files')
             ->when($this->etape === 'actives', fn ($q) => $q->whereNotIn('stage', ['activee', 'refusee']))
             ->when($this->etape === 'qualifiees', fn ($q) => $q->whereIn('stage', ['eligible', 'test', 'paiement', 'activee']))
             ->when($this->etape === 'saop', fn ($q) => $q->whereNotNull('saop_submitted_at'))

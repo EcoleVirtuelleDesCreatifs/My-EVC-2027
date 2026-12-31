@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Services\Radar;
+
+use App\Support\TexteRiche;
+
+/** Note une offre pour les étudiants de l'EVC : métier, lieu, niveau, fraîcheur, signes d'arnaque. Règles lisibles, sans service payant. */
+class Analyste
+{
+    /** Métiers visés par formation : dans le titre d'abord, dans le texte ensuite. */
+    private const METIERS = [
+        'DG' => ['/infograph|graphist|graphic|graphisme|design(er)? (graphique|ui|ux|web|produit|visuel)|web ?design|\bui\b|\bux\b|motion|directeur artistique|art director|maquettist|illustrat(eur|rice|or)\b|visual design|brand design|product design|d\.?a\.? junior|monteur vid|video edit|photograph|cr[ée]a(tif|tive|teur visuel)/iu',
+            '/photoshop|illustrator|indesign|figma|canva|after effects|premiere pro|adobe|identit[ée] visuelle|charte graphique/iu'],
+        'CM' => ['/communit|social media|r[ée]seaux sociaux|marketing (digital|num)|digital marketing|(charg|responsable|assistant|stagiaire|officer).{0,25}communication|communication (officer|digitale)|content (manager|creator|writer|marketing)|copywrit|r[ée]dact(eur|rice) (web|de contenu)|influenc|webmarket|traffic manager|media buyer|\bseo\b/iu',
+            '/facebook|instagram|tiktok|linkedin|meta ads|calendrier [ée]ditorial|cr[ée]ation de contenu|community|google ads/iu'],
+        'GIA' => ['/secr[ée]tair|secr[ée]tariat|agent de saisie|op[ée]rat(eur|rice) de saisie|data entry|assistant(e|\(e\))? (administrati|de direction|de bureau|polyvalent)|administrative assistant|office assistant|virtual assistant|bureauti|archivist|agent administratif/iu',
+            '/\bword\b|\bexcel\b|powerpoint|pack office|microsoft office|bureautique|google workspace/iu'],
+    ];
+
+    /** @return array{score:int, formations:array<int,string>, raisons:array<int,string>, alerte:?string} */
+    public static function analyser(array $o): array
+    {
+        $titre = (string) ($o['title'] ?? '');
+        $texte = (string) ($o['description'] ?? '');
+        $points = 0;
+        $formations = $raisons = [];
+        foreach (self::METIERS as $code => [$metier, $outils]) {
+            $n = preg_match_all($outils, $texte, $m) ? count(array_unique(array_map('mb_strtolower', $m[0]))) : 0;
+            if (preg_match($metier, $titre, $x)) {
+                $formations[] = $code;
+                $points = max($points, 55 + min(15, $n * 5));
+                $raisons[] = 'Le titre correspond au métier ('.trim($x[0]).')';
+            } elseif ($n >= 4 && ($o['remote'] ?? false) === false) {
+                $formations[] = $code;
+                $points = max($points, 38);
+            }
+            if ($n && in_array($code, $formations, true)) {
+                $raisons[] = 'Compétences enseignées : '.implode(', ', array_slice(array_unique(array_map('mb_strtolower', $m[0])), 0, 4));
+            }
+        }
+        if (! $formations) {
+            return ['score' => 0, 'formations' => [], 'raisons' => ['Hors des métiers enseignés à l’EVC'], 'alerte' => self::alerte($texte)];
+        }
+
+        $lieu = (string) ($o['location'] ?? '');
+        if (! ($o['remote'] ?? false)) {
+            $points += 12;
+            $raisons[] = 'Poste en Côte d’Ivoire';
+        } elseif (preg_match('/monde|world|anywhere|global|afri|ivoir|ivory/iu', $lieu)) {
+            $points += 10;
+            $raisons[] = 'Télétravail ouvert depuis l’Afrique';
+        } else {
+            $points -= 45;
+            $raisons[] = 'Télétravail réservé à : '.$lieu;
+        }
+        $tout = $titre.' '.$texte;
+        if (preg_match('/\bstage\b|stagiaire|junior|d[ée]butant|entry.level|intern\b|sans exp[ée]rience|- de 2 ans/iu', $tout)) {
+            $points += 10;
+            $raisons[] = 'Accessible à un débutant';
+        }
+        if (preg_match('/\b(senior|lead|head of|principal|staff|director)\b|chef de service/iu', $titre)) {
+            $points -= 20;
+            $raisons[] = 'Poste de niveau confirmé';
+        }
+        if (preg_match('/(?:au moins|minimum(?: de)?|\+ de|at least)?\s*(\d{1,2})\s*\+?\s*(?:ans|ann[ée]es|years)(?:[^.\n]{0,20})(?:exp[ée]rience|experience)/iu', $texte, $e) && (int) $e[1] >= 4 && (int) $e[1] <= 25) {
+            $points -= 15;
+            $raisons[] = 'Demande '.$e[1].' ans d’expérience';
+        }
+        $age = ! empty($o['published_on']) ? (strtotime(gmdate('Y-m-d')) - strtotime($o['published_on'])) / 86400 : null;
+        if ($age !== null && $age <= 2) {
+            $points += 8;
+            $raisons[] = 'Publiée il y a moins de 3 jours';
+        } elseif ($age !== null && $age > 30) {
+            $points -= 15;
+            $raisons[] = 'Publiée il y a plus d’un mois';
+        }
+        $alerte = self::alerte($texte);
+
+        return ['score' => (int) max(1, min(100, $points - ($alerte ? 30 : 0))), 'formations' => $formations, 'raisons' => array_values(array_unique($raisons)), 'alerte' => $alerte];
+    }
+
+    /** Demande d'argent au candidat : signe classique d'une fausse offre. */
+    private static function alerte(string $t): ?string
+    {
+        if (preg_match('/aucun paiement|sans frais|ne (?:doit|sera|peut)[^.]{0,30}(?:pay|frais|vers)/iu', $t)) {
+            return null;
+        }
+
+        return preg_match('/frais de (?:dossier|formation|inscription|stage)|western union|moneygram|(?:versez|envoyez|payez)[^.\n]{0,40}(?:fcfa|cfa|mobile money|wave|orange money)|registration fee/iu', $t, $m)
+            ? 'À vérifier : l’annonce parle d’argent demandé au candidat (« '.trim($m[0]).' »).' : null;
+    }
+
+    /** Texte brut vers une présentation propre : intertitres, puces, paragraphes, source. */
+    public static function miseEnPage(string $texte, ?string $source = null): string
+    {
+        $html = '';
+        $liste = false;
+        foreach (preg_split('/\n+/', mb_strimwidth($texte, 0, 4500, '…')) as $l) {
+            $l = trim($l);
+            if ($l === '' || $l === '•') {
+                continue;
+            }
+            $puce = preg_match('/^(?:[•\-–*▪➢✓✔·]|\d{1,2}[.)])\s*(.+)$/u', $l, $m);
+            if ($liste && ! $puce) {
+                $html .= '</ul>';
+                $liste = false;
+            }
+            if ($puce) {
+                $html .= ($liste ? '' : '<ul>').'<li>'.e($m[1]).'</li>';
+                $liste = true;
+            } elseif (mb_strlen($l) <= 70 && (str_ends_with($l, ':') || (mb_strtoupper($l) === $l && preg_match('/\p{L}{4}/u', $l)))) {
+                $titre = rtrim($l, ' :');
+                $html .= '<h3>'.e(mb_strtoupper($titre) === $titre ? mb_strtoupper(mb_substr($titre, 0, 1)).mb_strtolower(mb_substr($titre, 1)) : $titre).'</h3>';
+            } else {
+                $html .= '<p>'.e($l).'</p>';
+            }
+        }
+        $html .= ($liste ? '</ul>' : '').($source ? '<p><em>Annonce repérée sur '.e($source).'.</em></p>' : '');
+
+        return TexteRiche::nettoyer($html, false);
+    }
+}

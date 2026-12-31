@@ -97,15 +97,6 @@ class CandidatureFiche extends Page
         $this->toast('Étape mise à jour : '.Candidature::STAGES[$stage][0].'.');
     }
 
-    /** Relances du test d'éligibilité, gardées dans le journal d'activité. */
-    private const RELANCE = 'Relance du test d’éligibilité : ';
-
-    private function relances()
-    {
-        return AuditLog::with('user')->where('subject', $this->candidature->reference)->where('action', 'like', self::RELANCE.'%')->latest('created_at')->latest('id')->get()
-            ->each(fn ($l) => $l->canal = substr($l->action, strlen(self::RELANCE)));
-    }
-
     private function relancePossible(): bool
     {
         abort_unless(auth()->user()->can('admin.candidatures'), 403);
@@ -122,7 +113,7 @@ class CandidatureFiche extends Page
         if (! $this->relancePossible()) {
             return;
         }
-        if ($this->relances()->contains(fn ($l) => $l->canal === 'e-mail' && $l->created_at->gt(now()->subMinutes(10)))) {
+        if ($this->candidature->relances()->contains(fn ($l) => $l->canal === 'e-mail' && $l->created_at->gt(now()->subMinutes(10)))) {
             $this->toast('Un e-mail de relance est parti il y a moins de 10 minutes.', 'warn');
 
             return;
@@ -135,7 +126,7 @@ class CandidatureFiche extends Page
 
             return;
         }
-        AuditLog::record(self::RELANCE.'e-mail', $this->candidature->reference);
+        AuditLog::record(Candidature::RELANCE.'e-mail', $this->candidature->reference);
         $this->toast('E-mail de relance envoyé à '.$this->candidature->email.'.');
     }
 
@@ -143,7 +134,7 @@ class CandidatureFiche extends Page
     public function noterWhatsapp(): void
     {
         if ($this->relancePossible()) {
-            AuditLog::record(self::RELANCE.'WhatsApp', $this->candidature->reference);
+            AuditLog::record(Candidature::RELANCE.'WhatsApp', $this->candidature->reference);
         }
     }
 
@@ -207,7 +198,7 @@ class CandidatureFiche extends Page
         $dejaAffichees = collect($groups)->flatten()->merge(['Formations', 'Nom', 'Prénoms', 'Téléphone', 'E-mail', 'Photo'])->all();
         $autres = collect((array) $c->answers)->keys()->diff($dejaAffichees)->values()->all();
 
-        return $this->page('livewire.admin.candidature', ['c' => $c, 'groups' => $groups, 'autres' => $autres, 'relances' => $this->relances(), 'versementsExistants' => $versementsExistants, 'promotions' => Promotion::orderByDesc('starts_on')->get()],
+        return $this->page('livewire.admin.candidature', ['c' => $c, 'groups' => $groups, 'autres' => $autres, 'relances' => $c->relances(), 'relanceAuto' => $c->relanceAutoLe(), 'versementsExistants' => $versementsExistants, 'promotions' => Promotion::orderByDesc('starts_on')->get()],
             $c->full_name, 'Administration <span class="sep">›</span> <a href="'.route('admin.candidatures').'" wire:navigate>Préinscriptions</a> <span class="sep">›</span> '.$c->reference);
     }
 }

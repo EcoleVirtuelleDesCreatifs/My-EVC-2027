@@ -125,7 +125,7 @@ class Menu
                 ['admin.etudiants.archives', 'Comptes suspendus', 'fa-user-lock', null, 'etudiants'],
                 ['admin.portfolios', 'Portfolios', 'fa-swatchbook', null, 'etudiants'],
                 ['admin.dossiers', 'Dossiers et publications', 'fa-folder-open', null, 'etudiants'],
-                ['admin.offres', 'Offres d’emploi', 'fa-briefcase', null, 'etudiants'],
+                ['admin.offres', 'Radar Job et offres', 'fa-satellite-dish', fn () => \App\Models\JobLead::aTrier()->count(), 'etudiants'],
             ], true],
             ['Pédagogie', [
                 ['admin.projets', 'Projets', 'fa-palette', fn () => Assignment::where('status', 'soumis')->count(), 'projets'],

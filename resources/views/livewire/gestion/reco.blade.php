@@ -73,7 +73,7 @@
       <x-panel title="En attente d'une entreprise" :sub="$attente->count().' étudiant(s)'" :p0="true" class="mt-4">
         @if (auth()->user()->can('admin.reco') && auth()->user()->space() !== 'formateur')<x-slot:tools><a class="btn btn-primary btn-sm" href="{{ route('admin.reco.entreprises', ['etat' => 'libre']) }}" wire:navigate><i class="fa-solid fa-building"></i>Attribuer une entreprise</a></x-slot:tools> @endif
         @foreach ($attente as $x)
-          <div class="row-item"><x-avatar :src="$x['student']->photoUrl()" :name="$x['student']->user->name" /><div class="ri-main"><div class="ri-t">{{ $x['student']->user->name }}</div><div class="ri-s">{{ $x['formation']->short_name }}@if ($x['project']) · RECO déjà lancé : {{ $x['project']->name }}@endif</div></div></div>
+          <div class="row-item"><x-avatar liste :src="$x['student']->photoUrl()" :name="$x['student']->user->name" /><div class="ri-main"><div class="ri-t">{{ $x['student']->user->name }}</div><div class="ri-s">{{ $x['formation']->short_name }}@if ($x['project']) · RECO déjà lancé : {{ $x['project']->name }}@endif</div></div></div>
         @endforeach
       </x-panel>
     @endif

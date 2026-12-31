@@ -71,7 +71,7 @@
           <div class="p-3 pt-2">
             <p class="small muted mb-1">{{ $sansCompte }} candidat{{ $sansCompte > 1 ? 's' : '' }} sans compte étudiant, du plus récent au plus ancien</p>
             @forelse ($candidatures as $c)
-              <a class="row-item text-decoration-none" href="{{ route('admin.candidature', $c) }}" wire:navigate><x-avatar :src="$c->photoUrl()" :name="$c->full_name" :size="34" />
+              <a class="row-item text-decoration-none" href="{{ route('admin.candidature', $c) }}" wire:navigate><x-avatar liste :src="$c->photoUrl()" :name="$c->full_name" />
                 <div class="ri-main"><div class="ri-t">{{ $c->full_name }}</div><div class="ri-s">{{ implode(' + ', $c->formations) }} · {{ $c->created_at->diffForHumans() }}</div></div>@if ($t = $c->etiquetteTest())<x-pill :tone="$t[1]" :nodot="true" class="tag-test"><i class="fa-solid {{ $t[2] }}"></i>{{ strtok($t[0], ',') }}</x-pill>@endif<x-pill :tone="$c->stageTone()">{{ $c->stageLabel() }}</x-pill></a>
             @empty
               <div class="p-3"><x-empty title="Aucun candidat en attente de compte" /></div>
@@ -113,7 +113,7 @@
             @forelse ($connexions as $s)
               @php($online = $enLigneIds->contains($s->user_id))
               <a class="row-item text-decoration-none" href="{{ route('admin.etudiant', $s) }}" wire:navigate>
-                <span style="position:relative;flex:none"><x-avatar :src="$s->photoUrl()" :name="$s->user->name" :size="34" /><i style="position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:{{ $online ? 'var(--ok,#3bbf7f)' : 'var(--line,#d1d5db)' }};border:2px solid var(--surface,#fff)"></i></span>
+                <span style="position:relative;flex:none"><x-avatar liste :src="$s->photoUrl()" :name="$s->user->name" /><i style="position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:{{ $online ? 'var(--ok,#3bbf7f)' : 'var(--line,#d1d5db)' }};border:2px solid var(--surface,#fff)"></i></span>
                 <div class="ri-main"><div class="ri-t">{{ $s->user->name }}</div><div class="ri-s mono">{{ $s->matricule }}</div></div>
                 @if ($online)<x-pill tone="ok">En ligne</x-pill>
                 @else<span class="small muted text-nowrap">{{ $s->user->last_login_at->diffForHumans(short: true) }}</span>@endif
@@ -183,7 +183,7 @@
           <x-panel title="Paiements en retard" :p0="true">
             <x-slot:tools><a class="btn btn-quiet btn-sm" href="{{ route('admin.finances', ['vue' => 'retards']) }}" wire:navigate>Relancer</a></x-slot:tools>
             @foreach ($retards->take(5) as $r)
-              <a class="row-item text-decoration-none" href="{{ route('admin.etudiant', $r['s']) }}" wire:navigate><x-avatar :src="$r['s']->photoUrl()" :name="$r['s']->user->name" /><div class="ri-main"><div class="ri-t">{{ $r['s']->user->name }}</div><div class="ri-s mono">{{ $r['s']->matricule }}</div></div><b class="text-danger small">{{ $m($r['late']) }}</b></a>
+              <a class="row-item text-decoration-none" href="{{ route('admin.etudiant', $r['s']) }}" wire:navigate><x-avatar liste :src="$r['s']->photoUrl()" :name="$r['s']->user->name" /><div class="ri-main"><div class="ri-t">{{ $r['s']->user->name }}</div><div class="ri-s mono">{{ $r['s']->matricule }}</div></div><b class="text-danger small">{{ $m($r['late']) }}</b></a>
             @endforeach
           </x-panel>
         @endif

@@ -4,6 +4,14 @@
 @endphp
 <div>
   @if ($edition === null)
+    <ul class="nav nav-tabs mb-3">
+      <li class="nav-item"><button class="nav-link {{ $vue === 'radar' ? 'active' : '' }}" wire:click="$set('vue','radar')"><i class="fa-solid fa-satellite-dish me-1"></i>Radar Job EVC @if ($aTrier)<span class="tab-n tn-warn">{{ $aTrier }}</span>@endif</button></li>
+      <li class="nav-item"><button class="nav-link {{ $vue === 'offres' ? 'active' : '' }}" wire:click="$set('vue','offres')">Offres de l’école <span class="tab-n">{{ $offres->count() }}</span></button></li>
+    </ul>
+  @endif
+  @if ($edition === null && $vue === 'radar')
+    <livewire:admin.radar-job />
+  @elseif ($edition === null)
     <div class="filters-row mb-3">
       <label class="search-field flex-grow-1 mb-0" style="min-width:220px"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" style="background:var(--surface)" placeholder="Titre ou entreprise…" wire:model.live.debounce.300ms="q" aria-label="Rechercher une offre"></label>
       <select class="form-select" wire:model.live="statut" aria-label="Statut"><option value="">Tous les statuts</option>@foreach ($statuts as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>
@@ -40,7 +48,7 @@
           <div class="p-3" style="border-top:1px solid var(--line,#e5e7eb)">
             @forelse ($o->applications->sortByDesc('created_at') as $app)
               <div class="d-flex align-items-start gap-3 py-2 @unless ($loop->last) border-bottom @endunless">
-                <span class="ini ini-0" style="width:36px;height:36px;font-size:11px">@if ($app->student->photoUrl())<img src="{{ $app->student->photoUrl() }}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">@else{{ $app->student->user->initials() }}@endif</span>
+                <x-avatar liste :src="$app->student->photoUrl()" :name="$app->student->user->name" />
                 <div class="min-w-0 flex-grow-1">
                   <b class="d-block">{{ $app->student->user->name }} <span class="mono small muted">{{ $app->student->matricule }}</span></b>
                   <small class="muted">candidature du {{ $app->created_at->translatedFormat('j M Y à H:i') }}</small>
@@ -74,7 +82,7 @@
       <x-panel><div class="empty"><i class="fa-solid fa-briefcase"></i><p>Aucune offre pour le moment. Créez la première avec « Nouvelle offre ».</p></div></x-panel>
     @endforelse
   @else
-    <x-panel :title="$edition ? 'Modifier l’offre' : 'Nouvelle offre'" sub="Rédigez l’offre puis choisissez à qui elle est destinée">
+    <x-panel :title="$edition ? 'Modifier l’offre' : ($leadId ? 'Transférer l’offre du radar' : 'Nouvelle offre')" :sub="$leadId ? 'Relisez, corrigez si besoin, puis choisissez les étudiants' : 'Rédigez l’offre puis choisissez à qui elle est destinée'">
       <div class="row g-3">
         <div class="col-md-8"><label class="form-label">Titre du poste *</label><input class="form-control" wire:model="title" placeholder="ex. Infographiste junior — studio partenaire">@error('title')<div class="field-error">{{ $message }}</div>@enderror</div>
         <div class="col-md-4"><label class="form-label">Entreprise / partenaire</label><input class="form-control" wire:model="company" placeholder="ex. Studio Nova"></div>
@@ -109,6 +117,13 @@
             <span class="small muted">Aucun étudiant choisi — recherchez par nom ou matricule.</span>
           @endforelse
         </div>
+        @if ($recommandes->isNotEmpty())
+          <div class="rj-reco">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2"><b>Étudiants recommandés pour cette offre</b><span class="small muted">selon leur formation, les plus avancés d’abord</span>
+              <button type="button" class="btn btn-ghost btn-sm ms-auto" wire:click="ajouterRecommandes">Les choisir tous ({{ $recommandes->count() }})</button></div>
+            <div class="d-flex flex-wrap gap-2">@foreach ($recommandes as $r)@unless (isset($cibles[$r->id]))<button type="button" class="rj-etu" wire:click="ajouterCible({{ $r->id }})" wire:key="reco-{{ $r->id }}"><x-avatar :src="$r->photoUrl()" :name="$r->user->name" :size="34" /><span>{{ $r->user->name }}<small>{{ $r->formations->pluck('code')->implode(' + ') }}, {{ $r->valides }} projet{{ $r->valides > 1 ? 's' : '' }} validé{{ $r->valides > 1 ? 's' : '' }}</small></span><i class="fa-solid fa-plus"></i></button>@endunless @endforeach</div>
+          </div>
+        @endif
         <label class="search-field" style="max-width:420px"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" style="background:var(--surface)" placeholder="Nom ou matricule de l’étudiant…" wire:model.live.debounce.300ms="rechercheEtudiant"></label>
         @foreach ($resultats as $r)
           <button type="button" class="btn btn-quiet btn-sm mt-1 me-1" wire:click="ajouterCible({{ $r->id }})"><i class="fa-solid fa-plus me-1"></i>{{ $r->user->name }} <span class="mono muted">{{ $r->matricule }}</span></button>

@@ -65,6 +65,8 @@
           <p class="small mb-0">{{ $c->first_name }} a commencé son test, mais les 30 minutes sont écoulées. Ses réponses sont verrouillées : évaluez-les plus bas, une relance ne rouvrirait pas le test.</p>
         @else
           <p class="small">{{ $c->saop_started_at ? 'Test commencé, pas encore envoyé : il reste '.$c->saopMinutes().' min.' : 'Test envoyé, pas encore commencé.' }}</p>
+          @if ($c->whatsappEnAttente($relances))<div class="relance-auto fait"><i class="fa-solid fa-robot"></i><span><b>Relance automatique faite par e-mail</b> le {{ $relances->first()->created_at->translatedFormat('j M Y à H\hi') }}. Il reste le message WhatsApp : un clic ci-dessous suffit.</span></div>
+          @elseif ($relanceAuto)<div class="relance-auto"><i class="fa-solid fa-clock"></i><span>Sans réponse, relance automatique par e-mail {{ $relanceAuto->isPast() ? 'dans l’heure (entre 8 h et 19 h)' : 'le '.$relanceAuto->translatedFormat('j M Y à H\hi') }}.</span></div>@endif
           <div class="d-flex flex-column gap-2">
             @if ($wa = $c->whatsapp($c->messageRelance()))
               <a class="btn btn-wa" href="{{ $wa }}" target="_blank" rel="noopener" wire:click="noterWhatsapp"><i class="fa-brands fa-whatsapp"></i>Relancer par WhatsApp</a>
@@ -78,7 +80,7 @@
         @if ($relances->isNotEmpty())
           <hr class="my-3">
           <p class="small fw-sb mb-1">{{ $relances->count() }} relance{{ $relances->count() > 1 ? 's' : '' }}</p>
-          <ul class="list-unstyled small muted mb-0">@foreach ($relances->take(5) as $l)<li>{{ $l->created_at->translatedFormat('j M Y à H\hi') }}, {{ $l->canal === 'WhatsApp' ? 'WhatsApp ouvert' : 'e-mail envoyé' }}@if ($l->user) par {{ $l->user->name }}@endif</li>@endforeach</ul>
+          <ul class="list-unstyled small muted mb-0">@foreach ($relances->take(5) as $l)<li>{{ $l->created_at->translatedFormat('j M Y à H\hi') }}, {{ ['WhatsApp' => 'WhatsApp ouvert', 'e-mail' => 'e-mail envoyé', \App\Models\Candidature::RELANCE_AUTO => 'relance automatique envoyée par e-mail'][$l->canal] ?? $l->canal }}@if ($l->user) par {{ $l->user->name }}@endif</li>@endforeach</ul>
         @endif
       </x-panel>
     @endif

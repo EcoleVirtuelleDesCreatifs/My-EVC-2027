@@ -17,7 +17,7 @@
       @forelse ($rows as $c)
         @php([$label, $tone] = \App\Models\Convention::label($c))
         <a class="row-item clickable text-decoration-none cv-row" style="color:inherit" href="{{ route('admin.convention', $c) }}" wire:navigate wire:key="cv-{{ $c->id }}">
-          <x-avatar :src="$c->student->photoUrl()" :name="$c->student->user->name" />
+          <x-avatar liste :src="$c->student->photoUrl()" :name="$c->student->user->name" />
           <div class="ri-main"><div class="ri-t">{{ $c->student->user->name }} <x-fchip :code="$c->formation->code" /></div>
             <div class="ri-s">{{ $c->company_name ?? 'Entreprise à renseigner' }}@if ($c->starts_on && $c->ends_on) · {{ $c->starts_on->translatedFormat('j M') }} au {{ $c->ends_on->translatedFormat('j M Y') }}@endif @if ($c->number) · <span class="mono">{{ $c->number }}</span>@endif</div></div>
           <x-pill :tone="$tone">{{ $label }}</x-pill><i class="fa-solid fa-chevron-right muted"></i>
@@ -27,7 +27,7 @@
       @endforelse
     @else
       @forelse ($sans as $r)
-        <div class="row-item cv-row" wire:key="sans-{{ $r['s']->id }}-{{ $r['f']->id }}"><x-avatar :src="$r['s']->photoUrl()" :name="$r['s']->user->name" />
+        <div class="row-item cv-row" wire:key="sans-{{ $r['s']->id }}-{{ $r['f']->id }}"><x-avatar liste :src="$r['s']->photoUrl()" :name="$r['s']->user->name" />
           <div class="ri-main"><div class="ri-t">{{ $r['s']->user->name }} <x-fchip :code="$r['f']->code" /></div><div class="ri-s mono">{{ $r['s']->matricule }}</div></div>
           <button type="button" class="btn btn-ghost btn-sm" wire:click="ouvrirDispense({{ $r['s']->id }}, {{ $r['f']->id }})">Dispenser</button></div>
       @empty

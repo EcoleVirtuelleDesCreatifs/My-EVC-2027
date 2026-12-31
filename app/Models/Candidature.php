@@ -91,6 +91,45 @@ class Candidature extends Model
         }
     }
 
+    /** Relances du test d'éligibilité, gardées dans le journal d'activité. */
+    public const RELANCE = 'Relance du test d’éligibilité : ';
+
+    public const RELANCE_AUTO = 'e-mail automatique';
+
+    private const DELAI_RELANCE = 48;     // heures sans réponse avant la relance automatique
+
+    private const AGE_MAX_RELANCE = 30;   // jours : un test envoyé il y a plus longtemps n'est plus relancé seul
+
+    public function relances(): \Illuminate\Support\Collection
+    {
+        return AuditLog::with('user')->where('subject', $this->reference)->where('action', 'like', self::RELANCE.'%')->latest('created_at')->latest('id')->get()
+            ->each(fn ($l) => $l->canal = substr($l->action, strlen(self::RELANCE)));
+    }
+
+    /** Moment où le test a été envoyé (passage à « Profil éligible »). */
+    public function testEnvoyeLe(): ?\Illuminate\Support\Carbon
+    {
+        return AuditLog::where('subject', $this->reference)->where('action', 'Candidature : '.self::STAGES['eligible'][0])->latest('created_at')->first()?->created_at;
+    }
+
+    /** Date de la relance automatique : 48 h après l'envoi du test ou la dernière relance. Null si elle est déjà faite ou sans objet. */
+    public function relanceAutoLe(): ?\Illuminate\Support\Carbon
+    {
+        $envoi = $this->aRelancer() && ! $this->saop_started_at ? $this->testEnvoyeLe() : null;
+        if (! $envoi || $envoi->lt(now()->subDays(self::AGE_MAX_RELANCE))) {
+            return null;
+        }
+        $faites = $this->relances()->filter(fn ($l) => $l->created_at->gte($envoi));
+
+        return $faites->contains('canal', self::RELANCE_AUTO) ? null : ($faites->max('created_at') ?? $envoi)->copy()->addHours(self::DELAI_RELANCE);
+    }
+
+    /** Après une relance automatique, le message WhatsApp reste à envoyer d'un clic. */
+    public function whatsappEnAttente(?\Illuminate\Support\Collection $relances = null): bool
+    {
+        return $this->aRelancer() && ($relances ?? $this->relances())->first()?->canal === self::RELANCE_AUTO;
+    }
+
     /** Lien wa.me ; un numéro local reçoit l'indicatif du pays (Côte d'Ivoire par défaut). Null si le numéro est inutilisable. */
     public function whatsapp(string $texte = ''): ?string
     {
@@ -156,6 +195,12 @@ class Candidature extends Model
     public function stageTone(): string
     {
         return self::STAGES[$this->stage][1] ?? 'mute';
+    }
+
+    /** Où se trouve le candidat : commune, ville, pays. */
+    public function lieu(): ?string
+    {
+        return implode(', ', array_unique(array_filter([trim((string) ($this->answers['Commune'][0] ?? '')), trim((string) $this->city), trim((string) $this->country)]))) ?: null;
     }
 
     /** Position de l'étape dans le parcours (0 à 4). */

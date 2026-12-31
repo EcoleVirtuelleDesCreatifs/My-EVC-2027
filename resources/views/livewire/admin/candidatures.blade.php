@@ -13,21 +13,22 @@
     <button type="button" class="{{ $etape === 'toutes' ? 'on' : '' }}" wire:click="$set('etape','toutes')">Toutes</button>
   </div>
   <div class="panel tbl d-none d-lg-block" wire:loading.class="wire-loading">
-    <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Candidat</th><th>Référence</th><th>Formations</th><th>Modalité</th><th>Provenance</th><th>Reçue</th><th>Étape</th><th></th></tr></thead><tbody>
+    <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Candidat</th><th>Formations</th><th>Modalité</th><th>Provenance</th><th>Reçue</th><th>Étape</th><th></th></tr></thead><tbody>
       @forelse ($items as $c)
-        @if ($groupes && ($loop->first || ($c->stage === 'recue') !== ($items[$loop->index - 1]->stage === 'recue')))<tr class="grp {{ $c->stage === 'recue' ? 'grp-recu' : '' }}"><th colspan="8" scope="colgroup">{{ $c->stage === 'recue' ? 'Dossiers reçus, à étudier' : 'Dossiers déjà traités' }}</th></tr>@endif
+        @if ($groupes && ($loop->first || ($c->stage === 'recue') !== ($items[$loop->index - 1]->stage === 'recue')))<tr class="grp {{ $c->stage === 'recue' ? 'grp-recu' : '' }}"><th colspan="7" scope="colgroup">{{ $c->stage === 'recue' ? 'Dossiers reçus, à étudier' : 'Dossiers déjà traités' }}</th></tr>@endif
         <tr>
-          <td><div class="fw-sb">{{ $c->full_name }}</div><div class="small muted">{{ $c->email }} · {{ $c->phone }}</div></td>
-          <td class="mono small">{{ $c->reference }}</td>
+          <td><div class="d-flex align-items-center gap-3"><a class="et-photo" href="{{ route('admin.candidature', $c) }}" wire:navigate tabindex="-1" aria-hidden="true"><x-avatar liste :src="$c->photoUrl()" :name="$c->full_name" /></a>
+            <div class="cand-id"><div class="fw-sb">{{ $c->full_name }}</div><div class="mono small muted">{{ $c->reference }}</div><div class="small muted">{{ $c->email }}<br>{{ $c->phone }}</div>
+              <div class="cand-lieu"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ $c->lieu() ?? 'Lieu non précisé' }}</div></div></div></td>
           <td>@foreach ($c->formations as $code)<x-fchip :code="$code" /> @endforeach</td>
           <td class="small">{{ $c->mode ?? '—' }}</td>
           <td class="small">{{ $c->attributionLabel() }}</td>
           <td class="small">{{ $c->created_at->diffForHumans() }}</td>
-          <td><x-pill :tone="$c->stageTone()">{{ $c->stageLabel() }}</x-pill>@if ($t = $c->etiquetteTest())<x-pill :tone="$t[1]" :nodot="true" class="tag-test mt-1"><i class="fa-solid {{ $t[2] }}"></i>{{ strtok($t[0], ",") }}</x-pill>@endif</td>
+          <td><x-pill :tone="$c->stageTone()">{{ $c->stageLabel() }}</x-pill>@if ($t = $c->etiquetteTest())<x-pill :tone="$t[1]" :nodot="true" class="tag-test mt-1"><i class="fa-solid {{ $t[2] }}"></i>{{ strtok($t[0], ",") }}</x-pill>@endif@if ($c->stage !== 'refusee')<div class="pos-etape" title="{{ $c->stageLabel() }}">@for ($p = 0; $p < 5; $p++)<i class="{{ $p <= $c->stageIndex() ? 'on' : '' }}"></i>@endfor<span>Étape {{ $c->stageIndex() + 1 }} sur 5</span></div>@endif</td>
           <td class="table-actions"><a class="btn btn-ghost btn-sm" href="{{ route('admin.candidature', $c) }}" wire:navigate>Ouvrir</a></td>
         </tr>
       @empty
-        <tr><td colspan="8"><x-empty title="Aucune candidature" /></td></tr>
+        <tr><td colspan="7"><x-empty title="Aucune candidature" /></td></tr>
       @endforelse
     </tbody></table></div>
   </div>
@@ -35,11 +36,12 @@
     @forelse ($items as $c)
       @if ($groupes && ($loop->first || ($c->stage === 'recue') !== ($items[$loop->index - 1]->stage === 'recue')))<h2 class="grp-t {{ $c->stage === 'recue' ? 'grp-recu' : '' }}">{{ $c->stage === 'recue' ? 'Dossiers reçus, à étudier' : 'Dossiers déjà traités' }}</h2>@endif
       <x-panel :p0="true" class="mb-2">
-        <div class="row-item" style="align-items:flex-start">
-          <x-avatar :src="$c->photoUrl()" :name="$c->full_name" :size="42" />
+        <div class="row-item cand-carte">
+          <x-avatar liste :src="$c->photoUrl()" :name="$c->full_name" />
           <div class="ri-main">
             <div class="ri-t">{{ $c->full_name }}</div>
             <div class="ri-s"><span class="mono">{{ $c->reference }}</span> · {{ $c->created_at->diffForHumans() }}</div>
+            <div class="cand-lieu"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ $c->lieu() ?? 'Lieu non précisé' }}</div>@if ($c->stage !== 'refusee')<div class="pos-etape" title="{{ $c->stageLabel() }}">@for ($p = 0; $p < 5; $p++)<i class="{{ $p <= $c->stageIndex() ? 'on' : '' }}"></i>@endfor<span>Étape {{ $c->stageIndex() + 1 }} sur 5</span></div>@endif
             <div class="ri-s d-flex flex-wrap gap-1 mt-1">@foreach ($c->formations as $code)<x-fchip :code="$code" />@endforeach<span class="small muted">{{ $c->mode ?? '' }} · {{ $c->attributionLabel() }}</span></div>
             @if ($t = $c->etiquetteTest())<x-pill :tone="$t[1]" :nodot="true" class="tag-test mt-2"><i class="fa-solid {{ $t[2] }}"></i>{{ strtok($t[0], ",") }}</x-pill>@endif
           </div>

@@ -26,7 +26,7 @@
     <p class="muted">Enregistrez ici les membres du jury. Quand vous envoyez un projet, chacun reçoit automatiquement un e-mail avec son lien privé et note en ligne, sans créer de compte.</p>
     <x-panel :p0="true">
       @forelse ($jures as $j)
-        <div class="row-item" wire:key="j{{ $j->id }}"><x-avatar :name="$j->nom" /><div class="ri-main"><div class="ri-t">{{ $j->nom }} @unless ($j->actif)<x-pill tone="mute" nodot>Désactivé</x-pill>@endunless</div>
+        <div class="row-item" wire:key="j{{ $j->id }}"><x-avatar liste :name="$j->nom" /><div class="ri-main"><div class="ri-t">{{ $j->nom }} @unless ($j->actif)<x-pill tone="mute" nodot>Désactivé</x-pill>@endunless</div>
           <div class="ri-s">{{ $j->email }}@if ($j->fonction) · {{ $j->fonction }}@endif · {{ $j->formation?->short_name ?? 'Toutes les formations' }}</div></div>
           <span class="small muted text-nowrap">{{ $j->rendues_count }} / {{ $j->evaluations_count }} notes rendues</span>
           <button class="btn btn-ghost btn-sm" wire:click="ouvrirJure({{ $j->id }})" aria-label="Modifier {{ $j->nom }}"><i class="fa-solid fa-pen"></i></button><button class="btn btn-ghost btn-sm text-danger" wire:click="supprimerJure({{ $j->id }})" wire:confirm="Retirer {{ $j->nom }} du jury ?" aria-label="Retirer {{ $j->nom }}"><i class="fa-solid fa-trash"></i></button></div>
@@ -39,7 +39,7 @@
   @elseif ($vue === 'studio')
     <x-panel :title="$libres->count().' étudiant(s) sans groupe'" class="mb-3" :p0="true">
       @forelse ($libres as $s)
-        <div class="row-item" wire:key="l{{ $s->id }}"><x-avatar :src="$s->photoUrl()" :name="$s->user->name" /><div class="ri-main"><div class="ri-t">{{ $s->user->name }}</div><div class="ri-s">{{ $s->matricule }}</div></div>
+        <div class="row-item" wire:key="l{{ $s->id }}"><x-avatar liste :src="$s->photoUrl()" :name="$s->user->name" /><div class="ri-main"><div class="ri-t">{{ $s->user->name }}</div><div class="ri-s">{{ $s->matricule }}</div></div>
           @php($ouverts = $groupes->whereIn('status', \App\Models\StudioGroupe::DEPOT))
           @if ($ouverts->isNotEmpty())<select class="form-select exc-sel" aria-label="Placer {{ $s->user->name }} dans un groupe" wire:change="placer({{ $s->id }}, $event.target.value)"><option value="">Placer dans…</option>@foreach ($ouverts as $g)<option value="{{ $g->id }}">{{ $g->nom }} ({{ $g->membres->count() }})</option>@endforeach</select>@endif</div>
       @empty

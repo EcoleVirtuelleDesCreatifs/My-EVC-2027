@@ -15,7 +15,7 @@
         @foreach ($sec['students'] as $s)
           @php($pubs = $s->assignments->sortByDesc('submitted_at'))
           <div class="row-item" style="align-items:flex-start">
-            <span class="ini ini-0" style="width:38px;height:38px;font-size:12px">@if ($s->photoUrl())<img src="{{ $s->photoUrl() }}" alt="Photo de {{ $s->user->name }}" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">@else{{ $s->user->initials() }}@endif</span>
+            <x-avatar liste :src="$s->photoUrl()" :name="$s->user->name" />
             <div class="ri-main">
               <div class="ri-t">{{ $s->user->name }} <span class="mono small muted">{{ $s->matricule }}</span></div>
               <div class="ri-s d-flex flex-wrap align-items-center gap-2">
