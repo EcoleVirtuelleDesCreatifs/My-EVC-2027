@@ -7,6 +7,7 @@ use App\Models\Candidature;
 use App\Models\User;
 use App\Notifications\Avis;
 use App\Notifications\RelanceQuestionnaire;
+use App\Services\WhatsappApi;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Notification;
 
@@ -16,11 +17,11 @@ class RelancesTest extends Command
 
     protected $description = 'Relance par e-mail, une seule fois, les candidats qui n’ont pas commencé leur test d’éligibilité 48 h après son envoi';
 
-    public function handle(): int
+    public function handle(WhatsappApi $wa): int
     {
         Candidature::admission()->where('stage', 'eligible')->whereNull('saop_started_at')->whereNull('saop_submitted_at')->get()
             ->filter(fn ($c) => $c->relanceAutoLe()?->isPast())
-            ->each(function ($c) {
+            ->each(function ($c) use ($wa) {
                 $this->line($c->reference.' : test envoyé le '.$c->testEnvoyeLe()->format('d/m/Y H:i'));
                 if ($this->option('simulation')) {
                     return;
@@ -33,8 +34,10 @@ class RelancesTest extends Command
                     return;
                 }
                 AuditLog::record(Candidature::RELANCE.Candidature::RELANCE_AUTO, $c->reference);
+                $parti = $wa->automatique('test', $c->phone, ['nom' => $c->first_name, 'reference' => $c->reference, 'lien' => $c->saopUrl()], $c->id.':'.$c->testEnvoyeLe()->format('YmdHi'), $c->country);
+                $parti && AuditLog::record(Candidature::RELANCE.'WhatsApp automatique', $c->reference);
                 foreach (User::permission('admin.candidatures')->get() as $u) {
-                    rescue(fn () => $u->notify(new Avis('Relance automatique : '.$c->full_name, 'Sans réponse au test depuis 48 h, un e-mail de rappel est parti ('.$c->reference.'). Il reste le message WhatsApp à envoyer d’un clic.',
+                    rescue(fn () => $u->notify(new Avis('Relance automatique : '.$c->full_name, 'Sans réponse au test depuis 48 h, '.($parti ? 'un e-mail et un message WhatsApp de rappel sont partis ('.$c->reference.').' : 'un e-mail de rappel est parti ('.$c->reference.'). Il reste le message WhatsApp à envoyer d’un clic.'),
                         route('admin.candidature', $c), 'fa-robot', 'info')));
                 }
             });

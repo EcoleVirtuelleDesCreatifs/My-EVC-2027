@@ -2,10 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AuditLog;
 use App\Models\PaymentSchedule;
 use App\Models\Seance;
+use App\Models\Student;
 use App\Models\User;
 use App\Notifications\Avis;
+use App\Services\WhatsappApi;
 use Illuminate\Console\Command;
 
 /**
@@ -19,7 +22,7 @@ class Relances extends Command
 
     protected $description = 'Envoyer les rappels de paiement et de séances';
 
-    public function handle(): int
+    public function handle(WhatsappApi $wa): int
     {
         $dry = $this->option('dry-run');
         $paiements = 0;
@@ -42,6 +45,9 @@ class Relances extends Command
 
                     continue;
                 }
+                if ($wa->automatique('solde', $s->user->phone, ['nom' => $s->firstName(), 'montant' => fcfa($r['total']), 'date' => $r['lignes']->min('due_on')->translatedFormat('j F Y'), 'lien' => route('etudiant.paiements')], $s->id.':'.now()->format('Y-m-d'), $s->country)) {
+                    AuditLog::record(Student::RELANCE_SOLDE.'WhatsApp automatique', $s->matricule.' — '.fcfa($r['total']));
+                }
             }
             $paiements++;
         }
@@ -51,6 +57,9 @@ class Relances extends Command
             $users = User::whereIn('id', $se->expectedStudents()->pluck('user_id'))->get();
             if (! $dry) {
                 $users->each->notify(new Avis('Cours demain', $se->title.' — '.$se->hours().' · '.$se->modeLabel().'.', route('etudiant.cours'), 'fa-calendar-days', 'info'));
+                foreach ($se->expectedStudents()->get() as $s) {
+                    $wa->automatique('seance', $s->user?->phone, ['nom' => $s->firstName(), 'cours' => $se->title, 'heure' => $se->hours(), 'lien' => route('etudiant.cours')], $se->id.':'.$s->id.':'.$se->starts_at->format('Y-m-d'), $s->country);
+                }
             }
             $cours += $users->count();
         }

@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
             'formation.active' => \App\Http\Middleware\StudentWritable::class,
         ]);
-        $middleware->validateCsrfTokens(except: ['myevc/webhooks/xpaye']);   // authentifié par sa signature
+        $middleware->validateCsrfTokens(except: ['myevc/webhooks/xpaye', 'myevc/webhooks/whatsapp/*']);   // authentifiés par leur signature ou leur adresse secrète
         $middleware->web(append: [\App\Http\Middleware\SecurityHeaders::class, \App\Http\Middleware\CaptureCampaign::class, \App\Http\Middleware\OptimiseSiteImages::class, \App\Http\Middleware\TrackSiteVisit::class]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route(auth()->user()->homeRoute()));

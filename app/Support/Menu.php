@@ -120,6 +120,7 @@ class Menu
             ['Admissions', [
                 ['admin.candidatures', 'Préinscriptions', 'fa-user-plus', fn () => Candidature::saufAnciens()->whereIn('stage', ['recue', 'paiement'])->count() + Candidature::aEvaluer()->count(), 'candidatures'],
                 ['admin.contacts', 'Contacts et relances', 'fa-address-book', null, 'messages'],
+                ['admin.whatsapp', 'WhatsApp', 'fa-comment-dots', fn () => \App\Models\WhatsappMessage::nonLus(), 'messages'],
             ], true],
             ['Étudiants', [
                 ['admin.etudiants', 'Étudiants', 'fa-user-graduate', null, 'etudiants'],

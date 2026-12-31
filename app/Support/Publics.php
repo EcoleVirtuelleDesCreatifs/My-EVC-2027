@@ -48,7 +48,9 @@ class Publics
     /** Celles qui ont un numéro WhatsApp utilisable, un seul message par numéro. @param string[] $cles */
     public static function whatsapp(array $cles): Collection
     {
-        return self::personnes($cles)->filter(fn ($x) => $x['phone'])->unique(fn ($x) => Whatsapp::lien($x['phone']))->values();
+        $refus = \Illuminate\Support\Facades\DB::table('whatsapp_refus')->pluck('numero')->flip();
+
+        return self::personnes($cles)->filter(fn ($x) => $x['phone'] && ! $refus->has(\App\Services\WhatsappApi::numero($x['phone'])))->unique(fn ($x) => Whatsapp::lien($x['phone']))->values();
     }
 
     /** @return string[] */

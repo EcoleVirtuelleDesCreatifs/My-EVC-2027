@@ -16,7 +16,7 @@ class Campagne extends Model
 
     protected $attributes = ['canal' => 'email'];
 
-    protected $casts = ['publics' => 'array', 'stopped_at' => 'datetime'];
+    protected $casts = ['publics' => 'array', 'stopped_at' => 'datetime', 'programmee_le' => 'datetime', 'validee_le' => 'datetime'];
 
     public function envois(): HasMany
     {
@@ -70,6 +70,56 @@ class Campagne extends Model
         }
 
         return $faits;
+    }
+
+    public function modele()
+    {
+        return $this->belongsTo(WhatsappModele::class, 'modele_id');
+    }
+
+    /** Diffusion WhatsApp programmée : envoie les prochains messages. @throws \App\Services\WhatsappSuspendu */
+    public function expedierWhatsapp(int $max, \App\Services\WhatsappApi $wa): int
+    {
+        if ($this->canal !== 'wa_auto' || $this->stopped_at || ! $this->validee_le || ! $this->programmee_le?->isPast()) {
+            return 0;
+        }
+        if (! $this->modele) {
+            throw new \App\Services\WhatsappSuspendu('Le modèle de message a été supprimé.');
+        }
+        $faits = 0;
+        foreach ($this->envois()->where('etat', 'attente')->orderBy('id')->take($max)->get() as $e) {
+            if (! CampagneEnvoi::whereKey($e->id)->where('etat', 'attente')->update(['etat' => 'envoye', 'sent_at' => now()])) {
+                continue;
+            }
+            $e->refresh();
+            if (! Publics::autorises([$e->email])) {   // désabonné, ou devenu étudiant depuis
+                $e->update(['etat' => 'exclu', 'sent_at' => null]);
+
+                continue;
+            }
+            try {
+                $x = $wa->modele($this->modele, $e->phone, ['nom' => $e->name], ['campagne_id' => $this->id], 'diffusion:'.$this->id.':'.$e->id);
+            } catch (\App\Services\WhatsappSuspendu $s) {
+                $parti = WhatsappMessage::where('cle', 'diffusion:'.$this->id.':'.$e->id)->exists();
+                $e->update(['etat' => $parti ? 'echec' : 'attente', 'sent_at' => null]);
+                throw $s;
+            }
+            $e->update(['etat' => $x ? ($x->statut === 'echec' ? 'echec' : 'envoye') : 'exclu', 'sent_at' => $x && $x->statut !== 'echec' ? now() : null]);
+            $faits++;
+        }
+
+        return $faits;
+    }
+
+    /** Suivi d'une diffusion automatique. @return array<string, int> */
+    public function suivi(): array
+    {
+        $n = WhatsappMessage::where('campagne_id', $this->id)->toBase()->selectRaw('statut, count(*) as n')->groupBy('statut')->pluck('n', 'statut');
+        $lu = (int) ($n['lu'] ?? 0);
+        $livre = $lu + (int) ($n['livre'] ?? 0);
+
+        return ['partis' => $livre + (int) ($n['envoye'] ?? 0) + (int) ($n['encours'] ?? 0), 'livres' => $livre, 'lus' => $lu, 'echecs' => (int) ($n['echec'] ?? 0),
+            'reponses' => WhatsappMessage::where('sens', 'recu')->whereIn('numero', WhatsappMessage::where('campagne_id', $this->id)->select('numero'))->where('created_at', '>=', $this->programmee_le ?? $this->created_at)->distinct()->count('numero')];
     }
 
     /** Message WhatsApp personnalisé : lien prêt à ouvrir, ou null si le numéro est inutilisable. */

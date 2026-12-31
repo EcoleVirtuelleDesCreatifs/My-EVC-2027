@@ -90,6 +90,8 @@ Route::prefix('myevc')->group(function () {
         Route::post('/reinitialiser', [AuthController::class, 'reset'])->name('password.update');
     });
     Route::post('/webhooks/xpaye', \App\Http\Controllers\XpayeWebhookController::class)->middleware('throttle:240,1')->name('webhook.xpaye');
+    Route::get('/webhooks/whatsapp/{jeton}', [\App\Http\Controllers\WhatsappWebhookController::class, 'verifier'])->middleware('throttle:60,1');
+    Route::post('/webhooks/whatsapp/{jeton}', [\App\Http\Controllers\WhatsappWebhookController::class, 'recevoir'])->middleware('throttle:1200,1')->name('webhook.whatsapp');
     Route::get('/compte-suspendu', [AuthController::class, 'suspended'])->name('compte.suspendu');
     Route::post('/deconnexion', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
@@ -226,6 +228,7 @@ Route::prefix('myevc')->group(function () {
             Route::get('/actualites/{id}/modifier', Admin\ActualiteEditeur::class)->whereNumber('id')->middleware('can:admin.actualites')->name('actualite.modifier');
             Route::get('/evc-en-chiffres', Admin\Chiffres::class)->middleware('can:admin.dashboard')->name('chiffres');
             Route::get('/contacts', Admin\Contacts::class)->middleware('can:admin.messages')->name('contacts');
+            Route::get('/whatsapp', Admin\WhatsappCentre::class)->middleware('can:admin.messages')->name('whatsapp');
             Route::get('/messages', Admin\Messages::class)->middleware('can:admin.messages')->name('messages');
             Route::get('/certificats', Admin\Certificats::class)->middleware('can:admin.certificats')->name('certificats');
             Route::get('/e-conventions', Admin\Conventions::class)->middleware('can:admin.certificats')->name('conventions');
