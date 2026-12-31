@@ -7,14 +7,23 @@ use App\Support\TexteRiche;
 /** Note une offre pour les étudiants de l'EVC : métier, lieu, niveau, fraîcheur, signes d'arnaque. Règles lisibles, sans service payant. */
 class Analyste
 {
-    /** Métiers visés par formation : dans le titre d'abord, dans le texte ensuite. */
+    /** Les trois familles suivies par le radar, dans les mots de l'école. */
+    public const FAMILLES = ['DG' => 'Design graphique et infographie', 'CM' => 'Community management et social media', 'GIA' => 'Assistanat de direction et secrétariat'];
+
+    /**
+     * Par famille : métier reconnu dans le titre, compétences citées dans le texte,
+     * puis titres voisins acceptés seulement si le texte cite au moins une de ces compétences.
+     */
     private const METIERS = [
-        'DG' => ['/infograph|graphist|graphic|graphisme|design(er)? (graphique|ui|ux|web|produit|visuel)|web ?design|\bui\b|\bux\b|motion|directeur artistique|art director|maquettist|illustrat(eur|rice|or)\b|visual design|brand design|product design|d\.?a\.? junior|monteur vid|video edit|photograph|cr[ée]a(tif|tive|teur visuel)/iu',
-            '/photoshop|illustrator|indesign|figma|canva|after effects|premiere pro|adobe|identit[ée] visuelle|charte graphique/iu'],
-        'CM' => ['/communit|social media|r[ée]seaux sociaux|marketing (digital|num)|digital marketing|(charg|responsable|assistant|stagiaire|officer).{0,25}communication|communication (officer|digitale)|content (manager|creator|writer|marketing)|copywrit|r[ée]dact(eur|rice) (web|de contenu)|influenc|webmarket|traffic manager|media buyer|\bseo\b/iu',
-            '/facebook|instagram|tiktok|linkedin|meta ads|calendrier [ée]ditorial|cr[ée]ation de contenu|community|google ads/iu'],
-        'GIA' => ['/secr[ée]tair|secr[ée]tariat|agent de saisie|op[ée]rat(eur|rice) de saisie|data entry|assistant(e|\(e\))? (administrati|de direction|de bureau|polyvalent)|administrative assistant|office assistant|virtual assistant|bureauti|archivist|agent administratif/iu',
-            '/\bword\b|\bexcel\b|powerpoint|pack office|microsoft office|bureautique|google workspace/iu'],
+        'DG' => ['/infograph|graphist|graphisme|graphic (design|artist)|design(er|euse)? graphique|(visual|brand|print|layout|packaging|presentation|creative) design|maquettist|\bpao\b|direct(eur|rice) artistique|art director|illustrat(eur|rice|or)\b/iu',
+            '/photoshop|illustrator|indesign|figma|canva|adobe|identit[ée] visuelle|charte graphique|affiche|flyer/iu',
+            '/^(designer|cr[ée]atif|cr[ée]ative)\b/iu'],
+        'CM' => ['/communit(y|ies) manag|gestionnaire de communaut|social media|social content|r[ée]seaux sociaux|m[ée]dias sociaux|communication (digitale|num[ée]rique)|digital communication|cr[ée]at(eur|rice) de contenu/iu',
+            '/facebook|instagram|tiktok|linkedin|r[ée]seaux sociaux|social media|calendrier [ée]ditorial|cr[ée]ation de contenu|community manag/iu',
+            '/(charg|responsable|assistant|stagiaire|officer).{0,25}communication|communication officer|content (creator|manager)|marketing (digital|num[ée]rique)|digital marketing/iu'],
+        'GIA' => ['/secr[ée]taire(?! g[ée]n[ée]ral)|secr[ée]tariat|assistan(t|te|t\(e\)|t[·.-]e)\s+(de |du |[àa] la )?(direct|dg\b|pdg\b|administrati|bureau)|attach[ée]e?(\(e\))? de direction|(executive|administrative|office|virtual|personal) assistant|office manager/iu',
+            '/\bword\b|\bexcel\b|powerpoint|pack office|microsoft office|bureautique|google workspace|courrier|agenda|calendar management|prise de rendez-vous/iu',
+            null],
     ];
 
     /** @return array{score:int, formations:array<int,string>, raisons:array<int,string>, alerte:?string} */
@@ -24,22 +33,23 @@ class Analyste
         $texte = (string) ($o['description'] ?? '');
         $points = 0;
         $formations = $raisons = [];
-        foreach (self::METIERS as $code => [$metier, $outils]) {
+        foreach (self::METIERS as $code => [$metier, $outils, $voisin]) {
             $n = preg_match_all($outils, $texte, $m) ? count(array_unique(array_map('mb_strtolower', $m[0]))) : 0;
             if (preg_match($metier, $titre, $x)) {
                 $formations[] = $code;
                 $points = max($points, 55 + min(15, $n * 5));
                 $raisons[] = 'Le titre correspond au métier ('.trim($x[0]).')';
-            } elseif ($n >= 4 && ($o['remote'] ?? false) === false) {
+            } elseif ($voisin && $n && preg_match($voisin, $titre, $x)) {
                 $formations[] = $code;
-                $points = max($points, 38);
+                $points = max($points, 48 + min(15, $n * 5));
+                $raisons[] = 'Poste proche du métier ('.trim($x[0]).'), confirmé par le texte';
             }
             if ($n && in_array($code, $formations, true)) {
                 $raisons[] = 'Compétences enseignées : '.implode(', ', array_slice(array_unique(array_map('mb_strtolower', $m[0])), 0, 4));
             }
         }
         if (! $formations) {
-            return ['score' => 0, 'formations' => [], 'raisons' => ['Hors des métiers enseignés à l’EVC'], 'alerte' => self::alerte($texte)];
+            return ['score' => 0, 'formations' => [], 'raisons' => ['Hors des métiers suivis : design graphique, community management, secrétariat'], 'alerte' => self::alerte($texte)];
         }
 
         $lieu = (string) ($o['location'] ?? '');
@@ -77,6 +87,12 @@ class Analyste
         $alerte = self::alerte($texte);
 
         return ['score' => (int) max(1, min(100, $points - ($alerte ? 30 : 0))), 'formations' => $formations, 'raisons' => array_values(array_unique($raisons)), 'alerte' => $alerte];
+    }
+
+    /** Titre voisin d'un de nos métiers : il faut lire l'annonce pour savoir. */
+    public static function aVerifier(string $titre): bool
+    {
+        return (bool) array_filter(self::METIERS, fn ($m) => $m[2] && preg_match($m[2], $titre));
     }
 
     /** Demande d'argent au candidat : signe classique d'une fausse offre. */

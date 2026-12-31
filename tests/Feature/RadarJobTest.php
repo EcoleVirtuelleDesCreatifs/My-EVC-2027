@@ -39,14 +39,14 @@ class RadarJobTest extends TestCase
 
     private function reponses(array $plus = []): void
     {
-        Http::fake($plus + ['www.goafricaonline.com/ci/emploi' => Http::response(self::GO), 'www.goafricaonline.com/ci/emploi/job-23892*' => Http::response(self::GO_DETAIL)]);
+        Http::fake($plus + ['www.goafricaonline.com/ci/emploi' => Http::response(self::GO), 'www.goafricaonline.com/ci/emploi?page=*' => Http::response(''), 'www.goafricaonline.com/ci/emploi/job-23892*' => Http::response(self::GO_DETAIL)]);
     }
 
     public function test_lecture_go_africa_note_et_doublons(): void
     {
         $this->reponses();
         $r = app(Radar::class)->scanner('goafrica');
-        $this->assertSame(['ok', 2, 2, 1], [$r['etat'], $r['lues'], $r['nouvelles'], $r['utiles']]);
+        $this->assertSame(['ok', 2, 1, 1], [$r['etat'], $r['lues'], $r['nouvelles'], $r['utiles']]);
         $l = JobLead::where('score', '>', 0)->sole();
         $this->assertSame(['STUDIO NOVA', 'CDI', '2026-12-30', '2027-01-15', ['DG']], [$l->company, $l->contract_type, $l->published_on->toDateString(), $l->expires_on->toDateString(), $l->formations]);
         $this->assertGreaterThanOrEqual(75, $l->score);
@@ -83,6 +83,49 @@ class RadarJobTest extends TestCase
         $this->assertSame(['Brand Designer', 'Acme', '2026-12-30'], [$w[0]['title'], $w[0]['company'], $w[0]['published_on']]);
         $this->assertSame([], Lecteur::liste('wwr', 'pas du xml'));
         $this->assertSame([], Lecteur::liste('remotive', 'pas du json'));
+    }
+
+    public function test_radar_centre_sur_les_trois_familles_de_metiers(): void
+    {
+        $f = fn (string $t, string $d = '') => Analyste::analyser(['title' => $t, 'description' => $d])['formations'];
+        foreach (['Infographiste PAO', 'Graphiste junior (H/F)', 'Graphic Designer', 'Designer graphique', 'Directrice artistique', 'Maquettiste'] as $t) {
+            $this->assertSame(['DG'], $f($t), $t);
+        }
+        foreach (['Community manager', 'Social Media Manager', 'Responsable réseaux sociaux', 'Chargé de communication digitale'] as $t) {
+            $this->assertSame(['CM'], $f($t), $t);
+        }
+        foreach (['ASSISTANTE DE DIRECTION', 'Assistant(e) de direction', 'Secrétaire-comptable', 'Secrétaire bilingue', 'Assistant(e) Administratif(ve) & RH', 'Assistante du DG', 'Executive Assistant', 'Secrétariat médical'] as $t) {
+            $this->assertSame(['GIA'], $f($t), $t);
+        }
+        foreach (['Video Editor', 'Full Stack Web Designer', 'Media Buyer', 'SEO Specialist', 'Copywriter', 'Data Entry Clerk', 'Agent administratif et paie', 'Assistante commerciale', 'Assistante comptable', 'Secrétaire général', 'Conseiller promotion'] as $t) {
+            $this->assertSame([], $f($t, 'Word, Excel, Photoshop, Canva, Facebook, Instagram'), $t);
+        }
+        $this->assertSame([], $f('Chargé de communication', 'Relations avec la presse.'));
+        $this->assertSame(['CM'], $f('Chargé de communication', 'Animer la page Facebook et Instagram.'));
+    }
+
+    public function test_renoter_masque_les_anciennes_offres_hors_metier(): void
+    {
+        $l = fn ($t, $st) => JobLead::create(['source' => 'wwr', 'url' => 'https://x.test/'.$t, 'url_hash' => sha1($t), 'title' => $t, 'remote' => true, 'location' => 'Worldwide', 'score' => 70, 'formations' => ['DG'], 'status' => $st]);
+        $video = $l('Video Editor', 'nouvelle');
+        $garde = $l('Product Designer', 'gardee');
+        $l('Graphic Designer', 'nouvelle');
+        $this->artisan('evc:radar', ['--renoter' => true])->assertSuccessful();
+        $this->assertSame(0, $video->fresh()->score);
+        $this->assertSame(70, $garde->fresh()->score);
+        Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(RadarJob::class)->set('onglet', 'toutes')
+            ->assertSee('Graphic Designer')->assertSee('Product Designer')->assertDontSee('Video Editor')->assertSee('Assistanat de direction et secrétariat');
+    }
+
+    public function test_les_rubriques_metier_sont_lues_sans_doublon(): void
+    {
+        $x = fn ($id, $t) => '<item><title>Acme: '.$t.'</title><link>https://weworkremotely.com/r/'.$id.'</link><region>Anywhere in the World</region><description>d</description></item>';
+        Http::fake(['*remote-design-jobs.rss' => Http::response('<rss><channel>'.$x(1, 'Graphic Designer').'</channel></rss>'),
+            '*sales-and-marketing-jobs.rss' => Http::response('<rss><channel>'.$x(1, 'Graphic Designer').$x(2, 'Social Media Manager').$x(3, 'Sales Rep').'</channel></rss>'),
+            '*all-other-remote-jobs.rss' => Http::response('non', 500)]);
+        $r = app(Radar::class)->scanner('wwr');
+        $this->assertSame(['ok', 3, 2, 2], [$r['etat'], $r['lues'], $r['nouvelles'], $r['utiles']]);
+        $this->assertSame(2, JobLead::count());
     }
 
     public function test_note_selon_le_metier_le_lieu_et_les_arnaques(): void

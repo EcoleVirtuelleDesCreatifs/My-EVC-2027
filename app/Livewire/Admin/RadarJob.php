@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Models\JobLead;
 use App\Models\JobRadarSource;
+use App\Services\Radar\Analyste;
 use App\Services\Radar\Lecteur;
 use App\Services\Radar\RadarJob as Radar;
 use Livewire\Attributes\Url;
@@ -108,7 +109,7 @@ class RadarJob extends Component
     public function render()
     {
         $q = trim($this->recherche);
-        $base = JobLead::query()
+        $base = JobLead::visible()
             ->when($this->metier, fn ($x) => $x->whereJsonContains('formations', $this->metier))
             ->when($this->source, fn ($x) => $x->where('source', $this->source))
             ->when($q !== '', fn ($x) => $x->where(fn ($w) => $w->where('title', 'like', "%$q%")->orWhere('company', 'like', "%$q%")->orWhere('location', 'like', "%$q%")));
@@ -121,10 +122,10 @@ class RadarJob extends Component
 
         return view('livewire.admin.radar-job', [
             'leads' => $leads, 'etats' => $etats, 'sources' => Lecteur::SOURCES,
-            'compteurs' => ['trier' => JobLead::aTrier()->count()] + JobLead::selectRaw('status, count(*) n')->groupBy('status')->pluck('n', 'status')->all() + ['toutes' => JobLead::count()],
-            'aujourdhui' => JobLead::where('created_at', '>=', now()->startOfDay())->count(),
+            'compteurs' => ['trier' => JobLead::aTrier()->count()] + JobLead::selectRaw('status, count(*) n')->groupBy('status')->pluck('n', 'status')->all() + ['toutes' => JobLead::visible()->count()],
+            'aujourdhui' => JobLead::visible()->where('created_at', '>=', now()->startOfDay())->count(),
             'dernier' => $etats->max('passage_at'),
-            'formations' => \App\Models\Formation::active()->orderBy('position')->pluck('short_name', 'code'),
+            'formations' => Analyste::FAMILLES,
         ]);
     }
 }

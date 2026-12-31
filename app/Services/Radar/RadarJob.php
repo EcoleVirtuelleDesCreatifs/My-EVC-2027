@@ -45,6 +45,12 @@ class RadarJob
                 $pause = $refus ? now()->addDay() : null;
             } else {
                 $offres = Lecteur::liste($cle, $rep->body());
+                foreach ($offres ? Lecteur::RUBRIQUES[$cle] ?? [] : [] as $rubrique) {
+                    $this->souffler();
+                    $page = rescue(fn () => $this->lire($rubrique), null, false);   // une rubrique absente n'arrête pas le passage
+                    $offres = array_merge($offres, $page?->successful() ? Lecteur::liste($cle, $page->body()) : []);
+                }
+                $offres = array_values(collect($offres)->unique('url')->all());
                 $r['lues'] = count($offres);
                 if (! $offres) {
                     $r = ['etat' => 'erreur', 'message' => 'Aucune annonce reconnue : la page de '.$nom.' a peut-être changé.'] + $r;
@@ -97,22 +103,29 @@ class RadarJob
                 continue;
             }
             $a = Analyste::analyser($o);
-            if ($a['score'] && $ouvrir && $ouvertes < self::DETAILS_MAX) {
+            if (! $a['score'] && ! ($ouvrir && Analyste::aVerifier($o['title']))) {
+                continue;   // hors des métiers suivis : on ne garde rien
+            }
+            if ($this->dejaVue($this->empreinte($o))) {
+                continue;   // même poste, même entreprise, déjà vu sur un autre site
+            }
+            if ($ouvrir) {
+                if ($ouvertes >= self::DETAILS_MAX) {
+                    continue;   // la suite au prochain passage
+                }
                 $ouvertes++;
                 $page = rescue(fn () => $this->lire($o['url']), null, false);
                 if ($page?->successful()) {
                     $o = Lecteur::detail($cle, $page->body()) + $o;
                     $a = Analyste::analyser($o);
                 }
-                if (! app()->runningUnitTests()) {
-                    usleep(400000);
-                }
+                $this->souffler();
             }
-            $empreinte = $this->empreinte($o);
-            if ($empreinte && JobLead::where('empreinte', $empreinte)->where('created_at', '>=', now()->subDays(45))->exists()) {
-                continue;   // même poste, même entreprise, déjà vu sur un autre site
+            $double = $this->dejaVue($this->empreinte($o));   // l'entreprise n'est parfois connue qu'une fois la page ouverte
+            JobLead::firstOrCreate(['url_hash' => $hash[$i]], $this->colonnes($o + ['source' => $cle], $a) + ['status' => $double ? 'doublon' : 'nouvelle']);
+            if ($double || ! $a['score']) {
+                continue;   // mémorisée pour ne pas la rouvrir, mais jamais montrée
             }
-            JobLead::firstOrCreate(['url_hash' => $hash[$i]], $this->colonnes($o + ['source' => $cle], $a));
             $nouvelles++;
             $utiles += $a['score'] >= JobLead::SEUIL ? 1 : 0;
         }
@@ -127,6 +140,32 @@ class RadarJob
             'salary' => $o['salary'] ?? null, 'description' => isset($o['description']) ? mb_strcut($o['description'], 0, 12000) : null,
             'published_on' => $o['published_on'] ?? null, 'expires_on' => $o['expires_on'] ?? null,
             'score' => $a['score'], 'formations' => $a['formations'], 'raisons' => $a['raisons'], 'alerte' => $a['alerte'] ? mb_substr($a['alerte'], 0, 250) : null];
+    }
+
+    /** Remet les annonces non triées à la note des règles actuelles. Ce que l'équipe a gardé, écarté ou transféré ne bouge pas. */
+    public function renoter(): int
+    {
+        $n = 0;
+        foreach (JobLead::where('status', 'nouvelle')->lazyById() as $l) {
+            $a = Analyste::analyser(['title' => $l->title, 'description' => $l->description, 'location' => $l->location, 'remote' => $l->remote, 'published_on' => $l->published_on?->toDateString()]);
+            $l->update(['score' => $a['score'], 'formations' => $a['formations'], 'raisons' => $a['raisons']]);
+            $n++;
+        }
+
+        return $n;
+    }
+
+    private function dejaVue(?string $empreinte): bool
+    {
+        return $empreinte && JobLead::where('empreinte', $empreinte)->where('created_at', '>=', now()->subDays(45))->exists();
+    }
+
+    /** Petite pause entre deux pages d'un même site. */
+    private function souffler(): void
+    {
+        if (! app()->runningUnitTests()) {
+            usleep(400000);
+        }
     }
 
     private function empreinte(array $o): ?string

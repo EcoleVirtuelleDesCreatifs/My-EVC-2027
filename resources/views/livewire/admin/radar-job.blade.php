@@ -3,7 +3,7 @@
   ['Facebook', 'fa-brands fa-facebook', 'https://www.facebook.com/search/posts/?q=recrutement%20abidjan%20'],
   ['Emploi.ci', 'fa-solid fa-briefcase', 'https://www.emploi.ci/recherche-jobs-cote-ivoire/'],
 ])
-@php($mots = ['DG' => 'infographiste', 'CM' => 'community manager', 'GIA' => 'assistante administrative'])
+@php($mots = ['DG' => 'infographiste', 'CM' => 'community manager', 'GIA' => 'assistante de direction'])
 <div class="rj" x-data="{
     cles: @js(array_keys($sources)), noms: @js(array_map(fn ($s) => $s[0], $sources)), encours: null, fait: 0, trouve: null,
     async lancer() {
@@ -15,7 +15,7 @@
     <div class="rj-ecran" aria-hidden="true"><i></i>@foreach ($leads->take(5) as $l)<b style="--a:{{ ($l->id * 73) % 360 }}deg;--r:{{ 28 + ($l->id * 31) % 66 }}"></b>@endforeach</div>
     <div class="rj-intro">
       <h2>{{ $compteurs['trier'] ? $compteurs['trier'].' offre'.($compteurs['trier'] > 1 ? 's' : '').' à trier' : 'Rien à trier pour le moment' }}</h2>
-      <p>Le radar relit les sites d’emploi toutes les 30 minutes et garde les offres qui correspondent aux métiers de l’EVC. {{ $aujourdhui }} annonce{{ $aujourdhui > 1 ? 's' : '' }} repérée{{ $aujourdhui > 1 ? 's' : '' }} aujourd’hui.</p>
+      <p>Le radar relit les sites d’emploi toutes les 30 minutes et ne garde que trois familles de métiers : design graphique et infographie, community management et social media, assistanat de direction et secrétariat. {{ $aujourdhui }} annonce{{ $aujourdhui > 1 ? 's' : '' }} repérée{{ $aujourdhui > 1 ? 's' : '' }} aujourd’hui.</p>
       <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-primary" @click="lancer" :disabled="encours"><i class="fa-solid fa-satellite-dish" :class="encours && 'fa-beat-fade'"></i><span x-text="encours ? 'Lecture de ' + noms[encours] + ' (' + (fait + 1) + ' sur ' + cles.length + ')' : 'Chercher maintenant'">Chercher maintenant</span></button>
         <button type="button" class="btn btn-ghost" wire:click="$set('coller', true)"><i class="fa-solid fa-paste"></i>Coller une annonce</button>
@@ -41,7 +41,7 @@
   </div>
   <div class="filters-row mb-3">
     <label class="search-field flex-grow-1 mb-0" style="min-width:220px"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" style="background:var(--surface)" placeholder="Poste, entreprise, ville…" wire:model.live.debounce.300ms="recherche" aria-label="Rechercher une annonce"></label>
-    <select class="form-select" wire:model.live="metier" aria-label="Formation"><option value="">Toutes les formations</option>@foreach ($formations as $c => $n)<option value="{{ $c }}">{{ $n }}</option>@endforeach</select>
+    <select class="form-select" wire:model.live="metier" aria-label="Métier"><option value="">Tous les métiers</option>@foreach ($formations as $c => $n)<option value="{{ $c }}">{{ $n }}</option>@endforeach</select>
     <select class="form-select" wire:model.live="source" aria-label="Site"><option value="">Tous les sites</option>@foreach ($sources as $k => [$n])<option value="{{ $k }}">{{ $n }}</option>@endforeach<option value="linkedin">LinkedIn</option><option value="facebook">Facebook</option><option value="manuel">Ajout manuel</option></select>
   </div>
 

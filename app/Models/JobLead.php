@@ -25,6 +25,12 @@ class JobLead extends Model
         return $q->where('status', 'nouvelle')->where('score', '>=', self::SEUIL)->enCours();
     }
 
+    /** Annonces montrées à l'équipe : nos métiers, plus tout ce qu'elle a déjà classé. */
+    public function scopeVisible($q)
+    {
+        return $q->where('status', '!=', 'doublon')->where(fn ($w) => $w->where('score', '>', 0)->orWhere('status', '!=', 'nouvelle'));
+    }
+
     public function scopeEnCours($q)
     {
         return $q->where(fn ($w) => $w->whereNull('expires_on')->orWhere('expires_on', '>=', now()->toDateString()));

@@ -19,6 +19,14 @@ class Lecteur
         'wwr' => ['We Work Remotely', 'Télétravail', 'https://weworkremotely.com/categories/remote-design-jobs.rss', 'rss'],
     ];
 
+    /** Rubriques des mêmes sites consacrées à nos métiers, lues en plus de la page principale. */
+    public const RUBRIQUES = [
+        'goafrica' => ['https://www.goafricaonline.com/ci/emploi?page=2', 'https://www.goafricaonline.com/ci/emploi?page=3'],
+        'novojob' => ['https://www.novojob.com/cote-d-ivoire/offres-d-emploi/offres-par-fonction/349-assistanat-secretariat', 'https://www.novojob.com/cote-d-ivoire/offres-d-emploi/offres-par-fonction/362-marketing-communication'],
+        'himalayas' => ['https://himalayas.app/jobs/api/search?q=graphic+designer&worldwide=true', 'https://himalayas.app/jobs/api/search?q=social+media+manager&worldwide=true', 'https://himalayas.app/jobs/api/search?q=executive+assistant&worldwide=true'],
+        'wwr' => ['https://weworkremotely.com/categories/remote-sales-and-marketing-jobs.rss', 'https://weworkremotely.com/categories/all-other-remote-jobs.rss'],
+    ];
+
     private const MOIS = ['janv' => 1, 'fevr' => 2, 'mars' => 3, 'avri' => 4, 'mai' => 5, 'juin' => 6, 'juil' => 7, 'aout' => 8, 'sept' => 9, 'octo' => 10, 'nove' => 11, 'dece' => 12];
 
     /** @return array<int, array<string, mixed>> */
