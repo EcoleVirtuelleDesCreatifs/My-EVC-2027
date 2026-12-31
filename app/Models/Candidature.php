@@ -53,28 +53,33 @@ class Candidature extends Model
         return $this->stage === 'eligible' && ! $this->saopClosed();
     }
 
-    /** Candidats encore en cours d'admission : ni refusés, ni dotés d'un compte étudiant (rattaché au dossier ou créé avec le même e-mail). */
+    /** Sans les personnes déjà inscrites (compte, e-mail, téléphone, nom ou versement reconnu). */
+    public function scopeAdmission($q)
+    {
+        return $q->whereNotIn('id', \App\Support\Inscrits::ids());
+    }
+
+    /** Candidats encore en cours d'admission : ni refusés, ni déjà inscrits. */
     public function scopeSansCompte($q)
     {
-        return $q->whereNotIn('stage', ['activee', 'refusee'])->whereNull('student_id')
-            ->whereNotIn('email', User::whereHas('student')->whereNotNull('email')->select('email'));
+        return $q->where('stage', '!=', 'refusee')->admission();
     }
 
     /** Dossiers reçus il y a plus de 30 jours et jamais étudiés. */
     public function scopeAnciens($q)
     {
-        return $q->where('stage', 'recue')->where('created_at', '<', now()->subDays(self::JOURS_ANCIEN));
+        return $q->admission()->where('stage', 'recue')->where('created_at', '<', now()->subDays(self::JOURS_ANCIEN));
     }
 
     public function scopeSaufAnciens($q)
     {
-        return $q->where(fn ($w) => $w->where('stage', '!=', 'recue')->orWhere('created_at', '>=', now()->subDays(self::JOURS_ANCIEN)));
+        return $q->admission()->where(fn ($w) => $w->where('stage', '!=', 'recue')->orWhere('created_at', '>=', now()->subDays(self::JOURS_ANCIEN)));
     }
 
     /** Tests terminés (envoyés, ou temps écoulé) que l'équipe n'a pas encore évalués. */
     public function scopeAEvaluer($q)
     {
-        return $q->where('stage', 'eligible')->where(fn ($w) => $w->whereNotNull('saop_submitted_at')->orWhere('saop_started_at', '<=', now()->subMinutes(30)));
+        return $q->admission()->where('stage', 'eligible')->where(fn ($w) => $w->whereNotNull('saop_submitted_at')->orWhere('saop_started_at', '<=', now()->subMinutes(30)));
     }
 
     /** Étiquette du test tant qu'il attend une action : [libellé, couleur, icône]. */

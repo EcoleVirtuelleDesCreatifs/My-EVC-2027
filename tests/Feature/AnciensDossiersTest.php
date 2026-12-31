@@ -27,7 +27,7 @@ class AnciensDossiersTest extends TestCase
         $admin = $this->makeStaff('Super Administrateur');
 
         $page = Livewire::actingAs($admin)->test(Candidatures::class)
-            ->assertSee('Recentnom')->assertSee('Payenom')->assertDontSee('Vieuxnom')->assertSee('Anciens dossiers')
+            ->assertSee('Recentnom')->assertDontSee('Payenom')->assertDontSee('Vieuxnom')->assertSee('Anciens dossiers')
             ->set('etape', 'recue')->assertSee('Recentnom')->assertDontSee('Vieuxnom')
             ->set('etape', 'anciens')->assertSee('Vieuxnom')->assertDontSee('Recentnom')->assertDontSee('Payenom')
             ->set('etape', 'toutes')->assertSee('Vieuxnom')->assertSee('Recentnom');

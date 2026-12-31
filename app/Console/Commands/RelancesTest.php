@@ -18,7 +18,7 @@ class RelancesTest extends Command
 
     public function handle(): int
     {
-        Candidature::where('stage', 'eligible')->whereNull('saop_started_at')->whereNull('saop_submitted_at')->get()
+        Candidature::admission()->where('stage', 'eligible')->whereNull('saop_started_at')->whereNull('saop_submitted_at')->get()
             ->filter(fn ($c) => $c->relanceAutoLe()?->isPast())
             ->each(function ($c) {
                 $this->line($c->reference.' : test envoyé le '.$c->testEnvoyeLe()->format('d/m/Y H:i'));

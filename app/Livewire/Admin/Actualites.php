@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Livewire\Page;
 use App\Models\AuditLog;
 use App\Models\News;
+use App\Support\StatsArticles;
 use Livewire\Attributes\Url;
 
 class Actualites extends Page
@@ -14,6 +15,10 @@ class Actualites extends Page
 
     #[Url(except: '')]
     public string $q = '';
+
+    /** Période des lectures : 7 (la semaine), 30 ou 90 jours. */
+    #[Url(as: 'jours', except: 7)]
+    public int $periode = 7;
 
     public function supprimer(int $id): void
     {
@@ -37,7 +42,12 @@ class Actualites extends Page
         $mot = mb_strtolower(trim($this->q));
         $items = ($groupes[$this->etat] ?? $groupes['tous'])[1]->when($mot !== '', fn ($c) => $c->filter(fn ($x) => str_contains(mb_strtolower($x->title.' '.$x->category.' '.$x->excerpt), $mot)));
 
-        return $this->page('livewire.admin.actualites', compact('items', 'tous', 'groupes'), 'Actualités', 'Administration <span class="sep">›</span> Contenus <span class="sep">›</span> Actualités',
+        $p = in_array($this->periode, [7, 30, 90], true) ? $this->periode : 7;
+        $stats = StatsArticles::depuis(today()->subDays($p - 1));
+        $parus = $groupes['publies'][1];
+        $parJour = $parus->groupBy(fn ($x) => $x->published_at->toDateString())->take(7);
+
+        return $this->page('livewire.admin.actualites', compact('items', 'tous', 'groupes', 'stats', 'p', 'parus', 'parJour'), 'Actualités', 'Administration <span class="sep">›</span> Contenus <span class="sep">›</span> Actualités',
             '<a class="btn btn-primary t-cta" href="'.route('admin.actualite.nouvelle').'" wire:navigate><i class="fa-solid fa-pen-nib"></i>Rédiger un article</a>');
     }
 }

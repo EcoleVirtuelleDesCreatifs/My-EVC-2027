@@ -88,7 +88,7 @@ class Dashboard extends Page
         // Bandeau « À traiter » : chiffres transformés en actions concrètes.
         $actions = collect([
             $u->can('admin.candidatures') ? ['fa-user-plus', Candidature::saufAnciens()->where('stage', 'recue')->count(), 'dossier(s) à qualifier', route('admin.candidatures', ['etape' => 'recue'])] : null,
-            $u->can('admin.candidatures') ? ['fa-money-bill-wave', Candidature::where('stage', 'paiement')->count(), '1er(s) versement(s) à confirmer', route('admin.candidatures', ['etape' => 'paiement'])] : null,
+            $u->can('admin.candidatures') ? ['fa-money-bill-wave', Candidature::admission()->where('stage', 'paiement')->count(), 'compte(s) à activer après versement', route('admin.candidatures', ['etape' => 'paiement'])] : null,
             $u->can('admin.projets') ? ['fa-pen-to-square', $aValider, 'projet(s) à valider', route('admin.projets')] : null,
             $u->can('admin.qcm') ? ['fa-list-check', \App\Models\Quiz::where('published', false)->count(), 'quiz à publier', route('admin.quiz')] : null,
             $u->can('admin.formations') ? ['fa-calendar-days', Seance::whereBetween('starts_at', [now()->startOfWeek(), now()->endOfWeek()])->count(), 'séance(s) planifiée(s) cette semaine', route('admin.seances')] : null,
