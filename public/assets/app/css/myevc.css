@@ -427,7 +427,7 @@
 .amend-file.off .btn{text-decoration:none}
 
 /* Fiche étudiant (administration) */
-.fiche-ini{width:60px;height:60px;font-size:20px;overflow:hidden;color:#1E1B4B}
+.fiche-ini{width:150px;height:150px;font-size:44px;overflow:hidden;color:#1E1B4B}
 .fiche-ini img{width:100%;height:100%;object-fit:cover;display:block}
 .fiche-meta{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin-top:.15rem}
 .fiche-meta i{margin-right:.35rem;opacity:.7}
@@ -731,3 +731,13 @@ img.reco-logo.xl { background: #fff; }
 .tbl tr.grp th{padding:12px 20px;background:var(--soft);color:var(--fg);font-size:14px;font-weight:700;letter-spacing:0;text-transform:none}
 .tbl tr.grp-recu th,.grp-t.grp-recu{background:var(--brand);color:#fff}
 .grp-t{margin:18px 0 10px;padding:10px 14px;border-radius:12px;background:var(--soft);font-size:15px;font-weight:700}
+
+/* Étudiants : grande photo, repère et détail de l'éligibilité au certificat. */
+.et-photo{position:relative;display:inline-block;flex:none;text-decoration:none}.tbl .et-photo .ini,.et-photo .fiche-ini{border-radius:20px;font-size:32px}
+.rep{position:absolute;right:-8px;bottom:-8px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:3px solid var(--surface);background:var(--warn,#B7791F);color:#fff;font-size:14px}
+.rep-eligible{background:var(--ok)}.rep-certifie{background:#2F5FD0}
+.elig{display:grid;gap:14px;min-width:190px}.elig-bar{height:7px;margin:8px 0 5px;border-radius:7px;background:var(--soft);overflow:hidden}.elig-bar i{display:block;height:100%;border-radius:7px;background:var(--warn,#B7791F)}
+.elig summary{cursor:pointer;font-weight:600;padding:3px 0}.elig-l{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:5px;font-size:13px}.elig-l li{display:flex;gap:7px;align-items:baseline}
+.elig-l .ok i{color:var(--ok)}.elig-l .non i{color:var(--bad)}.elig-large{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}.elig-large .elig-l{font-size:14px;gap:8px;margin-top:12px}
+@media(max-width:767px){.tbl .et-photo .ini{width:84px!important;height:84px!important}.fiche-ini{width:120px;height:120px}}
+.et-photo img{object-position:center 22%}.elig-large .elig-f{min-width:0}.elig-large .elig-l{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}

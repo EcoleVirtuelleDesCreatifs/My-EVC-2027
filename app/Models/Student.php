@@ -82,6 +82,8 @@ class Student extends Model
         return $this->photoCandidature() ? route('fichier.photo', $this) : null;
     }
 
+    private array $eligibiliteCache = [];
+
     /** Première photo d'identité jointe à une candidature, présente sur le disque. */
     public function photoCandidature(): ?\App\Models\CandidatureFile
     {
@@ -432,6 +434,28 @@ class Student extends Model
         }
 
         return $checks;
+    }
+
+    /** Situation vis-à-vis du certificat : certifié, éligible ou en cours, avec les conditions remplies et manquantes. */
+    public function eligibilite(Formation $f): array
+    {
+        if ($this->certificates->contains('formation_id', $f->id)) {
+            return ['etat' => 'certifie', 'libelle' => 'Certificat délivré', 'ton' => 'info', 'icone' => 'fa-award', 'ok' => 0, 'total' => 0, 'checks' => [], 'manque' => []];
+        }
+        $checks = $this->eligibiliteCache[$f->id] ??= $this->certificationChecks($f);
+        $manque = array_keys(array_filter($checks, fn ($ok) => ! $ok));
+
+        return ($manque ? ['etat' => 'encours', 'libelle' => 'Éligibilité en cours', 'ton' => 'warn', 'icone' => 'fa-hourglass-half']
+            : ['etat' => 'eligible', 'libelle' => 'Éligible au certificat', 'ton' => 'ok', 'icone' => 'fa-circle-check'])
+            + ['ok' => count($checks) - count($manque), 'total' => count($checks), 'checks' => $checks, 'manque' => $manque];
+    }
+
+    /** Repère posé sur la photo : la formation la moins avancée décide. */
+    public function repereEligibilite(): ?array
+    {
+        $e = $this->formations->map(fn ($f) => $this->eligibilite($f));
+
+        return $e->firstWhere('etat', 'encours') ?? $e->firstWhere('etat', 'eligible') ?? $e->first();
     }
 
     public function isEligible(Formation $f): bool

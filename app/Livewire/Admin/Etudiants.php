@@ -64,7 +64,7 @@ class Etudiants extends Page
 
     public function render()
     {
-        $items = $this->query()->with(['user', 'formations', 'schedules', 'payments', 'promotion'])
+        $items = $this->query()->with(['user', 'formations', 'certificates', 'schedules', 'payments', 'promotion'])
             ->orderBy(\App\Models\User::select('name')->whereColumn('users.id', 'students.user_id'))
             ->paginate(20);
         $compteurs = [

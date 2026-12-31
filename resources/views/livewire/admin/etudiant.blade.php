@@ -13,7 +13,7 @@
 @endphp
 <div @if (! $versement && ! $attribution && ! $editionProfil && ! $corrige && ! $inscription) wire:poll.15s.visible @endif>
   <section class="panel mb-4"><div class="panel-b d-flex flex-wrap align-items-center gap-3">
-    <span class="ini ini-0 fiche-ini">@if ($s->photoUrl())<img src="{{ $s->photoUrl() }}" alt="Photo de {{ $s->user->name }}" loading="lazy">@else{{ $s->user->initials() }}@endif</span>
+    <span class="et-photo"><span class="ini ini-0 fiche-ini">@if ($s->photoUrl())<img src="{{ $s->photoUrl() }}" alt="Photo de {{ $s->user->name }}" loading="lazy">@else{{ $s->user->initials() }}@endif</span>@if ($r = $s->repereEligibilite())<span class="rep rep-{{ $r['etat'] }}" title="{{ $r['libelle'] }}"><i class="fa-solid {{ $r['icone'] }}" aria-hidden="true"></i></span>@endif</span>
     <div class="flex-grow-1">
       <div class="d-flex align-items-center gap-2 flex-wrap"><b style="font-size:18px">{{ $s->user->name }}</b><span class="mono small muted">{{ $s->matricule }}</span>
         <x-pill :tone="['actif' => 'ok', 'suspendu' => 'bad', 'certifie' => 'info', 'abandon' => 'mute'][$s->status]">{{ \App\Models\Student::STATUSES[$s->status] }}</x-pill></div>
@@ -28,6 +28,8 @@
       <a class="btn btn-ghost btn-sm" href="{{ route('admin.portfolio', $s) }}" wire:navigate><i class="fa-solid fa-swatchbook"></i>Portfolio</a>
     </div>
   </div></section>
+
+  <x-panel title="Éligibilité au certificat" class="mb-4"><x-eligibilite :s="$s" :complet="true" class="elig-large" /></x-panel>
 
   <div class="stat-grid mb-4">
     <x-kpi label="Disponibilité projets" :value="$E[0]" :icon="$E[2]" :tone="$E[1]" :sub="$etat['late'] ? $etat['late'].' projet(s) en retard' : $E[3]" :sub-tone="$etat['late'] ? 'bad' : null" />

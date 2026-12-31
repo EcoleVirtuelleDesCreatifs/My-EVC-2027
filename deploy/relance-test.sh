@@ -1,5 +1,5 @@
 #!/bin/bash
-# Candidatures : relance du test, grande photo, test reçu signalé, tableau de bord limité aux candidats sans compte.
+# Admin : candidatures (relance, photo, test signalé, tri), tableau de bord, étudiants (grande photo, éligibilité au certificat).
 # Sans argument : contrôle seul. Aucun changement en base.
 set -euo pipefail
 SRC="$(cd "${0%/*}/.." && pwd)"; APP="${EVC_APP:-$HOME/htdocs/evc}"; BASE=b5af545
