@@ -44,7 +44,7 @@
       <input type="file" class="form-control @error('fichier') is-invalid @enderror" wire:model="fichier" accept=".csv,.json,.txt" aria-label="Fichier de contacts">
       @error('fichier')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
       <p class="small muted mt-3 mb-0">Les contacts déjà présents ne sont pas créés deux fois. Aucun message ne part pendant l’import.</p>
-      <x-slot:footer><button type="button" class="btn btn-ghost" wire:click="closeModal">Annuler</button><button type="button" class="btn btn-primary" wire:click="importer" wire:loading.attr="disabled" wire:target="fichier,importer" @disabled(! $fichier)>Importer</button></x-slot:footer>
+      <x-slot:footer><button type="button" class="btn btn-ghost" wire:click="closeModal">Annuler</button><button type="button" class="btn btn-primary" wire:click="importer" wire:loading.attr="disabled" wire:target="fichier,importer">Importer</button></x-slot:footer>
     </x-modal>
   @endif
 
@@ -58,7 +58,7 @@
       <div class="mb-3"><label class="form-label" for="ct-msg">Message</label><textarea id="ct-msg" rows="9" class="form-control @error('c.message') is-invalid @enderror" maxlength="3000" wire:model="c.message"></textarea><div class="form-text">{nom} est remplacé par le nom de la personne.</div>@error('c.message')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror</div>
       <div class="row g-3"><div class="col-md-5"><label class="form-label" for="ct-btn">Texte du bouton</label><input id="ct-btn" class="form-control @error('c.bouton') is-invalid @enderror" maxlength="40" wire:model="c.bouton">@error('c.bouton')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
         <div class="col-md-7"><label class="form-label" for="ct-lien">Lien du bouton</label><input id="ct-lien" type="url" class="form-control @error('c.lien') is-invalid @enderror" wire:model="c.lien">@error('c.lien')<div class="invalid-feedback">{{ $message }}</div>@enderror</div></div>
-      <x-slot:footer><button type="button" class="btn btn-ghost" wire:click="essayer" wire:loading.attr="disabled">M’envoyer un essai</button><button type="button" class="btn btn-primary" wire:click="envoyer" wire:loading.attr="disabled" wire:confirm="Envoyer cet e-mail à {{ $vises }} personne(s) ?" @disabled(! $vises)><i class="fa-solid fa-paper-plane"></i>Envoyer à {{ $vises }} personne{{ $vises > 1 ? 's' : '' }}</button></x-slot:footer>
+      <x-slot:footer><button type="button" class="btn btn-ghost" wire:click="essayer" wire:loading.attr="disabled">M’envoyer un essai</button><button type="button" class="btn btn-primary" wire:click="envoyer" wire:loading.attr="disabled" wire:confirm="Envoyer cet e-mail à {{ $vises }} personne(s) ?"><i class="fa-solid fa-paper-plane"></i>Envoyer à {{ $vises }} personne{{ $vises > 1 ? 's' : '' }}</button></x-slot:footer>
     </x-modal>
   @endif
 </div>

@@ -35,7 +35,7 @@ class ContactsTest extends TestCase
         $this->seedBase();
         $admin = $this->makeStaff('Super Administrateur');
         NewsletterSubscriber::create(['email' => 'parti@example.test', 'unsubscribed_at' => now()]);
-        $page = Livewire::actingAs($admin)->test(Contacts::class)->set('import', true)->set('fichier', UploadedFile::fake()->createWithContent('export.json', $this->paquet()))->call('importer')->assertHasNoErrors()->assertSee('Awa Koné')->assertSee('Reçoit les actualités');
+        $page = Livewire::actingAs($admin)->test(Contacts::class)->set('import', true)->assertDontSee('disabled>Importer', false)->set('fichier', UploadedFile::fake()->createWithContent('export.json', $this->paquet()))->call('importer')->assertHasNoErrors()->assertSee('Awa Koné')->assertSee('Reçoit les actualités');
         $this->assertSame(['Côte d’Ivoire', 'Mali'], Contact::orderBy('id')->pluck('country')->all());
         $this->assertNotNull(NewsletterSubscriber::firstWhere('email', 'parti@example.test')->unsubscribed_at, 'Un désabonné ne revient jamais.');
         $this->assertSame(2, NewsletterSubscriber::actifs()->count());

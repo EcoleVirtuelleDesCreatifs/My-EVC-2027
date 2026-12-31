@@ -57,7 +57,7 @@ class StatsGlobales
         $pays = $personnes->flatMap(fn ($x) => $x['p'])->countBy()->sortDesc();
         $registre = rescue(fn () => collect(app(RegistreService::class)->delivres()['documents'] ?? [])->where('statut', 'publie')->count(), 0, false);
 
-        return ['etudiants' => $personnes->count(), 'actifs' => $personnes->where('actif', true)->count(), 'pays' => $pays, 'formations' => $formations,
+        return ['etudiants' => $personnes->count(), 'actifs' => Student::actifs()->count(), 'pays' => $pays, 'formations' => $formations,
             'projets' => $formations->sum('total'), 'valides' => $formations->sum('valides'), 'encours' => $formations->sum('encours'), 'afaire' => $formations->sum('afaire'), 'anciens' => array_sum(array_map('array_sum', config('historique.projets'))),
             'preinscriptions' => Candidature::count(), 'programmes' => Contact::origine('programme')->count(), 'abonnes' => NewsletterSubscriber::actifs()->count(),
             'certificats' => $registre, 'seances' => Seance::where('starts_at', '<', now())->where('cancelled', false)->count(), 'reco' => RecoProject::count()];
