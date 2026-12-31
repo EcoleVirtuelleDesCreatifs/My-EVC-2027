@@ -7,6 +7,7 @@ use App\Models\CertificateRequest;
 use App\Models\Formation;
 use App\Models\Student;
 use App\Notifications\CertificatDelivre;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -113,6 +114,43 @@ class RegistreService
         abort_unless(str_starts_with($bytes, '%PDF') && hash_equals($request->pdf_sha256, hash('sha256', $bytes)), 409, 'L’intégrité du PDF officiel n’a pas pu être vérifiée.');
 
         return $bytes;
+    }
+
+    public const DELIVRES = 'registre-delivres';
+
+    /**
+     * Certificats délivrés, lus dans le registre officiel (publiés ou révoqués). La liste est relue toutes les dix minutes ;
+     * si le registre ne répond pas, la dernière copie est rendue avec sa date.
+     *
+     * @return array{documents: array<int, array<string, mixed>>, lu_le: ?\Illuminate\Support\Carbon, erreur: ?string}
+     */
+    public function delivres(bool $relire = false): array
+    {
+        $copie = Cache::get(self::DELIVRES);
+        if ($copie && ! $relire && $copie['lu_le']->gt(now()->subMinutes(10))) {
+            return $copie + ['erreur' => null];
+        }
+        try {
+            $documents = [];
+            $page = 1;
+            do {
+                $r = $this->client->json('get', 'documents', ['type' => 'certificat', 'par_page' => 200, 'page' => $page]);
+                foreach ((array) ($r['documents'] ?? []) as $d) {
+                    if (is_array($d) && preg_match('/^EVC-[A-Z0-9]+-[0-9]{4}-[0-9]{4,}$/', (string) ($d['reference'] ?? '')) && in_array($d['statut'] ?? '', ['publie', 'revoque'], true)) {
+                        $url = (string) ($d['url_verification'] ?? '');
+                        $documents[] = ['reference' => $d['reference'], 'nom' => (string) ($d['titulaire'] ?? ''), 'matricule' => $d['matricule'] ?? null, 'code' => $d['formation'] ?? null,
+                            'formation' => $d['formation_intitule'] ?? $d['formation'] ?? '', 'promotion' => $d['promotion'] ?? null, 'delivre_le' => $d['delivre_le'] ?? null, 'mention' => $d['mention'] ?? null,
+                            'statut' => $d['statut'], 'url' => preg_match('#^https?://#', $url) ? $url : null];
+                    }
+                }
+            } while ($page++ < min(50, (int) ($r['pages'] ?? 1)));
+            $copie = ['documents' => $documents, 'lu_le' => now()];
+            Cache::forever(self::DELIVRES, $copie);
+
+            return $copie + ['erreur' => null];
+        } catch (ValidationException $e) {
+            return ($copie ?? ['documents' => [], 'lu_le' => null]) + ['erreur' => collect($e->errors())->flatten()->first()];
+        }
     }
 
     public function synchroniserTout(): array

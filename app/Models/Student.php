@@ -471,6 +471,56 @@ class Student extends Model
         return \Illuminate\Support\Facades\Cache::remember('repere-elig:'.$this->id, 120, fn () => \Illuminate\Support\Arr::except($this->repereEligibilite() ?? [], 'checks')) ?: null;
     }
 
+    public const RELANCE_SOLDE = 'Relance de paiement : ';
+
+    /**
+     * Relance du solde de la scolarité, identique par e-mail et par WhatsApp : échéances en retard, sinon la prochaine.
+     *
+     * @return array{retard: bool, titre: string, intro: string, details: array<string, string>, suite: string, total: int, lignes: \Illuminate\Support\Collection}|null
+     */
+    public function relanceSolde(): ?array
+    {
+        if ($this->detteGelee()) {
+            return null;
+        }
+        $dues = $this->scheduleRows()->filter(fn ($x) => $x->remaining() > 0)->sortBy('due_on')->values();
+        $retard = $dues->filter(fn ($x) => $x->due_on->copy()->endOfDay()->isPast())->values();
+        $lignes = $retard->isNotEmpty() ? $retard : $dues->take(1);
+        if ($lignes->isEmpty()) {
+            return null;
+        }
+        $total = (int) $lignes->sum(fn ($x) => $x->remaining());
+
+        return ['retard' => $retard->isNotEmpty(), 'titre' => $retard->isNotEmpty() ? 'Le solde de votre scolarité est en retard' : 'Votre prochaine échéance de scolarité',
+            'intro' => $retard->isNotEmpty() ? 'Sauf erreur de notre part, il reste '.fcfa($total).' à régler pour votre scolarité, et la date prévue est passée.' : 'Il reste '.fcfa($total).' à régler pour votre scolarité, au plus tard le '.$lignes[0]->due_on->translatedFormat('j F Y').'.',
+            'details' => $lignes->mapWithKeys(fn ($x) => [$x->label.($lignes->where('label', $x->label)->count() > 1 ? ' '.$x->formation?->code : '') => fcfa($x->remaining()).', échéance du '.$x->due_on->translatedFormat('j F Y')])->all(),
+            'suite' => 'Si vous venez de payer, ne tenez pas compte de ce message. En cas de difficulté, répondez-nous : nous chercherons une solution ensemble.', 'total' => $total, 'lignes' => $lignes];
+    }
+
+    public function relanceSoldeWhatsapp(?array $r = null): ?string
+    {
+        $r ??= $this->relanceSolde();
+
+        return $r ? \App\Support\Whatsapp::lien($this->user->phone, $this->country, 'Bonjour '.$this->firstName().",\n\nIci l’École Virtuelle des Créatifs. ".$r['intro']."\n\n"
+            .collect($r['details'])->map(fn ($v, $k) => '• '.$k.' : '.$v)->implode("\n")."\n\nPour régler ou voir votre échéancier : ".route('etudiant.paiements')."\n\n".$r['suite']) : null;
+    }
+
+    /** Prochain e-mail automatique de solde (« evc:relances », chaque jour à 8 h 30), null si aucun n'est prévu. */
+    public function prochaineRelanceSolde(): ?\Illuminate\Support\Carbon
+    {
+        if ($this->status !== 'actif' || $this->detteGelee()) {
+            return null;
+        }
+        $jour = $this->scheduleRows()->filter(fn ($x) => $x->remaining() > 0)
+            ->map(fn ($x) => collect([$x->due_on->copy()->subDays(3)->startOfDay(), $x->reminded_at?->copy()->addDays(7), now()])->filter()->max())->min();
+        if (! $jour) {
+            return null;
+        }
+        $passage = $jour->copy()->setTime(8, 30);
+
+        return $passage->lt($jour) ? $passage->addDay() : $passage;
+    }
+
     public const RAPPEL = 'Rappel étudiant : ';
 
     /** Projets ouverts dont la date est passée, du plus ancien au plus récent. */

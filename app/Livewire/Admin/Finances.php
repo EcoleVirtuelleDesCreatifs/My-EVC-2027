@@ -170,6 +170,40 @@ class Finances extends Page
         $this->toast('Versement enregistré : reçu '.$p->receipt_number.'.');
     }
 
+    /** Relance du solde par e-mail, avec le détail de ce qui est dû. */
+    public function relancerSolde(int $studentId): void
+    {
+        $s = Student::with('user', 'schedules.formation', 'payments')->findOrFail($studentId);
+        if (! $r = $s->relanceSolde()) {
+            $this->toast('Rien à relancer : '.$s->user->name.' n’a aucune échéance due.', 'info');
+
+            return;
+        }
+        if (AuditLog::where('subject', 'like', $s->matricule.' —%')->where('action', 'like', Student::RELANCE_SOLDE.'e-mail%')->where('created_at', '>', now()->subMinutes(10))->exists()) {
+            $this->toast('Un e-mail de relance est parti il y a moins de 10 minutes.', 'warn');
+
+            return;
+        }
+        try {
+            $s->user->notify(new Avis($r['titre'], $r['intro'], route('etudiant.paiements'), 'fa-wallet', $r['retard'] ? 'bad' : 'warn', true,
+                ['categorie' => 'VOTRE SCOLARITÉ À L’EVC', 'details' => $r['details'], 'conseil' => $r['suite'], 'actionLabel' => 'Voir mes paiements']));
+        } catch (\Throwable $e) {
+            report($e);
+            $this->toast('L’e-mail n’est pas parti. Réessayez dans un instant ou relancez par WhatsApp.', 'warn');
+
+            return;
+        }
+        PaymentSchedule::whereIn('id', $r['lignes']->pluck('id'))->update(['reminded_at' => now()]);   // l'automatique attendra 7 jours
+        AuditLog::record(Student::RELANCE_SOLDE.'e-mail', $s->matricule.' — '.fcfa($r['total']));
+        $this->toast('Relance envoyée à '.$s->user->email.'.');
+    }
+
+    /** Le message s'ouvre dans WhatsApp ; on garde la trace du clic. */
+    public function noterRelanceWhatsapp(int $studentId): void
+    {
+        AuditLog::record(Student::RELANCE_SOLDE.'WhatsApp', Student::findOrFail($studentId)->matricule.' — solde');
+    }
+
     public function relancer(int $scheduleId): void
     {
         $x = PaymentSchedule::with('student.user', 'student.schedules', 'student.payments')->findOrFail($scheduleId);
@@ -177,7 +211,7 @@ class Finances extends Page
         $x->student->user->notify(new Avis('Rappel de paiement', 'Échéance « '.$x->label.' » du '.$x->due_on->translatedFormat('j F').' : '.fcfa($x->remaining()).' restant à régler'.($late ? ' (en retard)' : ' (à échoir)').'.',
             route('etudiant.paiements'), 'fa-bell', 'warn', true));
         $x->update(['reminded_at' => now()]);
-        AuditLog::record('Relance de paiement', $x->student->matricule.' — '.$x->label);
+        AuditLog::record(Student::RELANCE_SOLDE.'e-mail', $x->student->matricule.' — '.$x->label);
         $this->toast('Relance envoyée à '.$x->student->user->name.'.');
     }
 
@@ -204,7 +238,7 @@ class Finances extends Page
             ->latest('paid_on')->latest('id')->paginate(20) : null;
         $geles = Student::whereNotIn('id', Student::debiteurs()->select('students.id'))->with('user', 'schedules', 'payments')->get()
             ->filter(fn ($s) => $s->balance() > 0)->sortBy('matricule')->values();
-        $retards = Student::debiteurs()->with('user', 'schedules', 'payments')->get()
+        $retards = Student::debiteurs()->with('user', 'schedules.formation', 'payments')->get()
             ->map(fn ($s) => ['s' => $s, 'lignes' => $s->scheduleRows()
                 ->filter(fn ($x) => $x->remaining() > 0)
                 ->when($this->formation, fn ($c) => $c->filter(fn ($x) => $x->formation_id == $this->formation))
@@ -216,7 +250,7 @@ class Finances extends Page
         $found = $this->recherche ? Student::with('user')->where('matricule', 'like', "%{$this->recherche}%")->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$this->recherche}%"))->take(6)->get() : collect();
         $chosen = $this->etudiant ? Student::with('user', 'schedules', 'payments')->find($this->etudiant) : null;
 
-        return $this->page('livewire.admin.finances', compact('kpi', 'payments', 'retards', 'geles', 'enRetard', 'found', 'chosen', 'caisse', 'expenses', 'expensesTotal', 'months', 'from', 'to') + ['formations' => \App\Models\Formation::manageable()->get()], 'Finances', 'Administration <span class="sep">›</span> Finances',
+        return $this->page('livewire.admin.finances', ['relances' => $this->vue === 'retards' ? AuditLog::with('user')->where('action', 'like', 'Relance de paiement%')->where('created_at', '>=', now()->subDays(180))->latest('created_at')->latest('id')->get()->groupBy(fn ($l) => explode(' — ', (string) $l->subject)[0]) : collect()] + compact('kpi', 'payments', 'retards', 'geles', 'enRetard', 'found', 'chosen', 'caisse', 'expenses', 'expensesTotal', 'months', 'from', 'to') + ['formations' => \App\Models\Formation::manageable()->get()], 'Finances', 'Administration <span class="sep">›</span> Finances',
             '<button class="btn btn-ghost t-cta me-2" wire:click="nouvelleDepense"><i class="fa-solid fa-receipt"></i>Ajouter une dépense</button><button class="btn btn-primary t-cta" wire:click="nouveau"><i class="fa-solid fa-plus"></i>Enregistrer un versement</button>');
     }
 }

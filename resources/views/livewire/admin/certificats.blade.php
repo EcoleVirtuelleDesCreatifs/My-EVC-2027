@@ -4,7 +4,7 @@
   <div class="ce-tete">
     <ul class="nav nav-tabs border-0">
       <li class="nav-item"><button class="nav-link {{ $onglet === 'eligibles' ? 'active' : '' }}" wire:click="$set('onglet','eligibles')">Suivi de l'éligibilité</button></li>
-      <li class="nav-item"><button class="nav-link {{ $onglet === 'delivres' ? 'active' : '' }}" wire:click="$set('onglet','delivres')">Certificats délivrés <span class="tab-n">{{ $issued->count() }}</span></button></li>
+      <li class="nav-item"><button class="nav-link {{ $onglet === 'delivres' ? 'active' : '' }}" wire:click="$set('onglet','delivres')">Certificats délivrés <span class="tab-n">{{ $nDelivres }}</span></button></li>
     </ul>
     <button type="button" class="btn btn-ghost btn-sm" wire:click="synchroniser" wire:loading.attr="disabled" wire:target="synchroniser"><i class="fa-solid fa-rotate"></i>Actualiser le registre</button>
   </div>
@@ -19,8 +19,9 @@
     @endif
   @endif
   <div class="filters-row mb-3">
-    @if ($onglet === 'eligibles')<label class="search-field flex-grow-1 mb-0" style="min-width:220px"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" style="background:var(--surface)" placeholder="Nom ou matricule…" wire:model.live.debounce.300ms="q" aria-label="Rechercher un étudiant"></label>@endif
+    <label class="search-field flex-grow-1 mb-0" style="min-width:220px"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" style="background:var(--surface)" placeholder="Nom ou matricule…" wire:model.live.debounce.300ms="q" aria-label="Rechercher un étudiant"></label>
     <select class="form-select" wire:model.live="formation" aria-label="Formation"><option value="">Toutes les formations</option>@foreach ($formations as $f)<option value="{{ $f->id }}">{{ $f->short_name }}</option>@endforeach</select>
+    @if ($onglet === 'delivres' && $annees->count() > 1)<select class="form-select" wire:model.live="annee" aria-label="Année"><option value="">Toutes les années</option>@foreach ($annees as $an)<option>{{ $an }}</option>@endforeach</select>@endif
   </div>
   @if ($onglet === 'eligibles')
     <div class="ce-liste" wire:loading.class="wire-loading" wire:target="etat,q,formation,onglet">
@@ -69,18 +70,23 @@
       @endforelse
     </div>
   @else
+    @if ($lecture['erreur'])<div class="alert-strip as-warn mb-3" role="status"><span>Le registre officiel n’a pas pu être lu : {{ $lecture['erreur'] }} {{ $lecture['lu_le'] ? 'Voici la liste relevée le '.$lecture['lu_le']->translatedFormat('j F à H\hi').'.' : 'Seuls les certificats connus de MY EVC sont affichés.' }}</span></div>
+    @else<p class="small muted mb-3">{{ $delivres->count() }} certificat{{ $delivres->count() > 1 ? 's' : '' }}, d’après le registre officiel, lu {{ $lecture['lu_le']->diffForHumans() }}.</p>@endif
     <div class="ce-delivres">
-      @forelse ($issued as $c)
-        <article class="ce-deliv" wire:key="delivre-{{ $c->id }}">
-          <x-photo-etudiant :s="$c->student" />
-          <div class="min-w-0"><h3>{{ $c->student->user->name }}</h3><div class="d-flex flex-wrap gap-2 align-items-center"><x-fchip :code="$c->formation->code" /><span class="small mono">{{ $c->code }}</span></div>
-            <p class="small muted mb-2 mt-1">{{ $c->issued_on->translatedFormat('j M Y') }}, « {{ $c->appreciation }} »<br>{{ $c->registryRequest?->statusLabel() ?? 'Document local antérieur au raccordement' }}</p>
+      @forelse ($delivres as $d)
+        <article class="ce-deliv {{ $d['statut'] === 'revoque' ? 'revoque' : '' }}" wire:key="delivre-{{ $d['reference'] }}">
+          <span class="et-photo"><x-avatar liste :src="$d['etudiant']?->photoUrl()" :name="$d['nom']" /><span class="rep {{ $d['statut'] === 'revoque' ? 'rep-ecarte' : 'rep-certifie' }}"><i class="fa-solid {{ $d['statut'] === 'revoque' ? 'fa-ban' : 'fa-award' }}" aria-hidden="true"></i></span></span>
+          <div class="min-w-0"><h3>@if ($d['etudiant'])<a class="link-plain" href="{{ route('admin.etudiant', $d['etudiant']) }}" wire:navigate>{{ $d['nom'] }}</a>@else{{ $d['nom'] }}@endif</h3>
+            <div class="small">{{ $d['formation'] }}</div>
+            <div class="tag-elig"><x-pill :tone="$d['statut'] === 'revoque' ? 'bad' : ($d['registre'] ? 'ok' : 'mute')" :nodot="true" class="tag-test"><i class="fa-solid {{ $d['statut'] === 'revoque' ? 'fa-ban' : 'fa-award' }}"></i>{{ $d['statut'] === 'revoque' ? 'Certificat révoqué' : ($d['registre'] ? 'Certificat délivré' : 'Absent du registre') }}</x-pill></div>
+            <p class="small muted mb-2"><span class="mono">{{ $d['reference'] }}</span><br>{{ $d['delivre_le'] ? 'Délivré le '.\Illuminate\Support\Carbon::parse($d['delivre_le'])->translatedFormat('j F Y') : 'Date non renseignée' }}@if ($d['mention']), mention {{ $d['mention'] }}@endif @if (! $d['etudiant'])<br>Pas de compte MY EVC à ce nom @endif</p>
             <div class="d-flex flex-wrap gap-2">
-              @if (! $c->registryRequest || $c->registryRequest->status === 'publie')<a class="btn btn-ghost btn-sm" href="{{ route('pdf.certificat', $c) }}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i>PDF</a>@endif
-              <a class="btn btn-quiet btn-sm" href="{{ route('certificat.verifier', ['reference' => $c->code]) }}" target="_blank" rel="noopener"><i class="fa-solid fa-shield-halved"></i>Vérifier</a></div></div>
+              @if ($d['url'])<a class="btn btn-ghost btn-sm" href="{{ $d['url'] }}" target="_blank" rel="noopener"><i class="fa-solid fa-shield-halved"></i>Voir au registre</a>@endif
+              @if ($d['local'] && $d['statut'] !== 'revoque' && (! $d['local']->registryRequest || $d['local']->registryRequest->status === 'publie'))<a class="btn btn-quiet btn-sm" href="{{ route('pdf.certificat', $d['local']) }}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i>PDF</a>@endif
+            </div></div>
         </article>
       @empty
-        <x-panel><x-empty title="Aucun certificat délivré" /></x-panel>
+        <x-panel><x-empty title="Aucun certificat délivré" :text="$q || $formation || $annee ? 'Effacez la recherche ou les filtres.' : null" /></x-panel>
       @endforelse
     </div>
   @endif

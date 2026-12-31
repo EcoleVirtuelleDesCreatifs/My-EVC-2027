@@ -46,6 +46,7 @@ class Relances extends Command
             if (! $dry) {
                 $s->student->user->notify(new Avis($late ? 'Paiement en retard' : 'Paiement à venir', $msg, route('etudiant.paiements'), 'fa-wallet', $late ? 'bad' : 'warn', true));
                 $s->update(['reminded_at' => now()]);
+                \App\Models\AuditLog::record(\App\Models\Student::RELANCE_SOLDE.'e-mail automatique', $s->student->matricule.' — '.$s->label);
             }
             $paiements++;
         }

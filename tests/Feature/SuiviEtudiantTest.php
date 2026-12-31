@@ -150,4 +150,54 @@ class SuiviEtudiantTest extends TestCase
         $page->set('imageBilan', \Illuminate\Http\UploadedFile::fake()->image('b.png'))->call('envoyerBilan');
         Notification::assertSentToTimes($s->user, \App\Notifications\BilanEligibilite::class, 1);
     }
+
+    public function test_certificats_delivres_viennent_du_registre(): void
+    {
+        config(['services.registre.url' => 'https://registre.test', 'services.registre.token' => str_repeat('a', 64)]);
+        $a = $this->makeStudent(['CM']);
+        $b = $this->makeStudent(['DG']);
+        $b->user->update(['name' => 'Awa Marie Koné']);
+        $doc = fn ($ref, $nom, $mat, $st = 'publie') => ['id' => 1, 'reference' => $ref, 'type' => 'certificat', 'formation' => 'CM', 'formation_intitule' => 'Community Management', 'titulaire' => $nom, 'matricule' => $mat, 'statut' => $st,
+            'delivre_le' => '2026-07-31', 'mention' => 'Bien', 'url_verification' => 'https://registre.test/v/'.$ref];
+        \Illuminate\Support\Facades\Http::fake(['registre.test/api/v1/documents?*page=1' => \Illuminate\Support\Facades\Http::response(['documents' => [$doc('EVC-CM-2026-0001', $a->user->name, $a->matricule), $doc('EVC-CM-2026-0002', 'KONÉ Awa Marie', null)], 'page' => 1, 'pages' => 2]),
+            'registre.test/api/v1/documents?*page=2' => \Illuminate\Support\Facades\Http::response(['documents' => [$doc('EVC-CM-2025-0003', 'Ancien Élève', null, 'revoque'), $doc('javascript:x', 'Faux', null)], 'page' => 2, 'pages' => 2])]);
+        $admin = $this->makeStaff('Super Administrateur');
+        $page = Livewire::actingAs($admin)->test(\App\Livewire\Admin\Certificats::class)->set('onglet', 'delivres')
+            ->assertSee('3 certificats, d’après le registre officiel')->assertSee('EVC-CM-2026-0001')->assertSee('KONÉ Awa Marie')->assertSee(route('admin.etudiant', $b), false)
+            ->assertSee('Certificat révoqué')->assertSee('Pas de compte MY EVC à ce nom')->assertSee('https://registre.test/v/EVC-CM-2026-0001', false)->assertDontSee('Faux');
+        $page->set('q', 'ancien')->assertSee('EVC-CM-2025-0003')->assertDontSee('EVC-CM-2026-0001');
+        // Registre en panne : dernière copie, et c'est dit
+        $this->travel(20)->minutes();
+        \Illuminate\Support\Facades\Http::swap(new \Illuminate\Http\Client\Factory);
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response('', 500)]);
+        Livewire::actingAs($admin)->test(\App\Livewire\Admin\Certificats::class)->set('onglet', 'delivres')->assertSee('Le registre officiel n’a pas pu être lu')->assertSee('EVC-CM-2026-0001');
+    }
+
+    public function test_relance_du_solde_par_whatsapp_mail_et_automatique(): void
+    {
+        Notification::fake();
+        $this->travelTo('2026-12-31 09:00:00');
+        $s = $this->makeStudent(['CM']);
+        $s->user->update(['phone' => '0701020304']);
+        $s->schedules()->delete();
+        $x = $s->schedules()->create(['formation_id' => $s->formations->first()->id, 'label' => 'Solde', 'amount' => 45000, 'due_on' => '2026-12-20']);
+        $admin = $this->makeStaff('Super Administrateur');
+        $page = fn () => Livewire::actingAs($admin)->test(\App\Livewire\Admin\Finances::class)->set('vue', 'retards');
+        $wa = urldecode($s->fresh()->relanceSoldeWhatsapp());
+        $this->assertStringContainsString('Solde : '.fcfa(45000), $wa);
+        $page()->assertSee('wa.me/2250701020304', false)->assertSee('relancerSolde('.$s->id.')', false)->assertSee('Prochaine relance automatique par e-mail : 1 janv. à 08h30');
+
+        $this->travelTo('2027-01-01 08:30:00');
+        $this->artisan('evc:relances')->assertSuccessful();
+        $page()->assertSee('Relance automatique envoyée par e-mail')->assertSee('Prochaine relance automatique par e-mail : 8 janv. à 08h30')
+            ->call('relancerSolde', $s->id);
+        Notification::assertSentToTimes($s->user, Avis::class, 1);   // l'automatique vient de partir : pas de doublon
+        $this->travelTo('2027-01-02 10:00:00');
+        $page()->call('relancerSolde', $s->id)->assertSee('Relancé par e-mail');
+        Notification::assertSentTo($s->user, Avis::class, fn ($n) => $n->title === 'Le solde de votre scolarité est en retard' && isset($n->mailData['details']['Solde']));
+        $page()->call('noterRelanceWhatsapp', $s->id)->assertSee('Relancé par WhatsApp');
+        $this->assertSame('2027-01-02', $x->fresh()->reminded_at->toDateString());
+        $s->update(['status' => 'suspendu']);
+        $this->assertNull($s->fresh()->relanceSolde());
+    }
 }

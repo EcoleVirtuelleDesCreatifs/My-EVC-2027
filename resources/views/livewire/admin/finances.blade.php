@@ -94,7 +94,7 @@
     </x-panel>
   @else
     <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
-      <select class="input" style="max-width:260px" wire:model.live="formation">
+      <select class="form-select" style="max-width:260px" wire:model.live="formation" aria-label="Formation">
         <option value="">Toutes les formations</option>
         @foreach ($formations as $f)
           <option value="{{ $f->id }}">{{ $f->name }}</option>
@@ -107,15 +107,21 @@
         @php($s = $r['s'])
         @php($lignesRetard = $r['lignes']->filter(fn ($x) => $x->due_on->endOfDay()->isPast()))
         @php($relance = $r['lignes']->whereNotNull('reminded_at')->sortByDesc('reminded_at')->first())
-        <div class="row-item"><x-photo-etudiant :s="$s" />
-          <div class="ri-main"><div class="ri-t">{{ $s->user->name }}
+        <div class="row-item" wire:key="ret-{{ $s->id }}"><x-photo-etudiant :s="$s" />
+          <div class="ri-main"><div class="ri-t"><a class="link-plain" href="{{ route('admin.etudiant', $s) }}" wire:navigate>{{ $s->user->name }}</a>
             @if ($lignesRetard->isNotEmpty())<x-pill tone="bad">En retard</x-pill>@else<x-pill tone="mute">À échoir</x-pill>@endif
             @if ($s->status !== 'actif')<x-pill tone="warn" nodot>{{ \App\Models\Student::STATUSES[$s->status] ?? $s->status }}</x-pill>@endif</div><x-tag-eligibilite :s="$s" />
             <div class="ri-s">{{ $r['lignes']->map(fn ($x) => $x->label.' · échéance '.$x->due_on->translatedFormat('j M').' · reste '.fcfa($x->remaining()).($x->due_on->endOfDay()->isPast() ? ' (en retard)' : ''))->implode(' — ') }}</div>
-            @if ($relance)<div class="ri-s">Relancé {{ $relance->reminded_at->diffForHumans() }}</div>@endif</div>
-          <b class="text-danger small me-2">{{ fcfa($r['lignes']->sum(fn ($x) => $x->remaining())) }}</b>
-          <button class="btn btn-ghost btn-sm" wire:click="relancer({{ ($lignesRetard->first() ?? $r['lignes']->first())->id }})"><i class="fa-solid fa-bell"></i>Relancer</button>
-          <button class="btn btn-primary btn-sm" wire:click="nouveau({{ $s->id }})">Encaisser</button></div>
+            @php($log = $relances->get($s->matricule)?->first()) @php($auto = $log && str_ends_with($log->action, 'automatique'))
+            @if ($log)<div class="rel-trace {{ $auto ? 'auto' : '' }}"><i class="fa-solid {{ $auto ? 'fa-robot' : 'fa-check' }}" aria-hidden="true"></i><span><b>{{ $auto ? 'Relance automatique envoyée par e-mail' : (str_ends_with($log->action, 'WhatsApp') ? 'Relancé par WhatsApp' : 'Relancé par e-mail') }}</b> le {{ $log->created_at->translatedFormat('j M à H\hi') }}{{ ! $auto && $log->user ? ', par '.$log->user->name : '' }}</span></div>
+            @elseif ($relance)<div class="rel-trace"><i class="fa-solid fa-check" aria-hidden="true"></i><span><b>Relancé par e-mail</b> le {{ $relance->reminded_at->translatedFormat('j M à H\hi') }}</span></div>@endif
+            @if ($suivante = $s->prochaineRelanceSolde())<div class="ri-s">Prochaine relance automatique par e-mail : {{ $suivante->translatedFormat('j M à H\hi') }}</div>@endif</div>
+          <b class="text-danger me-2 text-nowrap">{{ fcfa($r['lignes']->sum(fn ($x) => $x->remaining())) }}</b>
+          <div class="rel-b">
+            @php($rs = $s->relanceSolde())
+            @if ($wa = $s->relanceSoldeWhatsapp($rs))<a class="btn btn-wa btn-sm" href="{{ $wa }}" target="_blank" rel="noopener" wire:click="noterRelanceWhatsapp({{ $s->id }})" title="Ouvrir WhatsApp avec le message de relance prêt"><i class="fa-brands fa-whatsapp"></i>WhatsApp</a>@elseif ($rs)<span class="small muted">Numéro WhatsApp absent</span>@endif
+            @if ($rs)<button type="button" class="btn btn-ghost btn-sm" wire:click="relancerSolde({{ $s->id }})" wire:loading.attr="disabled" wire:target="relancerSolde({{ $s->id }})" wire:confirm="Envoyer un e-mail de relance à {{ $s->user->name }} pour {{ fcfa($rs['total']) }} ?"><i class="fa-solid fa-envelope"></i>E-mail</button>@endif
+          <button class="btn btn-primary btn-sm" wire:click="nouveau({{ $s->id }})">Encaisser</button></div></div>
       @empty
         <div class="p-4"><x-empty title="Aucun étudiant débiteur" text="Toutes les échéances enregistrées sont soldées." /></div>
       @endforelse

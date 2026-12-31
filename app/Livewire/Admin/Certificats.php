@@ -40,6 +40,9 @@ class Certificats extends Page
     #[Url(except: '')]
     public string $q = '';
 
+    #[Url(except: '')]
+    public string $annee = '';
+
     public ?string $delivrer = null;   // « studentId-formationId »
 
     public string $appreciation = 'Très bien';
@@ -182,8 +185,32 @@ class Certificats extends Page
             'date' => now()->translatedFormat('j F Y'), 'jour' => now()->format('Y-m-d'), 'logo' => asset('assets/site/img/logo-white.png')];
     }
 
+    /**
+     * Le registre fait foi. Chaque certificat est rapproché de l'étudiant MY EVC par son matricule, sinon par un nom complet identique et unique.
+     * Les anciens certificats faits ici et absents du registre sont ajoutés à la fin.
+     */
+    private function delivres(array $documents, $locaux): \Illuminate\Support\Collection
+    {
+        $norme = fn (?string $n) => collect(explode('-', \Illuminate\Support\Str::slug((string) $n)))->sort()->implode('-');
+        $etudiants = Student::with('user', 'formations', 'certificates')->get();
+        $parMatricule = $etudiants->keyBy('matricule');
+        $parNom = $etudiants->groupBy(fn ($s) => $norme($s->user->name))->filter(fn ($g) => $g->count() === 1)->map->first();
+        $parCode = $locaux->keyBy('code');
+        $lignes = collect($documents)->map(function ($d) use ($parMatricule, $parNom, $parCode, $norme) {
+            $s = $parMatricule->get($d['matricule'] ?? '') ?? $parNom->get($norme($d['nom']));
+
+            return $d + ['etudiant' => $s, 'local' => $parCode->get($d['reference']), 'annee' => substr((string) $d['delivre_le'], 0, 4), 'registre' => true];
+        });
+        $connus = $lignes->pluck('reference')->flip();
+
+        return $lignes->concat($locaux->reject(fn ($c) => isset($connus[$c->code]))->map(fn ($c) => ['reference' => $c->code, 'nom' => $c->student->user->name, 'matricule' => $c->student->matricule, 'code' => $c->formation->code,
+            'formation' => $c->formation->name, 'promotion' => null, 'delivre_le' => $c->issued_on->toDateString(), 'mention' => $c->appreciation, 'statut' => $c->registryRequest?->status ?? 'local', 'url' => null,
+            'etudiant' => $c->student, 'local' => $c, 'annee' => $c->issued_on->format('Y'), 'registre' => false]))->values();
+    }
+
     public function synchroniser(): void
     {
+        app(RegistreService::class)->delivres(true);
         $counts = app(RegistreService::class)->synchroniserTout();
         $this->toast($counts['ok'].' dossier(s) synchronisé(s).'.($counts['echecs'] ? ' '.$counts['echecs'].' échec(s), vérifiez la connexion au registre.' : ''), $counts['echecs'] ? 'warn' : 'ok');
     }
@@ -225,6 +252,16 @@ class Certificats extends Page
             ->sortBy(fn ($r) => [$ordre[$r['e']['etat']], count($r['e']['manque']), $r['s']->user->name])->values();
         $issued = Certificate::with('student.user', 'formation', 'registryRequest')->when($this->formation, fn ($q) => $q->where('formation_id', $this->formation))->latest('issued_on')->get();
 
-        return $this->page('livewire.admin.certificats', ['eligibles' => $eligibles, 'donnees' => $this->donneesBilan(), 'cibleEcart' => $this->ecarter ? $this->dossier($this->ecarter) : null, 'compteurs' => $compteurs, 'issued' => $issued, 'formations' => Formation::active()->get()], 'Certificats', 'Administration <span class="sep">›</span> Scolarité <span class="sep">›</span> Certificats');
+        $registre = app(RegistreService::class);
+        $lecture = $this->onglet === 'delivres' ? $registre->delivres() : null;
+        $delivres = $lecture ? $this->delivres($lecture['documents'], $issued) : collect();
+        $nDelivres = $lecture ? $delivres->count() : (count(\Illuminate\Support\Facades\Cache::get(RegistreService::DELIVRES)['documents'] ?? []) ?: $issued->count());
+        $annees = $delivres->pluck('annee')->filter()->unique()->sortDesc()->values();
+        $terme = mb_strtolower(trim($this->q));
+        $delivres = $delivres->when($this->formation, fn ($c) => $c->where('code', Formation::find($this->formation)?->code))
+            ->when($this->annee, fn ($c) => $c->where('annee', $this->annee))
+            ->when($terme !== '', fn ($c) => $c->filter(fn ($d) => str_contains(mb_strtolower($d['nom'].' '.$d['matricule'].' '.$d['reference']), $terme)))->values();
+
+        return $this->page('livewire.admin.certificats', ['lecture' => $lecture, 'delivres' => $delivres, 'nDelivres' => $nDelivres, 'annees' => $annees, 'eligibles' => $eligibles, 'donnees' => $this->donneesBilan(), 'cibleEcart' => $this->ecarter ? $this->dossier($this->ecarter) : null, 'compteurs' => $compteurs, 'issued' => $issued, 'formations' => Formation::active()->get()], 'Certificats', 'Administration <span class="sep">›</span> Scolarité <span class="sep">›</span> Certificats');
     }
 }
