@@ -20,9 +20,11 @@ class StatsArticles
     public const DIRECT = 'Accès direct ou partage privé';
 
     /** @return array{total: int, articles: Collection, jours: Collection, sources: Collection} */
-    public static function depuis(Carbon $debut): array
+    public static function depuis(Carbon $debut, ?Carbon $fin = null): array
     {
-        $visites = SiteVisit::where('path', 'like', '/actualites/%')->where('created_at', '>=', $debut)->toBase()
+        $debut = $debut->copy()->startOfDay();
+        $fin = ($fin ?? today())->copy()->startOfDay();
+        $visites = SiteVisit::where('path', 'like', '/actualites/%')->where('created_at', '>=', $debut)->where('created_at', '<', $fin->copy()->addDay())->toBase()
             ->selectRaw('path, visitor, date(created_at) as jour, min(channel) as channel, min(source) as source')->groupBy('path', 'visitor', 'jour')->get();
         $robots = $visites->groupBy(fn ($v) => $v->visitor.'|'.$v->jour)->filter(fn ($g) => $g->count() > self::MAX_PAR_JOUR);
         $visites = $visites->reject(fn ($v) => $robots->has($v->visitor.'|'.$v->jour));
@@ -31,7 +33,7 @@ class StatsArticles
         $articles = News::published()->whereIn('slug', $parArticle->keys())->get()
             ->map(fn ($x) => (object) ['article' => $x, 'n' => $parArticle[$x->slug]])->sortByDesc('n')->values();
         $parJour = $visites->countBy('jour');
-        $jours = collect(range((int) $debut->copy()->startOfDay()->diffInDays(today()), 0))->map(fn ($i) => (object) ['date' => $d = today()->subDays($i), 'n' => (int) ($parJour[$d->toDateString()] ?? 0)]);
+        $jours = collect(range(0, (int) $debut->diffInDays($fin)))->map(fn ($i) => (object) ['date' => $d = $debut->copy()->addDays($i), 'n' => (int) ($parJour[$d->toDateString()] ?? 0)]);
 
         return ['total' => $visites->count(), 'articles' => $articles, 'jours' => $jours, 'sources' => $visites->countBy(fn ($v) => self::source($v->source, $v->channel))->sortDesc()];
     }

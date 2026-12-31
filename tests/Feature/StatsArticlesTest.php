@@ -36,17 +36,19 @@ class StatsArticlesTest extends TestCase
         }
         $this->lecture($a->slug, 'robot');
 
-        $s = StatsArticles::depuis(today()->subDays(6));
+        $this->lecture($a->slug, 'v9', 4);   // dimanche 27 : semaine précédente
+        $s = StatsArticles::depuis(today()->startOfWeek(), today()->endOfWeek());
         $this->assertSame(4, $s['total']);
         $this->assertSame([$b->id, $a->id], $s['articles']->pluck('article.id')->all());
         $this->assertSame(['Google' => 3, StatsArticles::DIRECT => 1], $s['sources']->all());
-        $this->assertSame([0, 0, 0, 0, 0, 3, 1], $s['jours']->pluck('n')->all());
+        $this->assertSame([0, 0, 3, 1, 0, 0, 0], $s['jours']->pluck('n')->all());
 
         Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(Actualites::class)
-            ->assertSee('Les plus lus de la semaine')->assertSee('Les plus lus depuis le début')->assertSee('4 lectures sur la période, dont 1 aujourd’hui')
+            ->assertSeeInOrder(['Vues de la semaine', '4', 'Du 28 déc. au 3 janv., contre 1 la semaine dernière', 'Vues du mois', '6', 'Décembre 2026'])->assertSee('Les plus lus de la semaine')->assertSee('Les plus lus depuis le début')->assertSee('4 lectures du lundi 28 décembre au dimanche 3 janvier, dont 1 aujourd’hui')
             ->assertSee('Articles publiés par jour')->assertSee('Jeudi 31 décembre 2026')->assertSee('1 article aujourd’hui')->assertSee('Source de lecture des articles')->assertSee('75 %')
-            ->set('periode', 30)->assertSee('Les plus lus des 30 derniers jours')->assertSee('Autres pages de l’EVC')
-            ->set('periode', 999)->assertSee('Les plus lus de la semaine');
+            ->set('periode', '30')->assertSee('Les plus lus des 30 derniers jours')->assertSee('Autres pages de l’EVC')
+            ->set('periode', '999')->assertSee('Les plus lus de la semaine')
+            ->set('periode', 'precedente')->assertSee('Les plus lus de la semaine dernière')->assertSee('1 lecture du lundi 21 décembre au dimanche 27 décembre');
         $this->assertSame('X (Twitter)', StatsArticles::source('t.co'));
         $this->assertSame('voxtechglobal.com', StatsArticles::source('www.voxtechglobal.com'));
     }
