@@ -1,16 +1,20 @@
 <div class="u-grid u-2-1 align-items-start">
   <div class="stack">
     <x-panel :title="$c->full_name">
-      <x-slot:tools><x-pill :tone="$c->stageTone()">{{ $c->stageLabel() }}</x-pill></x-slot:tools>
-      <div class="d-flex align-items-center gap-3 mb-3">
-        @if ($c->photoUrl())
-          <a href="{{ $c->photoUrl() }}" target="_blank" rel="noopener" title="Voir la photo en grand"><x-avatar :src="$c->photoUrl()" :name="$c->full_name" :size="180" style="font-size:3.4rem" /></a>
-        @else
-          <x-avatar :src="null" :name="$c->full_name" :size="180" style="font-size:3.4rem" />
-        @endif
-        <div class="small muted">Candidat{{ $c->student ? ' · devenu étudiant' : '' }} — photo d'identité de la préinscription{{ $c->photoUrl() ? ' · cliquez pour agrandir' : '' }}</div>
-      </div>
-      <div class="d-flex flex-wrap gap-3 small mb-3">
+      <x-slot:tools>@if ($t = $c->etiquetteTest())<x-pill :tone="$t[1]" :nodot="true" class="tag-test"><i class="fa-solid {{ $t[2] }}"></i>{{ $t[0] }}</x-pill>@endif<x-pill :tone="$c->stageTone()">{{ $c->stageLabel() }}</x-pill></x-slot:tools>
+      <div class="d-flex flex-wrap align-items-start gap-4">
+        <div style="flex:0 1 280px">
+          @php($photo = 'display:grid;place-items:center;overflow:hidden;width:100%;height:auto;aspect-ratio:4/5;border-radius:20px;font-size:5rem;font-weight:700;background:var(--brand-soft);color:var(--brand)')
+          @if ($c->photoUrl())
+            <a class="d-block" href="{{ $c->photoUrl() }}" target="_blank" rel="noopener" title="Voir la photo en grand"><x-avatar :src="$c->photoUrl()" :name="$c->full_name" :size="280" :style="$photo" /></a>
+            <div class="small muted mt-2">Cliquez sur la photo pour l’agrandir.</div>
+          @else
+            <x-avatar :src="null" :name="$c->full_name" :size="280" :style="$photo" />
+            <div class="small muted mt-2">Aucune photo d’identité jointe.</div>
+          @endif
+        </div>
+        <div style="flex:1 1 260px;min-width:0">
+      <div class="d-flex flex-column gap-2 mb-3" style="overflow-wrap:anywhere">
         <span class="mono">{{ $c->reference }}</span><span><i class="fa-solid fa-envelope me-1"></i>{{ $c->email }}</span>
         <span><i class="fa-solid fa-phone me-1"></i>{{ $c->phone }}</span><span><i class="fa-regular fa-clock me-1"></i>{{ $c->created_at->translatedFormat('j F Y à H\hi') }}</span>
       </div>
@@ -19,6 +23,9 @@
       <div class="d-flex gap-2 flex-wrap">
         <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="{{ $c->whatsapp('Bonjour '.$c->first_name.', ici l\'École Virtuelle des Créatifs au sujet de votre préinscription '.$c->reference.'.') ?? 'https://wa.me/' }}"><i class="fa-brands fa-whatsapp"></i>WhatsApp</a>
         <a class="btn btn-ghost btn-sm" href="mailto:{{ $c->email }}"><i class="fa-solid fa-envelope"></i>E-mail</a>
+      </div>
+        @if ($c->student)<p class="small muted mt-3 mb-0">Candidat devenu étudiant.</p>@endif
+        </div>
       </div>
     </x-panel>
     @foreach ($groups as $g => $keys)
@@ -30,11 +37,18 @@
     @if (! empty($autres))
       <x-panel title="Autres informations"><div class="lib-dl">@foreach ($autres as $k)<div class="lib-dl-row"><span>{{ $k }}</span><b style="white-space:pre-line">{{ implode(', ', (array) $c->answers[$k]) }}</b></div>@endforeach</div></x-panel>
     @endif
-    <x-panel title="Questionnaire SAOP · 30 minutes">
+    @php($fini = $c->saopClosed())
+    <x-panel title="Test d’éligibilité (questionnaire SAOP)" id="test" :class="$c->saop_submitted_at ? 'test-recu' : ($fini ? 'test-ecoule' : '')">
+      @if ($fini)
+        <div class="test-bandeau" role="status"><i class="fa-solid {{ $c->saop_submitted_at ? 'fa-clipboard-check' : 'fa-hourglass-end' }}"></i>
+          <div><b>{{ $c->saop_submitted_at ? $c->first_name.' a répondu au test' : 'Temps écoulé, test non envoyé' }}</b>
+            <span>{{ $c->stage === 'eligible' ? 'Lisez ses réponses, puis choisissez « Test réussi » ou « Non retenue ».' : 'Test déjà évalué.' }}</span></div></div>
+      @endif
       <p class="small muted">{{ $c->saop_submitted_at ? 'Soumis le '.$c->saop_submitted_at->translatedFormat('d/m/Y à H:i') : ($c->saopClosed() ? 'Temps écoulé · réponses verrouillées' : ($c->saop_started_at ? 'En cours · échéance : '.$c->saop_started_at->copy()->addMinutes(30)->format('d/m/Y H:i') : 'Pas encore démarré')) }}</p>
       <p class="small">Évaluation humaine : les contraintes techniques, la résidence et les besoins d’accompagnement ne constituent pas des motifs automatiques d’exclusion.</p>
       @foreach (\App\Services\SaopQuestionnaire::QUESTIONS as $number => [$title, $question, $hint])
-        <details class="mb-3"><summary>{{ $number }}. {{ $title }}</summary><p class="small muted">{{ $question }}</p><div style="white-space:pre-wrap;overflow-wrap:anywhere">{{ $c->saop_answers[$number] ?? 'Aucune réponse enregistrée.' }}</div></details>
+        @php($repondu = trim((string) ($c->saop_answers[$number] ?? '')) !== '')
+        <details class="mb-3" @if ($fini && $repondu && $c->stage === 'eligible') open @endif><summary>{{ $number }}. {{ $title }}@if ($fini)<i class="fa-solid {{ $repondu ? 'fa-circle-check' : 'fa-circle-xmark' }} ms-2 {{ $repondu ? 'text-success' : 'text-danger' }}" title="{{ $repondu ? 'Répondu' : 'Sans réponse' }}"></i>@endif</summary><p class="small muted">{{ $question }}</p><div style="white-space:pre-wrap;overflow-wrap:anywhere">{{ $c->saop_answers[$number] ?? 'Aucune réponse enregistrée.' }}</div></details>
       @endforeach
     </x-panel>
     @if ($c->files->isNotEmpty())

@@ -51,6 +51,39 @@ class Candidature extends Model
         return $this->stage === 'eligible' && ! $this->saopClosed();
     }
 
+    /** Tests terminés (envoyés, ou temps écoulé) que l'équipe n'a pas encore évalués. */
+    public function scopeAEvaluer($q)
+    {
+        return $q->where('stage', 'eligible')->where(fn ($w) => $w->whereNotNull('saop_submitted_at')->orWhere('saop_started_at', '<=', now()->subMinutes(30)));
+    }
+
+    /** Étiquette du test tant qu'il attend une action : [libellé, couleur, icône]. */
+    public function etiquetteTest(): ?array
+    {
+        return match (true) {
+            $this->stage !== 'eligible' || ! $this->saop_started_at && ! $this->saop_submitted_at => null,
+            (bool) $this->saop_submitted_at => ['Test répondu, à évaluer', 'ok', 'fa-clipboard-check'],
+            $this->saopClosed() => ['Temps écoulé, à évaluer', 'warn', 'fa-hourglass-end'],
+            default => ['Test en cours', 'info', 'fa-pen'],
+        };
+    }
+
+    /** Prévient l'équipe des admissions, une seule fois, que le test est terminé. */
+    public function signalerTest(): void
+    {
+        if ($this->stage !== 'eligible' || ! $this->saopClosed() || ! \Illuminate\Support\Facades\Cache::add('test-termine:'.$this->id, true, now()->addYear())) {
+            return;
+        }
+        $n = collect($this->saop_answers)->filter(fn ($r) => trim((string) $r) !== '')->count();
+        $texte = $this->saop_submitted_at
+            ? $this->full_name.' a envoyé son test d’éligibilité ('.$this->reference.'). Ses réponses attendent votre évaluation.'
+            : 'Le temps du test de '.$this->full_name.' est écoulé ('.$this->reference.') : '.$n.' réponse'.($n > 1 ? 's' : '').' sur 11 à évaluer.';
+        foreach (User::permission('admin.candidatures')->get() as $u) {   // un échec d'envoi ne prive pas les autres, ni le candidat
+            rescue(fn () => $u->notify(new \App\Notifications\Avis($this->saop_submitted_at ? 'Test d’éligibilité reçu' : 'Test d’éligibilité terminé', $texte,
+                route('admin.candidature', $this), 'fa-clipboard-check', 'cor', true, ['categorie' => 'ADMISSIONS', 'actionLabel' => 'Évaluer le test'])));
+        }
+    }
+
     /** Lien wa.me ; un numéro local reçoit l'indicatif du pays (Côte d'Ivoire par défaut). Null si le numéro est inutilisable. */
     public function whatsapp(string $texte = ''): ?string
     {

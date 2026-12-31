@@ -4,6 +4,7 @@
   </div>
   <div class="seg seg-soft mb-3 flex-wrap">
     <button type="button" class="{{ $etape === 'actives' ? 'on' : '' }}" wire:click="$set('etape','actives')">À traiter <span class="cnt">{{ $counts->except(['activee', 'refusee'])->sum() }}</span></button>
+    @if ($aEvaluer || $etape === 'evaluer')<button type="button" class="{{ $etape === 'evaluer' ? 'on' : '' }}" wire:click="$set('etape','evaluer')">Tests à évaluer <span class="cnt">{{ $aEvaluer }}</span></button>@endif
     @foreach (\App\Models\Candidature::STAGES as $k => [$l])
       <button type="button" class="{{ $etape === $k ? 'on' : '' }}" wire:click="$set('etape','{{ $k }}')">{{ $l }} <span class="cnt">{{ $counts[$k] ?? 0 }}</span></button>
     @endforeach
@@ -19,7 +20,7 @@
           <td class="small">{{ $c->mode ?? '—' }}</td>
           <td class="small">{{ $c->attributionLabel() }}</td>
           <td class="small">{{ $c->created_at->diffForHumans() }}</td>
-          <td><x-pill :tone="$c->stageTone()">{{ $c->stageLabel() }}</x-pill></td>
+          <td><x-pill :tone="$c->stageTone()">{{ $c->stageLabel() }}</x-pill>@if ($t = $c->etiquetteTest())<x-pill :tone="$t[1]" :nodot="true" class="tag-test mt-1"><i class="fa-solid {{ $t[2] }}"></i>{{ strtok($t[0], ",") }}</x-pill>@endif</td>
           <td class="table-actions"><a class="btn btn-ghost btn-sm" href="{{ route('admin.candidature', $c) }}" wire:navigate>Ouvrir</a></td>
         </tr>
       @empty
@@ -36,6 +37,7 @@
             <div class="ri-t">{{ $c->full_name }}</div>
             <div class="ri-s"><span class="mono">{{ $c->reference }}</span> · {{ $c->created_at->diffForHumans() }}</div>
             <div class="ri-s d-flex flex-wrap gap-1 mt-1">@foreach ($c->formations as $code)<x-fchip :code="$code" />@endforeach<span class="small muted">{{ $c->mode ?? '' }} · {{ $c->attributionLabel() }}</span></div>
+            @if ($t = $c->etiquetteTest())<x-pill :tone="$t[1]" :nodot="true" class="tag-test mt-2"><i class="fa-solid {{ $t[2] }}"></i>{{ strtok($t[0], ",") }}</x-pill>@endif
           </div>
           <x-pill :tone="$c->stageTone()">{{ $c->stageLabel() }}</x-pill>
           <a class="btn btn-ghost btn-sm" href="{{ route('admin.candidature', $c) }}" wire:navigate>Ouvrir</a>

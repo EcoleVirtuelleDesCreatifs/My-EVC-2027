@@ -13,6 +13,7 @@ class SaopController extends Controller
     public function show(Candidature $candidature)
     {
         abort_unless($candidature->stage === 'eligible' || $candidature->saopClosed(), 403);
+        $candidature->signalerTest();   // temps écoulé sans envoi : l'équipe est prévenue au retour du candidat
 
         return response()->view('site.questionnaire-saop', ['c' => $candidature, 'questions' => SaopQuestionnaire::QUESTIONS])
             ->header('Cache-Control', 'no-store, private')->header('Referrer-Policy', 'no-referrer')->header('X-Robots-Tag', 'noindex, nofollow');
@@ -23,7 +24,7 @@ class SaopController extends Controller
         $data = $request->validate(['action' => 'required|in:start,save,submit', 'answers' => 'sometimes|array',
             'answers.*' => 'nullable|string|max:10000']);
 
-        return DB::transaction(function () use ($request, $candidature, $data) {
+        $reponse = DB::transaction(function () use ($request, $candidature, $data) {
             $c = Candidature::lockForUpdate()->findOrFail($candidature->id);
             abort_unless($c->stage === 'eligible' || $c->saopClosed(), 403);
             if ($c->saopClosed()) {
@@ -60,5 +61,8 @@ class SaopController extends Controller
 
             return redirect()->to($request->fullUrl());
         });
+        $candidature->refresh()->signalerTest();
+
+        return $reponse;
     }
 }

@@ -31,11 +31,12 @@ class Candidatures extends Page
             ->when($this->etape === 'actives', fn ($q) => $q->whereNotIn('stage', ['activee', 'refusee']))
             ->when($this->etape === 'qualifiees', fn ($q) => $q->whereIn('stage', ['eligible', 'test', 'paiement', 'activee']))
             ->when($this->etape === 'saop', fn ($q) => $q->whereNotNull('saop_submitted_at'))
-            ->when(! in_array($this->etape, ['actives', 'toutes', 'qualifiees', 'saop']), fn ($q) => $q->where('stage', $this->etape))
+            ->when($this->etape === 'evaluer', fn ($q) => $q->aEvaluer())
+            ->when(! in_array($this->etape, ['actives', 'toutes', 'qualifiees', 'saop', 'evaluer']), fn ($q) => $q->where('stage', $this->etape))
             ->when($this->q, fn ($q) => $q->where(fn ($w) => $w->where('reference', 'like', "%{$this->q}%")->orWhere('first_name', 'like', "%{$this->q}%")
                 ->orWhere('last_name', 'like', "%{$this->q}%")->orWhere('email', 'like', "%{$this->q}%")->orWhere('phone', 'like', "%{$this->q}%")))
             ->latest()->paginate(15);
 
-        return $this->page('livewire.admin.candidatures', compact('items', 'counts'), 'Préinscriptions', 'Administration <span class="sep">›</span> Préinscriptions');
+        return $this->page('livewire.admin.candidatures', compact('items', 'counts') + ['aEvaluer' => Candidature::aEvaluer()->count()], 'Préinscriptions', 'Administration <span class="sep">›</span> Préinscriptions');
     }
 }

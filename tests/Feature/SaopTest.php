@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Livewire\Admin\CandidatureFiche;
 use App\Models\Candidature;
+use App\Notifications\Avis;
 use App\Notifications\CandidatureMiseAJour;
 use App\Notifications\RelanceQuestionnaire;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -168,5 +169,47 @@ class SaopTest extends TestCase
             ['+226 70 00 00 00', 'Burkina Faso', '22670000000'], ['0700', null, null]] as [$tel, $pays, $attendu]) {
             $this->assertSame($attendu ? 'https://wa.me/'.$attendu : null, (new Candidature(['phone' => $tel, 'country' => $pays]))->whatsapp());
         }
+    }
+
+    public function test_photo_du_candidat_en_grand(): void
+    {
+        $html = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(CandidatureFiche::class, ['candidature' => $this->candidate()])
+            ->assertSee('Aucune photo d’identité jointe.')->html();
+        $this->assertMatchesRegularExpression('/<span class="ini" style="[^"]*280px[^"]*aspect-ratio:4\/5/', $html);
+    }
+
+    public function test_l_equipe_est_prevenue_quand_le_test_est_envoye(): void
+    {
+        Notification::fake();
+        $admin = $this->makeStaff('Super Administrateur');
+        $c = $this->candidate();
+        $url = $c->saopUrl();
+        $this->postJson($url, ['action' => 'start'])->assertOk();
+        $this->postJson($url, ['action' => 'save', 'answers' => [1 => 'Ordinateur']])->assertOk();
+        Notification::assertNothingSent();
+        Livewire::actingAs($admin)->test(CandidatureFiche::class, ['candidature' => $c->fresh()])->assertSee('Test en cours')->assertDontSee('test-recu', false);
+        $this->postJson($url, ['action' => 'submit', 'answers' => array_fill(1, 11, 'Ma réponse')])->assertOk();
+        $this->postJson($url, ['action' => 'submit', 'answers' => array_fill(1, 11, 'Encore')])->assertOk();
+        $this->get($url)->assertOk();
+        Notification::assertSentToTimes($admin, Avis::class, 1);
+        Notification::assertSentTo($admin, Avis::class, fn ($n, $canaux) => $n->title === 'Test d’éligibilité reçu' && $n->url === route('admin.candidature', $c) && $canaux === ['database', 'mail']
+            && str_contains((string) $n->toMail($admin)->render(), 'Évaluer le test'));
+
+        Livewire::actingAs($admin)->test(CandidatureFiche::class, ['candidature' => $c->fresh()])->assertSee('Test répondu, à évaluer')->assertSee('Awa a répondu au test')->assertSee('test-recu', false)
+            ->call('etape', 'test')->assertDontSee('Test répondu, à évaluer')->assertSee('Test déjà évalué.');
+    }
+
+    public function test_temps_ecoule_signale_une_fois_et_liste_des_tests_a_evaluer(): void
+    {
+        Notification::fake();
+        $admin = $this->makeStaff('Super Administrateur');
+        $c = $this->candidate(['saop_started_at' => now()->subMinutes(31), 'saop_answers' => [1 => 'Ordinateur']]);
+        $this->candidate(['first_name' => 'Zoé', 'email' => 'zoe@example.test']);
+        $this->postJson($c->saopUrl(), ['action' => 'save', 'answers' => []])->assertJsonPath('closed', true);
+        $this->get($c->saopUrl())->assertOk();
+        Notification::assertSentToTimes($admin, Avis::class, 1);
+        Notification::assertSentTo($admin, Avis::class, fn ($n) => str_contains($n->body, '1 réponse sur 11'));
+        Livewire::actingAs($admin)->test(\App\Livewire\Admin\Candidatures::class)->assertSee('Tests à évaluer')->assertSee('Temps écoulé')
+            ->set('etape', 'evaluer')->assertSee('awa@example.test')->assertDontSee('zoe@example.test');
     }
 }

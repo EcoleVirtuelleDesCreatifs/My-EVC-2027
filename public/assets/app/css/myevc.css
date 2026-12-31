@@ -719,3 +719,12 @@ img.reco-logo.xl { background: #fff; }
 .bf-format { display: flex; align-items: center; gap: 8px; font-size: 17px; margin: 22px 0 6px; } .achat-papier { border-top: 1px solid var(--line); margin-top: 24px; } .achat-papier .bf-format { margin-top: 18px; }
 #zones .lib-dl-row b { text-align: left; }
 .achat-papier .form-select { padding-right: 2.6rem; text-overflow: ellipsis; }
+
+/* Fiche candidature : le test terminé change la zone du questionnaire et ajoute une étiquette au profil. */
+.panel.test-recu,.panel.test-ecoule{--t:var(--ok);--ts:var(--ok-soft);border:2px solid var(--t);background:linear-gradient(var(--ts),transparent 260px),var(--surface)}
+.panel.test-ecoule{--t:var(--warn,#B7791F);--ts:var(--warn-soft,#FFF1D6)}
+.test-bandeau{display:flex;gap:14px;align-items:center;margin-bottom:16px;padding:14px 16px;border-radius:12px;background:var(--t);color:#fff}
+.test-bandeau i{font-size:24px}.test-bandeau b{display:block;font-size:16px}.test-bandeau span{font-size:13.5px}
+.test-recu details[open],.test-ecoule details[open]{padding-left:14px;border-left:3px solid var(--t)}
+.test-recu summary,.test-ecoule summary{font-weight:600}
+.pill.tag-test{gap:6px;font-weight:700}.tools .tag-test{margin-right:6px}

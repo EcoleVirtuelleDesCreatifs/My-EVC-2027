@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fiche candidature : relance du test d’éligibilité par WhatsApp ou e-mail.
+# Fiche candidature : relance du test, grande photo, test reçu signalé (notification, zone en couleur, étiquette).
 # Sans argument : contrôle seul. Aucun changement en base.
 set -euo pipefail
 SRC="$(cd "${0%/*}/.." && pwd)"; APP="${EVC_APP:-$HOME/htdocs/evc}"; BASE=b5af545

@@ -117,7 +117,7 @@ class Menu
                 ['myevc.messagerie', 'Messagerie', 'fa-message', fn () => Conversation::unreadCount($u), null],
             ], false],
             ['Admissions', [
-                ['admin.candidatures', 'Préinscriptions', 'fa-user-plus', fn () => Candidature::whereIn('stage', ['recue', 'paiement'])->count(), 'candidatures'],
+                ['admin.candidatures', 'Préinscriptions', 'fa-user-plus', fn () => Candidature::whereIn('stage', ['recue', 'paiement'])->count() + Candidature::aEvaluer()->count(), 'candidatures'],
             ], true],
             ['Étudiants', [
                 ['admin.etudiants', 'Étudiants', 'fa-user-graduate', null, 'etudiants'],
