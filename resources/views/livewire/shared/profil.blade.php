@@ -1,3 +1,5 @@
+<div>
+@if ($u->student)<x-mon-eligibilite :s="$u->student" class="mb-4" />@endif
 <div class="profile-layout">
   <x-panel title="Mes informations">
     <form wire:submit="enregistrer" class="d-flex flex-column gap-4">
@@ -87,4 +89,5 @@
       <div class="profile-actions mt-2"><button class="btn btn-primary" type="submit" wire:loading.attr="disabled" wire:target="changerMotDePasse"><i class="fa-solid fa-lock" aria-hidden="true"></i>Modifier le mot de passe</button></div>
     </form>
   </x-panel>
+</div>
 </div>

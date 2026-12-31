@@ -15,9 +15,10 @@
         @foreach ($sec['students'] as $s)
           @php($pubs = $s->assignments->sortByDesc('submitted_at'))
           <div class="row-item" style="align-items:flex-start">
-            <x-avatar liste :src="$s->photoUrl()" :name="$s->user->name" />
+            <x-photo-etudiant :s="$s" />
             <div class="ri-main">
               <div class="ri-t">{{ $s->user->name }} <span class="mono small muted">{{ $s->matricule }}</span></div>
+              <x-tag-eligibilite :s="$s" />
               <div class="ri-s d-flex flex-wrap align-items-center gap-2">
                 <span>@if ($s->cv_path)<a href="{{ route('fichier.dossier', [$s, 'cv']) }}"><i class="fa-solid fa-file-arrow-down me-1"></i>CV</a>@else<span class="muted"><i class="fa-regular fa-file me-1"></i>CV</span>@endif
                 · @if ($s->lm_path)<a href="{{ route('fichier.dossier', [$s, 'lm']) }}"><i class="fa-solid fa-file-arrow-down me-1"></i>Lettre</a>@else<span class="muted"><i class="fa-regular fa-file me-1"></i>Lettre</span>@endif

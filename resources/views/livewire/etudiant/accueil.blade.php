@@ -34,6 +34,8 @@
       <span class="ec-bar"><x-bar :pct="$s->totalDue() ? $s->totalPaid() / $s->totalDue() * 100 : 100" tone="ok" /></span></a>
   </div>
 
+  <x-mon-eligibilite :s="$s" class="mb-3" />
+
   @php($checklistTodo = collect($checklist)->where(fn ($c) => ! $c[1]))
   @if (! $readOnly && $checklistTodo->isNotEmpty())
     <section class="e-progress mb-3">

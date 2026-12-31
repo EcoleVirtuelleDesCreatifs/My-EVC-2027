@@ -9,10 +9,24 @@ use App\Models\Formation;
 use App\Models\Student;
 use App\Models\CertificateRequest;
 use App\Services\RegistreService;
+use App\Notifications\BilanEligibilite;
+use App\Support\Whatsapp;
 use Livewire\Attributes\Url;
+use Livewire\WithFileUploads;
 
 class Certificats extends Page
 {
+    use WithFileUploads;
+
+    /** Fenêtres « Écarter » et « Image » : « studentId-formationId ». */
+    public ?string $ecarter = null;
+
+    public string $motif = '';
+
+    public ?string $bilan = null;
+
+    public $imageBilan;
+
     #[Url(except: 'eligibles')]
     public string $onglet = 'eligibles';
 
@@ -55,7 +69,7 @@ class Certificats extends Page
         [$sid, $fid] = array_map('intval', explode('-', (string) $this->delivrer));
         $s = Student::with('user', 'formations', 'certificates')->findOrFail($sid);
         $f = Formation::findOrFail($fid);
-        abort_unless($s->formations->contains('id', $fid), 422);
+        abort_unless($s->formations->contains('id', $fid) && $s->eligibilite($f)['etat'] !== 'ecarte', 422);
         $manquants = collect($s->certificationChecks($f))->filter(fn ($ok) => ! $ok)->keys();
         if ($manquants->isNotEmpty() && ! $this->confirmerManquants) {
             throw \Illuminate\Validation\ValidationException::withMessages([
@@ -68,6 +82,106 @@ class Certificats extends Page
         $this->toast('Dossier transmis au registre. La délivrance et la publication restent soumises aux validations officielles.');
     }
 
+    /** @return array{0: Student, 1: Formation} l'étudiant et la formation suivie, d'après « studentId-formationId » */
+    private function dossier(?string $cle): array
+    {
+        abort_unless(preg_match('/^[1-9]\d*-[1-9]\d*$/', (string) $cle), 422);
+        [$sid, $fid] = array_map('intval', explode('-', $cle));
+        $s = Student::with('user', 'formations', 'certificates')->findOrFail($sid);
+        $f = $s->formations->firstWhere('id', $fid);
+        abort_unless((bool) $f, 422);
+
+        return [$s, $f];
+    }
+
+    public function ouvrirEcart(string $cle): void
+    {
+        $this->dossier($cle);
+        $this->resetErrorBag();
+        $this->motif = '';
+        $this->ecarter = $cle;
+    }
+
+    /** Retire l'étudiant du suivi pour cette formation. Rien n'est effacé : « Remettre dans le suivi » annule. */
+    public function confirmerEcart(): void
+    {
+        $this->validate(['motif' => 'nullable|string|max:250']);
+        [$s, $f] = $this->dossier($this->ecarter);
+        $s->formations()->updateExistingPivot($f->id, ['certificat_ecarte_at' => now(), 'certificat_ecarte_motif' => trim($this->motif) ?: null]);
+        \Illuminate\Support\Facades\Cache::forget('repere-elig:'.$s->id);
+        AuditLog::record('Écarté du suivi du certificat', $s->matricule.' — '.$f->code.(trim($this->motif) ? ' — '.trim($this->motif) : ''));
+        $this->ecarter = null;
+        $this->toast($s->user->name.' ne figure plus dans le suivi du certificat.');
+    }
+
+    public function reintegrer(string $cle): void
+    {
+        [$s, $f] = $this->dossier($cle);
+        $s->formations()->updateExistingPivot($f->id, ['certificat_ecarte_at' => null, 'certificat_ecarte_motif' => null]);
+        \Illuminate\Support\Facades\Cache::forget('repere-elig:'.$s->id);
+        AuditLog::record('Remis dans le suivi du certificat', $s->matricule.' — '.$f->code);
+        $this->toast($s->user->name.' est de nouveau dans le suivi du certificat.');
+    }
+
+    public function ouvrirBilan(string $cle): void
+    {
+        $this->dossier($cle);
+        $this->resetErrorBag();
+        $this->imageBilan = null;
+        $this->bilan = $cle;
+    }
+
+    /** L'image est dessinée dans le navigateur, puis jointe à l'e-mail envoyé à l'étudiant. */
+    public function envoyerBilan(): void
+    {
+        [$s, $f] = $this->dossier($this->bilan);
+        $this->validate(['imageBilan' => 'required|file|mimetypes:image/png|max:6144'], ['imageBilan.*' => 'L’image n’a pas pu être jointe. Réessayez.']);
+        if (AuditLog::where('subject', $s->matricule.' — '.$f->code)->where('action', 'Bilan d’éligibilité : e-mail')->where('created_at', '>', now()->subMinutes(10))->exists()) {
+            $this->toast('Ce bilan est déjà parti par e-mail il y a moins de 10 minutes.', 'warn');
+
+            return;
+        }
+        $e = $s->eligibilite($f);
+        $details = array_filter(['Formation' => $f->name, 'Conditions remplies' => $e['total'] ? $e['ok'].' sur '.$e['total'] : '', 'Il vous reste' => implode(', ', $e['manque'])]);
+        try {
+            $s->user->notify(new BilanEligibilite('Votre éligibilité au certificat', $this->phrase($e), route('etudiant.certificat'),
+                ['categorie' => 'VOTRE PARCOURS À L’EVC', 'details' => $details, 'actionLabel' => 'Voir mon éligibilité', 'conseil' => 'Votre bilan est aussi joint en image. Une question ? Écrivez-nous, nous vous guiderons.'],
+                (string) file_get_contents($this->imageBilan->getRealPath())));
+        } catch (\Throwable $x) {
+            report($x);
+            $this->toast('L’e-mail n’est pas parti. Réessayez dans un instant ou envoyez l’image par WhatsApp.', 'warn');
+
+            return;
+        }
+        AuditLog::record('Bilan d’éligibilité : e-mail', $s->matricule.' — '.$f->code);
+        $this->imageBilan = null;
+        $this->toast('Bilan envoyé à '.$s->user->email.'.');
+    }
+
+    private function phrase(array $e): string
+    {
+        return match ($e['etat']) {
+            'certifie' => 'Félicitations, votre certificat est enregistré.',
+            'eligible' => 'Bravo, vous remplissez toutes les conditions du certificat. Votre dossier attend maintenant la décision du jury.',
+            default => 'Voici où vous en êtes pour votre certificat : '.$e['ok'].' condition'.($e['ok'] > 1 ? 's' : '').' remplie'.($e['ok'] > 1 ? 's' : '').' sur '.$e['total'].'.',
+        };
+    }
+
+    /** Données de l'image et du message WhatsApp pour l'étudiant choisi. */
+    private function donneesBilan(): ?array
+    {
+        if (! $this->bilan) {
+            return null;
+        }
+        [$s, $f] = $this->dossier($this->bilan);
+        $e = $s->eligibilite($f);
+        $texte = 'Bonjour '.$s->firstName().",\n\nIci l’École Virtuelle des Créatifs. ".$this->phrase($e).($e['manque'] ? "\n\nIl vous reste :\n• ".implode("\n• ", $e['manque']) : '')."\n\nVotre espace : ".route('etudiant.certificat');
+
+        return ['nom' => $s->user->name, 'matricule' => $s->matricule, 'email' => $s->user->email, 'photo' => $s->photoUrl(), 'formation' => $f->name, 'code' => $f->code, 'etat' => $e['etat'], 'libelle' => $e['libelle'], 'ok' => $e['ok'], 'total' => $e['total'],
+            'remplies' => array_keys(array_filter($e['checks'])), 'manque' => $e['manque'], 'texte' => $texte, 'wa' => Whatsapp::lien($s->user->phone, $s->country, $texte),
+            'date' => now()->translatedFormat('j F Y'), 'jour' => now()->format('Y-m-d'), 'logo' => asset('assets/site/img/logo-white.png')];
+    }
+
     public function synchroniser(): void
     {
         $counts = app(RegistreService::class)->synchroniserTout();
@@ -76,7 +190,8 @@ class Certificats extends Page
 
     public function closeModal(): void
     {
-        $this->delivrer = null;
+        $this->delivrer = $this->ecarter = $this->bilan = null;
+        $this->imageBilan = null;
     }
 
     public function render()
@@ -102,14 +217,14 @@ class Certificats extends Page
             }
         }
         $compteurs = $eligibles->countBy(fn ($r) => $r['e']['etat']);
-        $ordre = ['eligible' => 0, 'encours' => 1, 'transmis' => 2, 'certifie' => 3];
+        $ordre = ['eligible' => 0, 'encours' => 1, 'transmis' => 2, 'certifie' => 3, 'ecarte' => 4];
         $cherche = mb_strtolower(trim($this->q));
         $eligibles = $eligibles
-            ->when($this->etat, fn ($x) => $x->where('e.etat', $this->etat))
+            ->when($this->etat, fn ($x) => $x->where('e.etat', $this->etat), fn ($x) => $x->where('e.etat', '!=', 'ecarte'))
             ->when($cherche !== '', fn ($x) => $x->filter(fn ($r) => str_contains(mb_strtolower($r['s']->user->name.' '.$r['s']->matricule), $cherche)))
             ->sortBy(fn ($r) => [$ordre[$r['e']['etat']], count($r['e']['manque']), $r['s']->user->name])->values();
         $issued = Certificate::with('student.user', 'formation', 'registryRequest')->when($this->formation, fn ($q) => $q->where('formation_id', $this->formation))->latest('issued_on')->get();
 
-        return $this->page('livewire.admin.certificats', ['eligibles' => $eligibles, 'compteurs' => $compteurs, 'issued' => $issued, 'formations' => Formation::active()->get()], 'Certificats', 'Administration <span class="sep">›</span> Scolarité <span class="sep">›</span> Certificats');
+        return $this->page('livewire.admin.certificats', ['eligibles' => $eligibles, 'donnees' => $this->donneesBilan(), 'cibleEcart' => $this->ecarter ? $this->dossier($this->ecarter) : null, 'compteurs' => $compteurs, 'issued' => $issued, 'formations' => Formation::active()->get()], 'Certificats', 'Administration <span class="sep">›</span> Scolarité <span class="sep">›</span> Certificats');
     }
 }

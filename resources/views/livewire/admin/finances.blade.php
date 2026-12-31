@@ -30,7 +30,7 @@
     <div class="panel tbl" wire:loading.class="wire-loading">
       <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Date</th><th>Étudiant</th><th>Reçu</th><th>Mode</th><th class="text-end">Montant</th><th></th></tr></thead><tbody>
         @forelse ($payments as $p)
-          <tr><td>{{ $p->paid_on->translatedFormat('j M Y') }}</td><td><div class="d-flex align-items-center gap-2"><x-avatar liste :src="$p->student->photoUrl()" :name="$p->student->user->name" /><div><a class="link-plain" href="{{ route('admin.etudiant', $p->student) }}" wire:navigate>{{ $p->student->user->name }}</a><div class="small muted mono">{{ $p->student->matricule }}</div></div></div></td>
+          <tr><td>{{ $p->paid_on->translatedFormat('j M Y') }}</td><td><div class="d-flex align-items-center gap-2"><x-photo-etudiant :s="$p->student" /><div><a class="link-plain" href="{{ route('admin.etudiant', $p->student) }}" wire:navigate>{{ $p->student->user->name }}</a><div class="small muted mono">{{ $p->student->matricule }}</div><x-tag-eligibilite :s="$p->student" /></div></div></td>
             <td class="mono small">{{ $p->receipt_number }}</td><td class="small">{{ $p->method }}@if ($p->publicTransactionRef())<div class="muted">{{ $p->publicTransactionRef() }}</div>@endif</td>
             <td class="text-end fw-sb">{{ fcfa($p->amount) }}</td><td class="table-actions"><a class="btn btn-quiet btn-sm btn-icon" href="{{ route('pdf.recu', $p) }}" target="_blank" aria-label="Reçu PDF"><i class="fa-solid fa-file-pdf"></i></a></td></tr>
         @empty
@@ -107,10 +107,10 @@
         @php($s = $r['s'])
         @php($lignesRetard = $r['lignes']->filter(fn ($x) => $x->due_on->endOfDay()->isPast()))
         @php($relance = $r['lignes']->whereNotNull('reminded_at')->sortByDesc('reminded_at')->first())
-        <div class="row-item"><x-avatar liste :src="$s->photoUrl()" :name="$s->user->name" />
+        <div class="row-item"><x-photo-etudiant :s="$s" />
           <div class="ri-main"><div class="ri-t">{{ $s->user->name }}
             @if ($lignesRetard->isNotEmpty())<x-pill tone="bad">En retard</x-pill>@else<x-pill tone="mute">À échoir</x-pill>@endif
-            @if ($s->status !== 'actif')<x-pill tone="warn" nodot>{{ \App\Models\Student::STATUSES[$s->status] ?? $s->status }}</x-pill>@endif</div>
+            @if ($s->status !== 'actif')<x-pill tone="warn" nodot>{{ \App\Models\Student::STATUSES[$s->status] ?? $s->status }}</x-pill>@endif</div><x-tag-eligibilite :s="$s" />
             <div class="ri-s">{{ $r['lignes']->map(fn ($x) => $x->label.' · échéance '.$x->due_on->translatedFormat('j M').' · reste '.fcfa($x->remaining()).($x->due_on->endOfDay()->isPast() ? ' (en retard)' : ''))->implode(' — ') }}</div>
             @if ($relance)<div class="ri-s">Relancé {{ $relance->reminded_at->diffForHumans() }}</div>@endif</div>
           <b class="text-danger small me-2">{{ fcfa($r['lignes']->sum(fn ($x) => $x->remaining())) }}</b>
@@ -123,7 +123,7 @@
     @if ($geles->isNotEmpty())
       <x-panel title="Dettes gelées" sub="Étudiants suspendus, exclus ou partis : rien n’est dû tant qu’ils ne reviennent pas. Leurs versements restent en caisse." class="mt-3" :p0="true">
         @foreach ($geles as $s)
-          <div class="row-item"><x-avatar liste :src="$s->photoUrl()" :name="$s->user->name" />
+          <div class="row-item"><x-photo-etudiant :s="$s" />
             <div class="ri-main"><div class="ri-t">{{ $s->user->name }} <x-pill tone="mute" nodot>{{ $s->status === 'abandon' ? 'Abandon' : 'Suspendu' }}</x-pill></div>
               <div class="ri-s">{{ $s->matricule }} · payé {{ fcfa($s->totalPaid()) }}</div></div>
             <span class="muted small">{{ fcfa($s->balance()) }} à reprendre s’il revient</span></div>

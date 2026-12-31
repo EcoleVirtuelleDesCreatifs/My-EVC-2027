@@ -25,6 +25,9 @@ class WebTv extends Page
 
     public ?int $editId = null;
 
+    /** Vidéo ouverte en grand depuis la liste. */
+    public ?int $lecture = null;
+
     public array $v = [];
 
     public $fichier;
@@ -156,9 +159,16 @@ class WebTv extends Page
         $this->toast('Vidéo supprimée.');
     }
 
+    /** Aperçu pour l'équipe : ne compte pas comme une vue d'étudiant. */
+    public function visionner(int $id): void
+    {
+        $this->lecture = $this->query()->findOrFail($id)->id;
+    }
+
     public function closeModal(): void
     {
         $this->form = false;
+        $this->lecture = null;
     }
 
     public function render()
@@ -171,7 +181,7 @@ class WebTv extends Page
         $seances = ($this->form && ($this->v['formation_id'] ?? null)) ? Seance::where('formation_id', $this->v['formation_id'])->where('starts_at', '<', now())->orderByDesc('starts_at')->take(40)->get() : collect();
         $stats = ['total' => (clone $this->query())->count(), 'vues' => (clone $this->query())->sum('views_count')];
 
-        return $this->page('livewire.gestion.webtv', ['items' => $items, 'formations' => $this->listeFormations(), 'sansReplay' => $sansReplay, 'seances' => $seances, 'stats' => $stats],
+        return $this->page('livewire.gestion.webtv', ['items' => $items, 'formations' => $this->listeFormations(), 'sansReplay' => $sansReplay, 'seances' => $seances, 'stats' => $stats, 'vueVideo' => $this->lecture ? $this->query()->find($this->lecture) : null],
             'Web TV', $this->filAriane('Web TV'), '<button class="btn btn-primary t-cta" wire:click="creer"><i class="fa-solid fa-plus"></i>Ajouter une vidéo</button>');
     }
 }

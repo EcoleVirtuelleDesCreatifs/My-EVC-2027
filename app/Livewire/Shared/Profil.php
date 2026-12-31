@@ -120,6 +120,6 @@ class Profil extends Page
 
     public function render()
     {
-        return $this->page('livewire.shared.profil', ['u' => auth()->user()->load('student.formations', 'student.promotion')], 'Mon profil', 'MY EVC <span class="sep">›</span> Mon profil');
+        return $this->page('livewire.shared.profil', ['u' => auth()->user()->load('student.formations', 'student.promotion', 'student.certificates')], 'Mon profil', 'MY EVC <span class="sep">›</span> Mon profil');
     }
 }

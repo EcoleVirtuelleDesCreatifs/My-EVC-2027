@@ -12,8 +12,8 @@
 <div class="stack">
   <x-panel>
     <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
-      <x-avatar :src="$c->student->photoUrl()" :name="$c->student->user->name" :size="48" />
-      <div class="flex-grow-1 min-w-0"><a class="link-plain fw-bold" href="{{ route('admin.etudiant', $c->student) }}" wire:navigate>{{ $c->student->user->name }}</a>
+      <x-photo-etudiant :s="$c->student" />
+      <div class="flex-grow-1 min-w-0"><a class="link-plain fw-bold" href="{{ route('admin.etudiant', $c->student) }}" wire:navigate>{{ $c->student->user->name }}</a><x-tag-eligibilite :s="$c->student" />
         <div class="small muted"><span class="mono">{{ $c->student->matricule }}</span> · {{ $c->formation->name }}@if ($c->number) · <span class="mono">{{ $c->number }}</span>@endif</div></div>
       <x-pill :tone="$tone">{{ $label }}</x-pill>
     </div>

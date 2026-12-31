@@ -16,7 +16,7 @@
     <x-panel :p0="true">
       @forelse ($queue as $a)
         <div class="row-item"><x-fchip :code="$a->project->formation->code" />
-          <div class="ri-main"><div class="ri-t">{{ $a->project->title }}</div><div class="ri-s">{{ $a->student->user->name }} · rendu {{ $a->submitted_at?->diffForHumans() }}</div></div>
+          <x-photo-etudiant :s="$a->student" /><div class="ri-main"><div class="ri-t">{{ $a->project->title }}</div><div class="ri-s">{{ $a->student->user->name }} · rendu {{ $a->submitted_at?->diffForHumans() }}</div><x-tag-eligibilite :s="$a->student" /></div>
           <button class="btn btn-primary btn-sm" wire:click="ouvrirCorrection({{ $a->id }})"><i class="fa-solid fa-pen-to-square"></i>Corriger</button></div>
       @empty
         <div class="p-4"><x-empty title="Rien à valider" text="Les projets rendus par les étudiants apparaissent ici." /></div>
@@ -43,7 +43,7 @@
       <x-panel title="Prochains envois" :p0="true">
         @forelse ($plan as $row)
           <div class="row-item"><x-fchip :code="$row['formation']->code" />
-            <div class="ri-main"><div class="ri-t">{{ $row['student']->user->name }} <span class="small muted mono">{{ $row['student']->matricule }}</span></div>
+            <x-photo-etudiant :s="$row['student']" /><div class="ri-main"><div class="ri-t">{{ $row['student']->user->name }} <span class="small muted mono">{{ $row['student']->matricule }}</span></div><x-tag-eligibilite :s="$row['student']" />
               <div class="ri-s">{{ $row['project']->title }} · {{ $row['at']->isFuture() ? 'envoi prévu le '.$row['at']->translatedFormat('j F à H\hi') : 'envoi en cours (prochaine minute)' }}</div></div>
             <button class="btn btn-ghost btn-sm" wire:click="envoyerMaintenant({{ $row['student']->id }}, {{ $row['formation']->id }})" wire:confirm="Envoyer ce projet maintenant ? L’étudiant recevra un e-mail.">Envoyer maintenant</button>
           </div>
@@ -152,7 +152,7 @@
       <p class="small muted">{{ $destinations->total() }} destinataire(s)</p>
       <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Étudiant</th><th>État du projet</th><th>Échéance</th></tr></thead><tbody>
         @forelse ($destinations as $a)
-          <tr wire:key="destinataire-{{ $a->id }}"><td>@can('admin.etudiants')<a href="{{ route('admin.etudiant', $a->student) }}" wire:navigate>{{ $a->student->user->name }}</a>@else{{ $a->student->user->name }}@endcan<div class="small muted mono">{{ $a->student->matricule }}</div></td><td><x-pill :tone="$a->tone()">{{ $a->isLate() ? 'En retard' : $a->label(true) }}</x-pill></td><td class="small">{{ $a->due_on->translatedFormat('j M Y') }}</td></tr>
+          <tr wire:key="destinataire-{{ $a->id }}"><td style="min-width:260px"><x-etudiant-cellule :s="$a->student" /></td><td><x-pill :tone="$a->tone()">{{ $a->isLate() ? 'En retard' : $a->label(true) }}</x-pill></td><td class="small">{{ $a->due_on->translatedFormat('j M Y') }}</td></tr>
         @empty<tr><td colspan="3" class="muted">Aucun étudiant destinataire{{ $rechercheDestinataire ? ' correspondant à la recherche' : '' }}.</td></tr>@endforelse
       </tbody></table></div>
       {{ $destinations->links() }}

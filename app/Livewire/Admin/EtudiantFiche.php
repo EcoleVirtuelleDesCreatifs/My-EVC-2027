@@ -21,7 +21,7 @@ use Livewire\Attributes\Url;
 
 class EtudiantFiche extends Page
 {
-    use CorrigeProjets;
+    use CorrigeProjets, \App\Livewire\Concerns\RappelleProjets;
 
     public Student $student;
 
@@ -470,7 +470,7 @@ class EtudiantFiche extends Page
         $parFormation = $s->formations->map(fn ($f) => ['f' => $f, 'due' => (int) $s->schedules->where('formation_id', $f->id)->sum('amount'), 'penalite' => (int) $s->schedules->where('formation_id', $f->id)->whereNotNull('penalty_for_id')->sum('amount'),
             'paid' => (int) $s->schedules->where('formation_id', $f->id)->sum(fn ($x) => $alloc[$x->id] ?? 0)]);
 
-        return $this->page('livewire.admin.etudiant', ['s' => $s, 'etat' => $dispo->row($s), 'presences' => $presences, 'projects' => $projects, 'pubs' => $pubs, 'schedules' => $s->scheduleRows(),
+        return $this->page('livewire.admin.etudiant', ['s' => $s, 'rappels' => AuditLog::with('user')->where('subject', $s->matricule)->where('action', 'like', Student::RAPPEL.'%')->latest('created_at')->latest('id')->take(5)->get(), 'etat' => $dispo->row($s), 'presences' => $presences, 'projects' => $projects, 'pubs' => $pubs, 'schedules' => $s->scheduleRows(),
             'simulation' => $simulation, 'parFormation' => $parFormation, 'catalogue' => $this->inscription ? \App\Models\Formation::active()->orderBy('position')->get() : collect(),
             'sessions' => ($this->inscription || $this->onglet === 'compte') ? \App\Models\Promotion::orderByDesc('starts_on')->get() : collect()],
             $s->user->name, 'Administration <span class="sep">›</span> <a href="'.route('admin.etudiants').'" wire:navigate>Étudiants</a> <span class="sep">›</span> '.$s->matricule);

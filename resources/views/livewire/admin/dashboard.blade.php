@@ -113,8 +113,8 @@
             @forelse ($connexions as $s)
               @php($online = $enLigneIds->contains($s->user_id))
               <a class="row-item text-decoration-none" href="{{ route('admin.etudiant', $s) }}" wire:navigate>
-                <span style="position:relative;flex:none"><x-avatar liste :src="$s->photoUrl()" :name="$s->user->name" /><i style="position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:{{ $online ? 'var(--ok,#3bbf7f)' : 'var(--line,#d1d5db)' }};border:2px solid var(--surface,#fff)"></i></span>
-                <div class="ri-main"><div class="ri-t">{{ $s->user->name }}</div><div class="ri-s mono">{{ $s->matricule }}</div></div>
+                <span style="position:relative;flex:none"><x-photo-etudiant :s="$s" /><i style="position:absolute;left:-3px;bottom:-3px;width:14px;height:14px;border-radius:50%;background:{{ $online ? 'var(--ok,#3bbf7f)' : 'var(--line,#d1d5db)' }};border:2px solid var(--surface,#fff)"></i></span>
+                <div class="ri-main"><div class="ri-t">{{ $s->user->name }}</div><x-tag-eligibilite :s="$s" /><div class="ri-s mono">{{ $s->matricule }}</div></div>
                 @if ($online)<x-pill tone="ok">En ligne</x-pill>
                 @else<span class="small muted text-nowrap">{{ $s->user->last_login_at->diffForHumans(short: true) }}</span>@endif
               </a>
@@ -183,7 +183,7 @@
           <x-panel title="Paiements en retard" :p0="true">
             <x-slot:tools><a class="btn btn-quiet btn-sm" href="{{ route('admin.finances', ['vue' => 'retards']) }}" wire:navigate>Relancer</a></x-slot:tools>
             @foreach ($retards->take(5) as $r)
-              <a class="row-item text-decoration-none" href="{{ route('admin.etudiant', $r['s']) }}" wire:navigate><x-avatar liste :src="$r['s']->photoUrl()" :name="$r['s']->user->name" /><div class="ri-main"><div class="ri-t">{{ $r['s']->user->name }}</div><div class="ri-s mono">{{ $r['s']->matricule }}</div></div><b class="text-danger small">{{ $m($r['late']) }}</b></a>
+              <a class="row-item text-decoration-none" href="{{ route('admin.etudiant', $r['s']) }}" wire:navigate><x-photo-etudiant :s="$r['s']" /><div class="ri-main"><div class="ri-t">{{ $r['s']->user->name }}</div><x-tag-eligibilite :s="$r['s']" /><div class="ri-s mono">{{ $r['s']->matricule }}</div></div><b class="text-danger small">{{ $m($r['late']) }}</b></a>
             @endforeach
           </x-panel>
         @endif

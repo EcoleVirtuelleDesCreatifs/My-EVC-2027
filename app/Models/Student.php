@@ -59,7 +59,7 @@ class Student extends Model
 
     public function formations(): BelongsToMany
     {
-        return $this->belongsToMany(Formation::class, 'enrollments')->withPivot(['mode', 'status', 'promotion_id', 'ended_on'])->orderBy('position');
+        return $this->belongsToMany(Formation::class, 'enrollments')->withPivot(['mode', 'status', 'promotion_id', 'ended_on', 'certificat_ecarte_at', 'certificat_ecarte_motif'])->orderBy('position');
     }
 
     public function assignments(): HasMany
@@ -442,6 +442,9 @@ class Student extends Model
         if ($this->certificates->contains('formation_id', $f->id)) {
             return ['etat' => 'certifie', 'libelle' => 'Certificat délivré', 'ton' => 'info', 'icone' => 'fa-award', 'ok' => 0, 'total' => 0, 'checks' => [], 'manque' => []];
         }
+        if (($this->formations->firstWhere('id', $f->id)?->pivot ?? null)?->certificat_ecarte_at) {
+            return ['etat' => 'ecarte', 'libelle' => 'Écarté du suivi', 'ton' => 'mute', 'icone' => 'fa-user-slash', 'ok' => 0, 'total' => 0, 'checks' => [], 'manque' => []];
+        }
         $checks = $this->eligibiliteCache[$f->id] ??= $this->certificationChecks($f);
         $manque = array_keys(array_filter($checks, fn ($ok) => ! $ok));
 
@@ -456,6 +459,63 @@ class Student extends Model
         $e = $this->formations->map(fn ($f) => $this->eligibilite($f));
 
         return $e->firstWhere('etat', 'encours') ?? $e->firstWhere('etat', 'eligible') ?? $e->first();
+    }
+
+    /** Même repère pour les listes, gardé deux minutes : ces pages s'actualisent seules et affichent beaucoup d'étudiants. */
+    public function repereCourt(): ?array
+    {
+        if ($this->status === 'abandon') {
+            return null;
+        }
+
+        return \Illuminate\Support\Facades\Cache::remember('repere-elig:'.$this->id, 120, fn () => \Illuminate\Support\Arr::except($this->repereEligibilite() ?? [], 'checks')) ?: null;
+    }
+
+    public const RAPPEL = 'Rappel étudiant : ';
+
+    /** Projets ouverts dont la date est passée, du plus ancien au plus récent. */
+    public function projetsEnRetard(): \Illuminate\Support\Collection
+    {
+        return $this->assignments->filter(fn ($a) => $a->isLate())->sortBy('due_on')->values();
+    }
+
+    /**
+     * Contenu du rappel, identique par e-mail et par WhatsApp. Dans l'ordre : projets en retard, projets à rendre,
+     * puis conditions manquantes pour le certificat. Null quand il n'y a rien à rappeler.
+     */
+    public function rappel(): ?array
+    {
+        if ($this->status !== 'actif' || $this->isReadOnly()) {
+            return null;
+        }
+        $retard = $this->projetsEnRetard();
+        $projets = $retard->isNotEmpty() ? $retard : $this->assignments->whereIn('status', Assignment::OPEN)->sortBy('due_on')->values();
+        if ($projets->isNotEmpty()) {
+            $n = $projets->count();
+            $un = $n === 1;
+
+            return ['retard' => $retard->isNotEmpty(), 'n' => $n,
+                'titre' => $retard->isNotEmpty() ? ($un ? 'Votre projet est en retard' : 'Vous avez '.$n.' projets en retard') : ($un ? 'Votre projet est à rendre bientôt' : 'Vous avez '.$n.' projets à rendre'),
+                'intro' => $retard->isNotEmpty()
+                    ? ($un ? 'La date de rendu de votre projet est passée et nous ne l’avons pas encore reçu.' : 'La date de rendu de '.$n.' de vos projets est passée et nous ne les avons pas encore reçus.')
+                    : ($un ? 'Un projet vous attend dans votre espace.' : $n.' projets vous attendent dans votre espace.'),
+                'details' => $projets->take(6)->mapWithKeys(fn ($a) => [$a->project->title => 'À rendre le '.$a->due_on->translatedFormat('j F Y').' ('.mb_strtolower($a->dueText()).')'])->all(),
+                'suite' => ($retard->isNotEmpty() ? 'Rendez '.($un ? 'ce projet' : 'ces projets').' dès que possible : t' : 'T').'ous les projets doivent être validés pour obtenir votre certificat. Si quelque chose vous bloque, dites-le-nous : votre formateur peut vous aider.',
+                'bouton' => $un ? 'Ouvrir mon projet' : 'Voir mes projets', 'url' => $un ? route('etudiant.projet', $projets[0]) : route('etudiant.projets')];
+        }
+        $manque = $this->formations->filter(fn ($f) => $this->eligibilite($f)['manque'])->mapWithKeys(fn ($f) => [$f->short_name => implode(', ', $this->eligibilite($f)['manque'])]);
+
+        return $manque->isEmpty() ? null : ['retard' => false, 'n' => $manque->count(), 'titre' => 'Ce qu’il vous reste pour votre certificat',
+            'intro' => 'Votre certificat approche. Voici les conditions qu’il vous reste à remplir.', 'details' => $manque->all(),
+            'suite' => 'Une question sur une de ces conditions ? Écrivez-nous, nous vous guiderons.', 'bouton' => 'Voir mon éligibilité', 'url' => route('etudiant.certificat')];
+    }
+
+    public function rappelWhatsapp(?array $r = null): ?string
+    {
+        $r ??= $this->rappel();
+
+        return $r ? \App\Support\Whatsapp::lien($this->user->phone, $this->country, 'Bonjour '.$this->firstName().",\n\nIci l’École Virtuelle des Créatifs. ".$r['intro']."\n\n"
+            .collect($r['details'])->map(fn ($v, $k) => '• '.$k.' : '.$v)->implode("\n")."\n\n".$r['suite']."\n\n".$r['bouton'].' : '.$r['url']) : null;
     }
 
     public function isEligible(Formation $f): bool

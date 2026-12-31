@@ -2,7 +2,8 @@
   <div class="stack">
     <section class="panel"><div class="panel-b d-flex flex-wrap align-items-center gap-4">
       <div class="reco-day"><b>Jour {{ $p->day() }}</b><span>/ 60</span></div>
-      <div class="flex-grow-1" style="min-width:200px"><div class="small muted mb-1">{{ $p->student->user->name }} · <x-fchip :code="$p->formation->code" /> · début le {{ $p->started_on->translatedFormat('j F') }}</div><x-bar :pct="$p->day() / 60 * 100" tone="cor" /></div>
+      <x-photo-etudiant :s="$p->student" />
+      <div class="flex-grow-1" style="min-width:200px"><b class="d-block">{{ $p->student->user->name }}</b><x-tag-eligibilite :s="$p->student" /><div class="small muted mb-1 mt-1"><x-fchip :code="$p->formation->code" /> · début le {{ $p->started_on->translatedFormat('j F') }}</div><x-bar :pct="$p->day() / 60 * 100" tone="cor" /></div>
       <x-pill :tone="$p->statusTone()">{{ $p->statusLabel() }}</x-pill>
     </div></section>
     @foreach ($p->alerts() as $al)<div class="alert-strip as-warn"><i class="fa-solid fa-triangle-exclamation"></i><span>{{ $al }}</span></div>@endforeach

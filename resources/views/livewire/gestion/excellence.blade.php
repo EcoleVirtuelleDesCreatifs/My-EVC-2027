@@ -39,7 +39,7 @@
   @elseif ($vue === 'studio')
     <x-panel :title="$libres->count().' étudiant(s) sans groupe'" class="mb-3" :p0="true">
       @forelse ($libres as $s)
-        <div class="row-item" wire:key="l{{ $s->id }}"><x-avatar liste :src="$s->photoUrl()" :name="$s->user->name" /><div class="ri-main"><div class="ri-t">{{ $s->user->name }}</div><div class="ri-s">{{ $s->matricule }}</div></div>
+        <div class="row-item" wire:key="l{{ $s->id }}"><x-photo-etudiant :s="$s" /><div class="ri-main"><div class="ri-t">{{ $s->user->name }}</div><x-tag-eligibilite :s="$s" /><div class="ri-s">{{ $s->matricule }}</div></div>
           @php($ouverts = $groupes->whereIn('status', \App\Models\StudioGroupe::DEPOT))
           @if ($ouverts->isNotEmpty())<select class="form-select exc-sel" aria-label="Placer {{ $s->user->name }} dans un groupe" wire:change="placer({{ $s->id }}, $event.target.value)"><option value="">Placer dans…</option>@foreach ($ouverts as $g)<option value="{{ $g->id }}">{{ $g->nom }} ({{ $g->membres->count() }})</option>@endforeach</select>@endif</div>
       @empty
@@ -87,7 +87,7 @@
       @forelse ($passages as $p)
         @php([$sl, $st] = \App\Models\StudioIntensif::STATUSES[$p->status])
         <div class="row-item exc-pass" wire:key="p{{ $p->id }}"><span class="exc-date"><b>{{ $p->starts_at->translatedFormat('j M') }}</b>{{ $p->starts_at->format('H\hi') }}</span>
-          <div class="ri-main"><div class="ri-t">{{ $p->student->user->name }} <x-pill :tone="$p->note() !== null && $p->note() < $R::SEUIL ? 'bad' : $st">{{ $p->note() !== null ? $p->note().'/100' : $sl }}</x-pill></div>
+          <x-photo-etudiant :s="$p->student" /><div class="ri-main"><div class="ri-t">{{ $p->student->user->name }} <x-pill :tone="$p->note() !== null && $p->note() < $R::SEUIL ? 'bad' : $st">{{ $p->note() !== null ? $p->note().'/100' : $sl }}</x-pill></div>
             <div class="ri-s">{{ $p->student->matricule }}@if ($p->lieu) · {{ $p->lieu }}@endif @if ($p->report_utilise) · report déjà utilisé @endif</div>
             @if ($p->status === 'report_demande')<div class="ri-s">Motif : {{ $p->report_motif }}</div>@endif</div>
           <div class="d-flex flex-wrap gap-2">
@@ -105,7 +105,7 @@
   @else
     <div class="panel tbl"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Étudiant</th><th>Situation</th><th>Conditions</th><th class="text-end">Score</th><th>Conseil</th><th></th></tr></thead><tbody>
       @forelse ($dossiers as $d)
-        <tr wire:key="d{{ $d['s']->id }}"><td style="min-width:170px"><b>{{ $d['s']->user->name }}</b><div class="small muted mono">{{ $d['s']->matricule }}</div></td>
+        <tr wire:key="d{{ $d['s']->id }}"><td style="min-width:260px"><x-etudiant-cellule :s="$d['s']" /></td>
           <td style="min-width:210px"><x-pill :tone="$R::COULEURS[$d['couleur']][1]">{{ $R::COULEURS[$d['couleur']][0] }}</x-pill>@if ($d['alertes'])<div class="small muted mt-1">{{ implode(' · ', $d['alertes']) }}</div>@endif</td>
           <td class="text-nowrap">{{ collect($d['conditions'])->where(1, true)->count() }} / 8</td>
           <td class="text-end text-nowrap">{{ $d['score'] !== null ? str_replace('.', ',', $d['score']) : '—' }}</td>

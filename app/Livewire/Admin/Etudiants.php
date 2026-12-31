@@ -11,7 +11,7 @@ use Livewire\WithPagination;
 
 class Etudiants extends Page
 {
-    use \App\Livewire\Concerns\ComptesEtudiants, WithPagination;
+    use \App\Livewire\Concerns\ComptesEtudiants, \App\Livewire\Concerns\RappelleProjets, WithPagination;
 
     public const VUES = [
         'encours' => 'En cours de formation',
@@ -64,7 +64,7 @@ class Etudiants extends Page
 
     public function render()
     {
-        $items = $this->query()->with(['user', 'formations', 'certificates', 'schedules', 'payments', 'promotion'])
+        $items = $this->query()->with(['user', 'formations', 'certificates', 'schedules', 'payments', 'promotion', 'assignments.project'])
             ->orderBy(\App\Models\User::select('name')->whereColumn('users.id', 'students.user_id'))
             ->paginate(20);
         $compteurs = [
@@ -74,7 +74,7 @@ class Etudiants extends Page
         ];
 
         return $this->page('livewire.admin.etudiants', [
-            'items' => $items, 'compteurs' => $compteurs,
+            'items' => $items, 'rappels' => \App\Models\AuditLog::whereIn('subject', $items->pluck('matricule'))->where('action', 'like', Student::RAPPEL.'%')->latest('created_at')->latest('id')->get()->groupBy('subject'), 'compteurs' => $compteurs,
             'formations' => Formation::manageable()->get(), 'promotions' => Promotion::orderByDesc('starts_on')->get()],
             'Étudiants', 'Administration <span class="sep">›</span> Étudiants');
     }

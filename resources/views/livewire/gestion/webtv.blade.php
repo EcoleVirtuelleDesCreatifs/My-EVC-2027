@@ -16,9 +16,9 @@
     @if ($formations->count() > 1)<select class="form-select" wire:model.live="formation" aria-label="Formation"><option value="">Toutes les formations</option>@foreach ($formations as $f)<option value="{{ $f->id }}">{{ $f->short_name }}</option>@endforeach</select>@endif
     <button class="btn btn-primary d-sm-none" wire:click="creer"><i class="fa-solid fa-plus"></i>Ajouter une vidéo</button>
   </div>
-  <div class="panel tbl"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Vidéo</th><th>Module</th><th>Source</th><th class="text-end">Vues</th><th class="text-end">Vues complètes</th><th>Statut</th><th></th></tr></thead><tbody>
+  <div class="panel tbl"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Aperçu</th><th>Vidéo</th><th>Module</th><th>Source</th><th class="text-end">Vues</th><th class="text-end">Vues complètes</th><th>Statut</th><th></th></tr></thead><tbody>
     @forelse ($items as $x)
-      <tr><td><x-fchip :code="$x->formation->code" /> <span class="fw-sb">{{ $x->title }}</span><div class="small muted">{{ $x->seance ? 'Séance du '.$x->seance->starts_at->translatedFormat('j M') : $x->created_at->translatedFormat('j M Y') }}{{ $x->duration_min ? ' · '.$x->durationLabel() : '' }}</div></td>
+      <tr wire:key="v{{ $x->id }}"><td class="ap-col"><x-apercu-video :v="$x" /></td><td style="min-width:240px"><x-fchip :code="$x->formation->code" /> <span class="fw-sb">{{ $x->title }}</span><div class="small muted">{{ $x->seance ? 'Séance du '.$x->seance->starts_at->translatedFormat('j M') : $x->created_at->translatedFormat('j M Y') }}{{ $x->duration_min ? ' · '.$x->durationLabel() : '' }}</div></td>
         <td class="small">{{ $x->module }}</td><td class="small">{{ ['fichier' => 'Fichier', 'youtube' => 'YouTube', 'vimeo' => 'Vimeo'][$x->source] }}</td>
         <td class="text-end">{{ $x->views_count }}</td><td class="text-end">{{ $x->vues_completes }}</td>
         <td>@if ($x->published)<x-pill tone="ok">Publiée</x-pill>@else<x-pill>Brouillon</x-pill>@endif</td>
@@ -27,11 +27,21 @@
           <button class="btn btn-quiet btn-sm btn-icon" wire:click="publier({{ $x->id }})" aria-label="{{ $x->published ? 'Masquer' : 'Publier' }}"><i class="fa-solid {{ $x->published ? 'fa-eye-slash' : 'fa-eye' }}"></i></button>
           <button class="btn btn-quiet btn-sm btn-icon" wire:click="supprimer({{ $x->id }})" wire:confirm="Supprimer cette vidéo ?" aria-label="Supprimer"><i class="fa-solid fa-trash-can"></i></button></td></tr>
     @empty
-      <tr><td colspan="7"><x-empty title="Aucune vidéo" text="Publiez les replays des séances et vos tutoriels." /></td></tr>
+      <tr><td colspan="8"><x-empty title="Aucune vidéo" text="Publiez les replays des séances et vos tutoriels." /></td></tr>
     @endforelse
   </tbody></table></div></div>
   <div class="mt-3">{{ $items->links() }}</div>
 
+  @if ($vueVideo)
+    <x-modal :title="$vueVideo->title" icon="fa-play" size="modal-lg" wire:key="lecture-{{ $vueVideo->id }}">
+      <div class="ap-lecteur">
+        @if ($vueVideo->embedUrl())<iframe src="{{ $vueVideo->embedUrl() }}" title="{{ $vueVideo->title }}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        @elseif ($vueVideo->path)<video controls autoplay playsinline src="{{ route('fichier.video', $vueVideo) }}"></video>
+        @else<p class="p-4 mb-0">Cette vidéo n’a pas encore de fichier ni de lien.</p>@endif
+      </div>
+      @if ($vueVideo->externalUrl())<p class="small mt-3 mb-0"><a class="link-evc" href="{{ $vueVideo->externalUrl() }}" target="_blank" rel="noopener noreferrer">Ouvrir sur {{ $vueVideo->source === 'youtube' ? 'YouTube' : 'Vimeo' }}</a></p>@endif
+    </x-modal>
+  @endif
   @if ($form)
     <x-modal :title="$editId ? 'Modifier la vidéo' : 'Ajouter une vidéo'" icon="fa-tv" size="modal-lg">
       <div class="row g-3">

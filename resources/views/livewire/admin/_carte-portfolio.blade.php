@@ -11,7 +11,7 @@
     <div class="pfl-who">
       <span class="ini pfl-ini">@if ($p = ($s->user->avatarUrl() ?? $s->photoUrl()))<img src="{{ $p }}" alt="Photo de {{ $s->user->name }}">@else{{ $s->user->initials() }}@endif</span>
       <div class="min-w-0">
-        <h2>{{ $s->user->name }}</h2>
+        <h2>{{ $s->user->name }}</h2><x-tag-eligibilite :s="$s" />
         <div class="small muted"><span class="mono">{{ $s->matricule }}</span>@if ($s->promotion) · {{ $s->promotion->name }}@endif</div>
       </div>
     </div>

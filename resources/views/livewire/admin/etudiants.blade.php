@@ -19,7 +19,7 @@
       @forelse ($items as $s)
         <tr>
           <td><div class="d-flex align-items-center gap-3"><a class="et-photo" href="{{ route('admin.etudiant', $s) }}" wire:navigate tabindex="-1" aria-hidden="true"><x-avatar liste :src="$s->photoUrl()" :name="$s->user->name" />@if ($r = $s->repereEligibilite())<span class="rep rep-{{ $r['etat'] }}" title="{{ $r['libelle'] }}"><i class="fa-solid {{ $r['icone'] }}" aria-hidden="true"></i></span>@endif</a><div><a class="link-plain" href="{{ route('admin.etudiant', $s) }}" wire:navigate>{{ $s->user->name }}</a><div class="small muted mono">{{ $s->matricule }}</div><x-pill class="mt-1" :tone="$s->user->email_verified_at ? 'ok' : 'warn'" title="{{ $s->user->email_verified_at ? 'Compte activé le '.$s->user->email_verified_at->translatedFormat('j M Y à H:i') : 'L\'étudiant n\'a pas encore choisi son mot de passe' }}">{{ $s->user->email_verified_at ? 'Compte activé' : 'En attente d\'activation' }}</x-pill></div></div></td>
-          <td><x-eligibilite :s="$s" /></td>
+          <td><x-eligibilite :s="$s" /><x-rappel-etudiant :s="$s" :faits="$rappels->get($s->matricule)" class="mt-3" /></td>
           <td>@foreach ($s->formations as $f)<x-fchip :code="$f->code" /> @endforeach<div class="small muted mt-1">{{ $s->promotion?->name ?? '—' }}</div></td>
           <td class="text-end {{ $s->balance() ? 'fw-sb' : 'muted' }}">{{ $s->balance() ? fcfa($s->balance()) : 'Soldé' }}</td>
           <td>

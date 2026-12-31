@@ -48,9 +48,9 @@
           <div class="p-3" style="border-top:1px solid var(--line,#e5e7eb)">
             @forelse ($o->applications->sortByDesc('created_at') as $app)
               <div class="d-flex align-items-start gap-3 py-2 @unless ($loop->last) border-bottom @endunless">
-                <x-avatar liste :src="$app->student->photoUrl()" :name="$app->student->user->name" />
+                <x-photo-etudiant :s="$app->student" />
                 <div class="min-w-0 flex-grow-1">
-                  <b class="d-block">{{ $app->student->user->name }} <span class="mono small muted">{{ $app->student->matricule }}</span></b>
+                  <b class="d-block">{{ $app->student->user->name }} <span class="mono small muted">{{ $app->student->matricule }}</span></b><x-tag-eligibilite :s="$app->student" />
                   <small class="muted">candidature du {{ $app->created_at->translatedFormat('j M Y à H:i') }}</small>
                   <p class="small mb-1 mt-1" style="white-space:pre-line">{{ $app->message }}</p>
                   <div class="d-flex flex-wrap gap-2">

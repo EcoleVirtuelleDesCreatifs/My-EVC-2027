@@ -29,7 +29,8 @@
     </div>
   </div></section>
 
-  <x-panel title="Éligibilité au certificat" class="mb-4"><x-eligibilite :s="$s" :complet="true" class="elig-large" /></x-panel>
+  <x-panel title="Éligibilité au certificat" class="mb-4"><x-eligibilite :s="$s" :complet="true" class="elig-large" />
+    <x-rappel-etudiant :s="$s" :faits="$rappels" :complet="true" class="mt-4" /></x-panel>
 
   <div class="stat-grid mb-4">
     <x-kpi label="Disponibilité projets" :value="$E[0]" :icon="$E[2]" :tone="$E[1]" :sub="$etat['late'] ? $etat['late'].' projet(s) en retard' : $E[3]" :sub-tone="$etat['late'] ? 'bad' : null" />

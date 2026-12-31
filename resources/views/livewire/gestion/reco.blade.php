@@ -25,7 +25,7 @@
     <div class="panel tbl"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Tâche</th><th>Étudiant</th><th>Page</th><th>Échéance</th><th>Statut</th><th></th></tr></thead><tbody>
       @forelse ($taches as $t)
         <tr wire:key="t{{ $t->id }}"><td style="min-width:220px"><b>{{ $t->title }}</b>@if ($t->manager_comment)<div class="small muted">À reprendre : {{ \Illuminate\Support\Str::limit(\App\Support\TexteRiche::texte($t->manager_comment), 90) }}</div>@elseif ($t->student_note)<div class="small muted">{{ \Illuminate\Support\Str::limit(\App\Support\TexteRiche::texte($t->student_note), 90) }}</div>@endif</td>
-          <td>{{ $t->project->student->user->name }}<div class="small muted">{{ $t->project->company?->name }}</div></td>
+          <td style="min-width:260px"><x-etudiant-cellule :s="$t->project->student" :sous="$t->project->company?->name" /></td>
           <td class="small">{{ $t->page?->label() ?? '—' }}</td>
           <td class="small text-nowrap">{{ $t->due_on?->translatedFormat('j M Y') ?? '—' }}@if ($t->isLate())<span class="reco-alert">En retard</span>@endif</td>
           <td><x-pill :tone="$t->statusTone()">{{ $t->statusLabel() }}</x-pill></td>
@@ -40,7 +40,7 @@
       <div class="table-responsive"><table class="table align-middle mb-0 matrix reco-cal"><thead><tr><th>Étudiant</th>@foreach ($jours as $j)<th>{{ mb_substr($j->translatedFormat('D'), 0, 3) }}<br>{{ $j->format('d') }}</th>@endforeach<th title="Jours de présence confirmés">Total</th></tr></thead><tbody>
         @forelse ($pointes as $p)
           @php($parJour = $p->attendances->keyBy(fn ($a) => $a->day->toDateString()))
-          <tr wire:key="p{{ $p->id }}"><td style="min-width:190px"><b>{{ $p->student->user->name }}</b><div class="small muted">{{ $p->company?->name ?? $p->name }}</div></td>
+          <tr wire:key="p{{ $p->id }}"><td style="min-width:270px"><x-etudiant-cellule :s="$p->student" :sous="$p->company?->name ?? $p->name" /></td>
             @foreach ($jours as $j)
               @php($a = $parJour->get($j->toDateString()))
               <td>@if ($a)<span class="rk {{ $a->status }} {{ $a->confirmed_at ? '' : 'wait' }}" title="{{ $a->statusLabel() }}{{ $a->confirmed_at ? '' : ' — à confirmer' }}">{{ mb_substr($a->statusLabel(), 0, 1) }}</span>@else<span class="muted" aria-label="Non pointé">·</span>@endif</td>
@@ -55,7 +55,7 @@
   @else
     <div class="panel tbl"><div class="table-responsive"><table class="table align-middle mb-0 reco-tbl"><thead><tr><th>Étudiant</th><th>Entreprise</th><th>Avancement</th><th>Tâches</th><th>Présences</th><th>Activité</th><th>Statut</th><th></th></tr></thead><tbody>
       @forelse ($items as $p)
-        <tr wire:key="s{{ $p->id }}"><td style="min-width:170px"><b>{{ $p->student->user->name }}</b><div class="small muted mono">{{ $p->student->matricule }}</div></td>
+        <tr wire:key="s{{ $p->id }}"><td style="min-width:270px"><x-etudiant-cellule :s="$p->student" /></td>
           <td style="min-width:170px"><x-fchip :code="$p->formation->code" /> {{ $p->company?->name ?? $p->name }}@foreach ($p->alerts() as $al)<span class="reco-alert">{{ $al }}</span>@endforeach</td>
           <td style="min-width:130px"><div class="small muted">Jour {{ $p->day() }} / 60</div><x-bar :pct="$p->day() / 60 * 100" tone="cor" /></td>
           <td class="text-nowrap">{{ $p->tasksDone() }} / {{ $p->tasks->count() }}</td>
@@ -73,7 +73,7 @@
       <x-panel title="En attente d'une entreprise" :sub="$attente->count().' étudiant(s)'" :p0="true" class="mt-4">
         @if (auth()->user()->can('admin.reco') && auth()->user()->space() !== 'formateur')<x-slot:tools><a class="btn btn-primary btn-sm" href="{{ route('admin.reco.entreprises', ['etat' => 'libre']) }}" wire:navigate><i class="fa-solid fa-building"></i>Attribuer une entreprise</a></x-slot:tools> @endif
         @foreach ($attente as $x)
-          <div class="row-item"><x-avatar liste :src="$x['student']->photoUrl()" :name="$x['student']->user->name" /><div class="ri-main"><div class="ri-t">{{ $x['student']->user->name }}</div><div class="ri-s">{{ $x['formation']->short_name }}@if ($x['project']) · RECO déjà lancé : {{ $x['project']->name }}@endif</div></div></div>
+          <div class="row-item"><x-photo-etudiant :s="$x['student']" /><div class="ri-main"><div class="ri-t">{{ $x['student']->user->name }}</div><x-tag-eligibilite :s="$x['student']" /><div class="ri-s">{{ $x['formation']->short_name }}@if ($x['project']) · RECO déjà lancé : {{ $x['project']->name }}@endif</div></div></div>
         @endforeach
       </x-panel>
     @endif

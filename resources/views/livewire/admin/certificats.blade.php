@@ -14,6 +14,9 @@
         <button type="button" class="ce-etat {{ $k }} {{ $etat === $k ? 'on' : '' }}" aria-pressed="{{ $etat === $k ? 'true' : 'false' }}" wire:click="$set('etat','{{ $etat === $k ? '' : $k }}')"><i class="fa-solid {{ $ic }}" aria-hidden="true"></i><b>{{ $compteurs[$k] ?? 0 }}</b><span>{{ $t }}<small>{{ $d }}</small></span></button>
       @endforeach
     </div>
+    @if (($compteurs['ecarte'] ?? 0) || $etat === 'ecarte')
+      <p class="ce-ecartes"><button type="button" class="btn btn-quiet btn-sm" wire:click="$set('etat','{{ $etat === 'ecarte' ? '' : 'ecarte' }}')"><i class="fa-solid {{ $etat === 'ecarte' ? 'fa-arrow-left' : 'fa-user-slash' }}"></i>{{ $etat === 'ecarte' ? 'Revenir au suivi' : 'Voir les étudiants écartés ('.$compteurs['ecarte'].')' }}</button></p>
+    @endif
   @endif
   <div class="filters-row mb-3">
     @if ($onglet === 'eligibles')<label class="search-field flex-grow-1 mb-0" style="min-width:220px"><i class="fa-solid fa-magnifying-glass"></i><input class="form-control" style="background:var(--surface)" placeholder="Nom ou matricule…" wire:model.live.debounce.300ms="q" aria-label="Rechercher un étudiant"></label>@endif
@@ -32,7 +35,10 @@
               <div class="small muted mt-2">{{ $s->user->email_verified_at ? 'Compte activé' : 'En attente d\'activation' }}</div></div>
           </div>
           <div class="ce-cond">
-            @if ($row['cert'])
+            @if ($e['etat'] === 'ecarte')
+              @php($pivot = $s->formations->firstWhere('id', $f->id)->pivot)
+              <p class="mb-1">Écarté du suivi le {{ \Illuminate\Support\Carbon::parse($pivot->certificat_ecarte_at)->translatedFormat('j F Y') }}</p>@if ($pivot->certificat_ecarte_motif)<p class="small muted mb-0">Motif : {{ $pivot->certificat_ecarte_motif }}</p>@endif
+            @elseif ($row['cert'])
               <p class="mb-1">Certificat <b class="mono">{{ $row['cert']->code }}</b></p><p class="small muted mb-0">Délivré le {{ $row['cert']->issued_on->translatedFormat('j F Y') }}, appréciation « {{ $row['cert']->appreciation }} »</p>
             @else
               <div class="ce-jauge"><b>{{ $e['ok'] }} condition{{ $e['ok'] > 1 ? 's' : '' }} sur {{ $e['total'] }}</b><div class="elig-bar"><i style="width:{{ round($e['ok'] / max(1, $e['total']) * 100) }}%"></i></div></div>
@@ -43,7 +49,9 @@
             @endif
           </div>
           <div class="ce-act">
-            @if ($row['cert'])
+            @if ($e['etat'] === 'ecarte')
+              <button class="btn btn-primary btn-sm" type="button" wire:click="reintegrer('{{ $s->id }}-{{ $f->id }}')" wire:loading.attr="disabled">Remettre dans le suivi</button>
+            @elseif ($row['cert'])
               <a class="btn btn-ghost btn-sm" href="{{ route('pdf.certificat', $row['cert']) }}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i>Voir le PDF</a>
             @elseif ($e['etat'] === 'transmis')
               <span class="small muted">{{ $row['request']->reference ?? 'Référence attribuée à la délivrance' }}</span>
@@ -52,6 +60,8 @@
             @else
               <button class="btn btn-ghost btn-sm" type="button" wire:click="ouvrir({{ $s->id }}, {{ $f->id }})" wire:loading.attr="disabled" wire:target="ouvrir,confirmer" title="Transmettre le dossier et ses conditions manquantes au contrôle du registre">Décision du jury</button>
             @endif
+            @if ($e['etat'] !== 'ecarte')<button class="btn btn-ghost btn-sm" type="button" wire:click="ouvrirBilan('{{ $s->id }}-{{ $f->id }}')" wire:loading.attr="disabled" wire:target="ouvrirBilan"><i class="fa-solid fa-image"></i>Image à envoyer</button>@endif
+            @if (in_array($e['etat'], ['encours', 'eligible'], true))<button class="btn btn-quiet btn-sm" type="button" wire:click="ouvrirEcart('{{ $s->id }}-{{ $f->id }}')"><i class="fa-solid fa-user-slash"></i>Écarter</button>@endif
           </div>
         </article>
       @empty
@@ -62,7 +72,7 @@
     <div class="ce-delivres">
       @forelse ($issued as $c)
         <article class="ce-deliv" wire:key="delivre-{{ $c->id }}">
-          <x-avatar liste :src="$c->student->photoUrl()" :name="$c->student->user->name" />
+          <x-photo-etudiant :s="$c->student" />
           <div class="min-w-0"><h3>{{ $c->student->user->name }}</h3><div class="d-flex flex-wrap gap-2 align-items-center"><x-fchip :code="$c->formation->code" /><span class="small mono">{{ $c->code }}</span></div>
             <p class="small muted mb-2 mt-1">{{ $c->issued_on->translatedFormat('j M Y') }}, « {{ $c->appreciation }} »<br>{{ $c->registryRequest?->statusLabel() ?? 'Document local antérieur au raccordement' }}</p>
             <div class="d-flex flex-wrap gap-2">
@@ -75,6 +85,33 @@
     </div>
   @endif
   <p class="small muted mt-4 mb-0">Les certificats sont délivrés et publiés par le registre officiel. MY EVC transmet les dossiers et récupère les PDF publiés sans les recréer.</p>
+  @if ($cibleEcart)
+    <x-modal title="Écarter du suivi du certificat" icon="fa-user-slash" wire:key="ecart-{{ $ecarter }}">
+      <p><b>{{ $cibleEcart[0]->user->name }}</b> ne figurera plus dans le suivi du certificat {{ $cibleEcart[1]->name }}, et ses conditions ne seront plus affichées, ici comme dans son espace. Ses projets, ses paiements et son compte ne changent pas.</p>
+      <p class="small muted">Vous pourrez le remettre dans le suivi à tout moment, depuis « Voir les étudiants écartés ».</p>
+      <label class="form-label" for="motif-ecart">Motif <span class="muted">(facultatif, visible seulement par l’équipe)</span></label>
+      <input class="form-control @error('motif') is-invalid @enderror" id="motif-ecart" wire:model="motif" maxlength="250" placeholder="Ex. : a changé de formation">@error('motif')<div class="invalid-feedback">{{ $message }}</div>@enderror
+      <x-slot:footer><button type="button" class="btn btn-ghost" wire:click="closeModal">Annuler</button><button type="button" class="btn btn-primary" wire:click="confirmerEcart" wire:loading.attr="disabled" wire:target="confirmerEcart">Écarter</button></x-slot:footer>
+    </x-modal>
+  @endif
+  @if ($donnees)
+    <x-modal title="Image d’éligibilité" icon="fa-image" size="modal-lg" wire:key="bilan-{{ $bilan }}">
+      <div class="ret" wire:ignore x-data="evcEligImage(@js($donnees))">
+        <div class="ret-grid">
+          <div class="ret-view" :aria-busy="busy"><template x-if="url"><img :src="url" alt="Éligibilité au certificat de {{ $donnees['nom'] }}"></template></div>
+          <div class="ret-side">
+            <div><label class="form-label" for="bilan-message">Message en bas de l’image</label><textarea id="bilan-message" class="form-control" rows="3" maxlength="110" x-model="message" @input.debounce.400ms="draw()"></textarea></div>
+            <button type="button" class="btn btn-wa" @click="whatsapp()" :disabled="busy"><i class="fa-brands fa-whatsapp"></i>Envoyer par WhatsApp</button>
+            <button type="button" class="btn btn-ghost" @click="mail()" :disabled="busy || envoi"><i class="fa-solid fa-envelope"></i><span x-text="envoi ? 'Envoi en cours…' : 'Envoyer par e-mail'"></span></button>
+            <button type="button" class="btn btn-ghost" @click="download()" :disabled="busy"><i class="fa-solid fa-download"></i>Télécharger l’image</button>
+            <p class="small muted mb-0">L’e-mail part à {{ $donnees['email'] }}, avec l’image jointe.</p>
+            <p class="small mb-0" role="status" x-text="info"></p>
+          </div>
+        </div>
+      </div>
+      @error('imageBilan')<div class="small text-danger mt-2" role="alert">{{ $message }}</div>@enderror
+    </x-modal>
+  @endif
   @if ($delivrer)
     <div wire:key="jury-{{ $delivrer }}">
     <x-modal title="Transmettre au registre officiel" icon="fa-award">

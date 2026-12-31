@@ -44,7 +44,7 @@
         </div>
         @if ($p)
           <div class="rounded-3 p-3" style="background:var(--soft)">
-            <div class="d-flex justify-content-between gap-2"><b>{{ $p->student->user->name }}</b><span class="small muted text-nowrap">Jour {{ $p->day() }} / 60</span></div>
+            <div class="d-flex justify-content-between gap-2"><x-etudiant-cellule :s="$p->student" /><span class="small muted text-nowrap">Jour {{ $p->day() }} / 60</span></div>
             <div class="small muted">{{ $p->formation->short_name }} · début le {{ $p->started_on->translatedFormat('j F Y') }}</div>
           </div>
         @endif

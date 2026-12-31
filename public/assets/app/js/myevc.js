@@ -803,6 +803,122 @@ window.evcLateImage = data => {
   };
 };
 
+/* Image « Mon éligibilité au certificat » d'un étudiant : photo, formation, conditions remplies et restantes. */
+window.evcEligImage = data => {
+  const W = 1080, M = 64, TITLE = '"Space Grotesk", sans-serif', TEXT = 'Inter, sans-serif';
+  const TONS = {eligible: ['#0E7A4B', '#DDF5E8'], certifie: ['#2F5FD0', '#E1E9FB'], encours: ['#94590A', '#FFEFCF']};
+  const load = src => src ? new Promise(resolve => {
+    const img = new Image(); img.onload = () => resolve(img); img.onerror = () => resolve(null);
+    const url = new URL(src, location.href); img.src = url.pathname + url.search;   // même origine que la page, sinon l'image ne peut pas être enregistrée
+  }) : Promise.resolve(null);
+  const wrap = (c, text, width) => {
+    const lines = [''];
+    text.trim().split(/\s+/).forEach(word => {
+      const last = lines.length - 1, next = (lines[last] + ' ' + word).trim();
+      if (!lines[last] || c.measureText(next).width <= width) lines[last] = next; else lines.push(word);
+    });
+    return lines;
+  };
+  let turn = 0;
+  return {
+    url: null, blob: null, busy: true, envoi: false, info: '',
+    message: data.etat === 'encours' ? 'Encore un effort : votre certificat se rapproche.' : 'Félicitations pour votre parcours !',
+    get name() { return `eligibilite-${data.matricule}-${data.jour}.png`; },
+    init() { this.draw(); },
+    destroy() { turn++; if (this.url) URL.revokeObjectURL(this.url); },
+    async draw() {
+      const mine = ++turn; this.busy = true;
+      const [logo, photo] = await Promise.all([load(data.logo), load(data.photo), ...['700 64px ' + TITLE, '600 34px ' + TITLE, '500 30px ' + TEXT, '700 32px ' + TEXT].map(f => document.fonts.load(f))]);
+      const canvas = this.paint(logo, photo);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (mine !== turn) return;
+      if (this.url) URL.revokeObjectURL(this.url);
+      this.blob = blob; this.url = URL.createObjectURL(blob); this.busy = false;
+    },
+    paint(logo, photo) {
+      const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
+      const inner = W - 2 * M, col = data.manque.length && data.remplies.length ? (inner - 56) / 2 : inner;
+      c.font = `500 30px ${TEXT}`;
+      const lists = [['Il vous reste', data.manque, '#C2341D', '✕'], ['Déjà rempli', data.remplies, '#0E7A4B', '✓']].filter(l => l[1].length)
+        .map(([t, items, color, mark]) => ({t, color, mark, items: items.map(i => wrap(c, i, col - 58))}));
+      const height = l => 62 + l.items.reduce((n, i) => n + i.length * 40 + 20, 0);
+      const listH = lists.length ? Math.max(...lists.map(height)) : 0, bar = data.total ? 118 : 0;
+      const top = 200, head = 320, panel = head + bar + listH + 50, foot = 190;
+      canvas.width = W; canvas.height = top + panel + foot;
+      c.textBaseline = 'alphabetic';
+      c.fillStyle = '#1E1B4B'; c.fillRect(0, 0, W, canvas.height);
+      if (logo) c.drawImage(logo, M, 54, logo.naturalWidth * 84 / logo.naturalHeight, 84);
+      c.textAlign = 'right'; c.fillStyle = '#C9C7E8'; c.font = `500 28px ${TEXT}`; c.fillText(data.date, W - M, 106); c.textAlign = 'left';
+      c.fillStyle = '#FFFFFF'; c.beginPath(); c.roundRect(M - 28, top, W - 2 * M + 56, panel, 32); c.fill();
+
+      const S = 236, px = M, py = top + 44;
+      c.save(); c.beginPath(); c.roundRect(px, py, S, S, 34); c.clip(); c.fillStyle = '#E4E2F3'; c.fillRect(px, py, S, S);
+      if (photo) {
+        const k = S / Math.min(photo.naturalWidth, photo.naturalHeight), w = photo.naturalWidth * k, h = photo.naturalHeight * k;
+        c.imageSmoothingQuality = 'high'; c.drawImage(photo, px + (S - w) / 2, py - (h - S) * .2, w, h);
+      } else {
+        c.fillStyle = '#1E1B4B'; c.font = `700 84px ${TITLE}`; c.textAlign = 'center';
+        c.fillText(data.nom.trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase(), px + S / 2, py + S / 2 + 30); c.textAlign = 'left';
+      }
+      c.restore();
+      const x = px + S + 40, width = W - M - x, [ink, soft] = TONS[data.etat] || TONS.encours;
+      c.fillStyle = '#1E1B4B';
+      let size = 56, names;
+      do { c.font = `700 ${size}px ${TITLE}`; names = wrap(c, data.nom, width); size -= 4; } while (size > 30 && (names.length > 2 || names.some(n => c.measureText(n).width > width)));
+      let y = py + 46; names.slice(0, 3).forEach((n, i) => { if (i) y += size + 10; c.fillText(n, x, y); });
+      c.fillStyle = '#5B5A78'; c.font = `500 30px ${TEXT}`;
+      wrap(c, data.formation, width).slice(0, 2).forEach(l => { y += 44; c.fillText(l, x, y); });
+      c.font = `700 30px ${TEXT}`;
+      const pill = c.measureText(data.libelle).width + 48;
+      c.fillStyle = soft; c.beginPath(); c.roundRect(x, y + 26, pill, 60, 30); c.fill(); c.fillStyle = ink; c.fillText(data.libelle, x + 24, y + 66);
+
+      y = top + head;
+      if (data.total) {
+        c.fillStyle = '#1E1B4B'; c.font = `600 34px ${TITLE}`; c.fillText(`${data.ok} condition${data.ok > 1 ? 's' : ''} remplie${data.ok > 1 ? 's' : ''} sur ${data.total}`, M, y + 30);
+        c.fillStyle = '#E9E8F3'; c.beginPath(); c.roundRect(M, y + 54, inner, 22, 11); c.fill();
+        if (data.ok) { c.fillStyle = data.etat === 'encours' ? '#E59A1C' : '#0E7A4B'; c.beginPath(); c.roundRect(M, y + 54, Math.max(22, inner * data.ok / data.total), 22, 11); c.fill(); }
+        y += bar;
+      }
+      lists.forEach((l, i) => {
+        const lx = M + i * (col + 56); let ly = y + 32;
+        c.fillStyle = '#1E1B4B'; c.font = `600 34px ${TITLE}`; c.fillText(l.t, lx, ly); ly += 58;
+        l.items.forEach(lines => {
+          c.fillStyle = l.color; c.beginPath(); c.arc(lx + 18, ly - 11, 18, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = '#FFFFFF'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath();
+          if (l.mark === '✓') { c.moveTo(lx + 10, ly - 11); c.lineTo(lx + 16, ly - 5); c.lineTo(lx + 26, ly - 17); }
+          else { c.moveTo(lx + 12, ly - 17); c.lineTo(lx + 24, ly - 5); c.moveTo(lx + 24, ly - 17); c.lineTo(lx + 12, ly - 5); }
+          c.stroke();
+          c.fillStyle = '#2B2950'; c.font = `500 30px ${TEXT}`;
+          lines.forEach((line, n) => c.fillText(line, lx + 52, ly + n * 40)); ly += lines.length * 40 + 20;
+        });
+      });
+      c.font = `600 34px ${TITLE}`; c.fillStyle = '#FFFFFF'; y = top + panel + 72;
+      const lines = wrap(c, this.message, inner).slice(0, 2); lines.forEach((line, i) => c.fillText(line, M, y + i * 42));
+      c.font = `500 26px ${TEXT}`; c.fillStyle = '#C9C7E8'; c.fillText('www.ecolevirtuelledescreatifs.com/myevc', M, y + (lines.length - 1) * 42 + 46);
+      return canvas;
+    },
+    file() { return new File([this.blob], this.name, {type: 'image/png'}); },
+    download() { const a = document.createElement('a'); a.href = this.url; a.download = this.name; document.body.append(a); a.click(); a.remove(); },
+    /* Téléphone : partage direct de l'image. Ordinateur : l'image est téléchargée et la conversation s'ouvre avec le message prêt. */
+    async whatsapp() {
+      const files = [this.file()];
+      let direct = false; try { direct = matchMedia('(pointer: coarse)').matches && !!navigator.canShare?.({files}); } catch (_) {}
+      if (direct) {
+        try { await navigator.share({files, text: data.texte}); return; } catch (e) { if (e.name === 'AbortError') return; }
+      }
+      this.download();
+      if (data.wa) { window.open(data.wa, '_blank', 'noopener'); this.info = 'L’image est téléchargée. Dans la conversation WhatsApp, ajoutez-la avec le bouton « + ».'; }
+      else this.info = 'L’image est téléchargée, mais le numéro WhatsApp de cet étudiant est absent ou incomplet.';
+    },
+    mail() {
+      if (!confirm(`Envoyer cette image à ${data.nom} (${data.email}) ?`)) return;
+      this.envoi = true; this.info = '';
+      const fin = () => { this.envoi = false; };
+      this.$wire.upload('imageBilan', this.file(), () => this.$wire.envoyerBilan().finally(fin), () => { fin(); this.info = 'L’image n’a pas pu être envoyée. Réessayez.'; });
+    },
+  };
+};
+
 (() => {
   let messageAudio;
   let messageSounds = true;

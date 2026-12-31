@@ -2,6 +2,7 @@
   @error('registre')<div class="alert-strip as-warn mb-3" role="alert">{{ $message }}</div>@enderror
   <button type="button" class="btn btn-ghost btn-sm mb-3" wire:click="actualiserRegistre" wire:loading.attr="disabled" wire:target="actualiserRegistre">Actualiser le suivi du registre</button>
   <p class="muted mb-4">À l'EVC, le certificat se mérite : il est délivré quand toutes les conditions ci-dessous sont remplies, après délibération du jury.</p>
+  <x-mon-eligibilite :s="$s" class="mb-4" />
   <div class="u-grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px">
     @foreach ($rows as $row)
       @php($ok = collect($row['checks'])->filter()->count())
