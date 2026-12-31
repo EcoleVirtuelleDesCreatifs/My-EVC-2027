@@ -101,7 +101,7 @@ class DepensesCaisseTest extends TestCase
         $this->assertSame((int) $dg1->amount - 20000, $s->scheduleRows()->firstWhere('id', $dg1->id)->remaining());
     }
 
-    public function test_relance_possible_sur_une_echeance_a_venir(): void
+    public function test_relance_du_solde_possible_avant_l_echeance(): void
     {
         Notification::fake();
         $this->seedBase();
@@ -109,7 +109,7 @@ class DepensesCaisseTest extends TestCase
         $s = $this->makeStudent(['DG']);
         $avenir = $s->schedules()->where('due_on', '>', now())->firstOrFail();
 
-        Livewire::actingAs($admin)->test(Finances::class)->call('relancer', $avenir->id)->assertHasNoErrors();
+        Livewire::actingAs($admin)->test(Finances::class)->call('relancerSolde', $s->id)->assertHasNoErrors();
         $this->assertNotNull($avenir->fresh()->reminded_at);
     }
 

@@ -114,7 +114,7 @@ class PenaliteTest extends TestCase
         $this->verse($s, (int) $s->schedules()->where('label', 'like', 'Acompte%')->value('amount'));
         $this->solde($s)->update(['due_on' => '2027-06-10']);
         Setting::put('penalite_depuis', '2027-06-15');
-        $this->artisan('evc:relances --dry-run')->expectsOutputToContain('Solde CM')->doesntExpectOutputToContain('pénalité de');
+        $this->artisan('evc:relances --dry-run')->expectsOutputToContain('pour solder votre scolarité')->doesntExpectOutputToContain('pénalité de');
         Setting::put('penalite_depuis', '2027-06-10');
         $this->artisan('evc:relances --dry-run')->expectsOutputToContain('une pénalité de');
     }

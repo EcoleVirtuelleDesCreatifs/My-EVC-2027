@@ -116,11 +116,11 @@
             @if ($log)<div class="rel-trace {{ $auto ? 'auto' : '' }}"><i class="fa-solid {{ $auto ? 'fa-robot' : 'fa-check' }}" aria-hidden="true"></i><span><b>{{ $auto ? 'Relance automatique envoyée par e-mail' : (str_ends_with($log->action, 'WhatsApp') ? 'Relancé par WhatsApp' : 'Relancé par e-mail') }}</b> le {{ $log->created_at->translatedFormat('j M à H\hi') }}{{ ! $auto && $log->user ? ', par '.$log->user->name : '' }}</span></div>
             @elseif ($relance)<div class="rel-trace"><i class="fa-solid fa-check" aria-hidden="true"></i><span><b>Relancé par e-mail</b> le {{ $relance->reminded_at->translatedFormat('j M à H\hi') }}</span></div>@endif
             @if ($suivante = $s->prochaineRelanceSolde())<div class="ri-s">Prochaine relance automatique par e-mail : {{ $suivante->translatedFormat('j M à H\hi') }}</div>@endif</div>
-          <b class="text-danger me-2 text-nowrap">{{ fcfa($r['lignes']->sum(fn ($x) => $x->remaining())) }}</b>
+          <div class="me-2 text-end text-nowrap"><b class="text-danger">{{ fcfa($r['lignes']->sum(fn ($x) => $x->remaining())) }}</b><div class="small muted">solde à payer</div></div>
           <div class="rel-b">
             @php($rs = $s->relanceSolde())
             @if ($wa = $s->relanceSoldeWhatsapp($rs))<a class="btn btn-wa btn-sm" href="{{ $wa }}" target="_blank" rel="noopener" wire:click="noterRelanceWhatsapp({{ $s->id }})" title="Ouvrir WhatsApp avec le message de relance prêt"><i class="fa-brands fa-whatsapp"></i>WhatsApp</a>@elseif ($rs)<span class="small muted">Numéro WhatsApp absent</span>@endif
-            @if ($rs)<button type="button" class="btn btn-ghost btn-sm" wire:click="relancerSolde({{ $s->id }})" wire:loading.attr="disabled" wire:target="relancerSolde({{ $s->id }})" wire:confirm="Envoyer un e-mail de relance à {{ $s->user->name }} pour {{ fcfa($rs['total']) }} ?"><i class="fa-solid fa-envelope"></i>E-mail</button>@endif
+            @if ($rs)<button type="button" class="btn btn-ghost btn-sm" wire:click="relancerSolde({{ $s->id }})" wire:loading.attr="disabled" wire:target="relancerSolde({{ $s->id }})" wire:confirm="Envoyer un e-mail à {{ $s->user->name }} pour son solde de {{ fcfa($rs['total']) }} ?"><i class="fa-solid fa-envelope"></i>E-mail</button>@endif
           <button class="btn btn-primary btn-sm" wire:click="nouveau({{ $s->id }})">Encaisser</button></div></div>
       @empty
         <div class="p-4"><x-empty title="Aucun étudiant débiteur" text="Toutes les échéances enregistrées sont soldées." /></div>

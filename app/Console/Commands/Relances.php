@@ -4,15 +4,13 @@ namespace App\Console\Commands;
 
 use App\Models\PaymentSchedule;
 use App\Models\Seance;
-use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\Avis;
-use App\Services\PenaltyService;
 use Illuminate\Console\Command;
 
 /**
  * Relances automatiques (planifiées chaque jour, voir routes/console.php) :
- *   - échéances de paiement dans 3 jours, ou en retard et non relancées depuis 7 jours ;
+ *   - solde à payer, dès 3 jours avant une échéance puis tous les 7 jours ;
  *   - rappel des séances du lendemain.
  */
 class Relances extends Command
@@ -29,24 +27,21 @@ class Relances extends Command
             ->whereHas('student', fn ($q) => $q->debiteurs()->where('status', 'actif'))
             ->where('due_on', '<=', now()->addDays(3)->toDateString())
             ->where(fn ($q) => $q->whereNull('reminded_at')->orWhere('reminded_at', '<', now()->subDays(7)))->get();
-        foreach ($schedules as $s) {
-            $s->setRelation('student', $s->student);
-            $reste = $s->remaining();
-            if ($reste <= 0 || ($s->isPenalty() && $s->student->scheduleRows()->firstWhere('id', $s->penalty_for_id)?->remaining() > 0)) {   // la pénalité est rappelée avec son solde
+        // Un seul e-mail par étudiant, avec tout son solde, même s'il a plusieurs échéances.
+        foreach ($schedules->pluck('student')->unique('id') as $s) {
+            $s->loadMissing('user', 'schedules', 'payments');
+            if (! $s->scheduleRows()->whereIn('id', $schedules->pluck('id'))->contains(fn ($x) => $x->remaining() > 0) || ! $r = $s->relanceSolde()) {
                 continue;
             }
-            $late = $s->due_on->endOfDay()->isPast();
-            $msg = ($late ? 'Échéance dépassée : ' : 'Échéance le '.$s->due_on->translatedFormat('j F').' : ').fcfa($reste).' à régler ('.$s->label.').';
-            if ($p = $s->penaltyDue()) {
-                $msg .= ' Pénalité de retard en plus : '.fcfa($p).'.';
-            } elseif (! $late && $s->isSolde() && PenaltyService::montant() && ($depuis = Setting::get('penalite_depuis')) && $s->due_on->toDateString() >= $depuis) {
-                $msg .= ' Passé cette date, une pénalité de '.fcfa(PenaltyService::montant()).' s’ajoute.';
-            }
-            $this->line(($dry ? '[test] ' : '').$s->student->user->name.' — '.$msg);
+            $this->line(($dry ? '[test] ' : '').$s->user->name.' — '.$r['intro']);
             if (! $dry) {
-                $s->student->user->notify(new Avis($late ? 'Paiement en retard' : 'Paiement à venir', $msg, route('etudiant.paiements'), 'fa-wallet', $late ? 'bad' : 'warn', true));
-                $s->update(['reminded_at' => now()]);
-                \App\Models\AuditLog::record(\App\Models\Student::RELANCE_SOLDE.'e-mail automatique', $s->student->matricule.' — '.$s->label);
+                try {
+                    $s->envoyerRelanceSolde($r, true);
+                } catch (\Throwable $e) {   // une adresse refusée ne bloque pas les suivantes
+                    report($e);
+
+                    continue;
+                }
             }
             $paiements++;
         }

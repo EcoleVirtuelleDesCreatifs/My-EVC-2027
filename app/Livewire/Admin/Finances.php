@@ -7,7 +7,6 @@ use App\Models\AuditLog;
 use App\Models\Payment;
 use App\Models\PaymentSchedule;
 use App\Models\Student;
-use App\Notifications\Avis;
 use App\Services\PaymentService;
 use Illuminate\Support\Carbon;
 use Livewire\Attributes\Url;
@@ -170,12 +169,12 @@ class Finances extends Page
         $this->toast('Versement enregistré : reçu '.$p->receipt_number.'.');
     }
 
-    /** Relance du solde par e-mail, avec le détail de ce qui est dû. */
+    /** Relance du solde par e-mail : tout ce qui reste à payer. */
     public function relancerSolde(int $studentId): void
     {
         $s = Student::with('user', 'schedules.formation', 'payments')->findOrFail($studentId);
         if (! $r = $s->relanceSolde()) {
-            $this->toast('Rien à relancer : '.$s->user->name.' n’a aucune échéance due.', 'info');
+            $this->toast('Rien à relancer : '.$s->user->name.' n’a plus rien à payer.', 'info');
 
             return;
         }
@@ -185,16 +184,13 @@ class Finances extends Page
             return;
         }
         try {
-            $s->user->notify(new Avis($r['titre'], $r['intro'], route('etudiant.paiements'), 'fa-wallet', $r['retard'] ? 'bad' : 'warn', true,
-                ['categorie' => 'VOTRE SCOLARITÉ À L’EVC', 'details' => $r['details'], 'conseil' => $r['suite'], 'actionLabel' => 'Voir mes paiements']));
+            $s->envoyerRelanceSolde($r);
         } catch (\Throwable $e) {
             report($e);
             $this->toast('L’e-mail n’est pas parti. Réessayez dans un instant ou relancez par WhatsApp.', 'warn');
 
             return;
         }
-        PaymentSchedule::whereIn('id', $r['lignes']->pluck('id'))->update(['reminded_at' => now()]);   // l'automatique attendra 7 jours
-        AuditLog::record(Student::RELANCE_SOLDE.'e-mail', $s->matricule.' — '.fcfa($r['total']));
         $this->toast('Relance envoyée à '.$s->user->email.'.');
     }
 
@@ -202,17 +198,6 @@ class Finances extends Page
     public function noterRelanceWhatsapp(int $studentId): void
     {
         AuditLog::record(Student::RELANCE_SOLDE.'WhatsApp', Student::findOrFail($studentId)->matricule.' — solde');
-    }
-
-    public function relancer(int $scheduleId): void
-    {
-        $x = PaymentSchedule::with('student.user', 'student.schedules', 'student.payments')->findOrFail($scheduleId);
-        $late = $x->due_on->endOfDay()->isPast();
-        $x->student->user->notify(new Avis('Rappel de paiement', 'Échéance « '.$x->label.' » du '.$x->due_on->translatedFormat('j F').' : '.fcfa($x->remaining()).' restant à régler'.($late ? ' (en retard)' : ' (à échoir)').'.',
-            route('etudiant.paiements'), 'fa-bell', 'warn', true));
-        $x->update(['reminded_at' => now()]);
-        AuditLog::record(Student::RELANCE_SOLDE.'e-mail', $x->student->matricule.' — '.$x->label);
-        $this->toast('Relance envoyée à '.$x->student->user->name.'.');
     }
 
     public function closeModal(): void
