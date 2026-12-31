@@ -10,8 +10,10 @@
     @if ($aEvaluer || $etape === 'evaluer')<button type="button" class="{{ $etape === 'evaluer' ? 'on' : '' }}" wire:click="$set('etape','evaluer')">Tests à évaluer <span class="cnt">{{ $aEvaluer }}</span></button>@endif
       @endif
     @endforeach
+    @if ($anciens || $etape === 'anciens')<button type="button" class="{{ $etape === 'anciens' ? 'on' : '' }}" wire:click="$set('etape','anciens')">Anciens dossiers <span class="cnt">{{ $anciens }}</span></button>@endif
     <button type="button" class="{{ $etape === 'toutes' ? 'on' : '' }}" wire:click="$set('etape','toutes')">Toutes</button>
   </div>
+  @if ($etape === 'anciens')<p class="small muted mb-3">Dossiers reçus il y a plus de {{ \App\Models\Candidature::JOURS_ANCIEN }} jours et jamais étudiés. Ouvrez un dossier pour le reprendre : il quitte cette liste dès qu’il change d’étape.</p>@endif
   <div class="panel tbl d-none d-lg-block" wire:loading.class="wire-loading">
     <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Candidat</th><th>Formations</th><th>Modalité</th><th>Provenance</th><th>Reçue</th><th>Étape</th><th></th></tr></thead><tbody>
       @forelse ($items as $c)

@@ -20,6 +20,8 @@ class Candidature extends Model
         'refusee' => ['Non retenue', 'bad', 'Candidature clôturée'],
     ];
 
+    public const JOURS_ANCIEN = 30;
+
     protected function casts(): array
     {
         return ['formations' => 'array', 'answers' => 'array', 'attribution' => 'array', 'saop_answers' => 'array', 'first_payment' => 'array',
@@ -56,6 +58,17 @@ class Candidature extends Model
     {
         return $q->whereNotIn('stage', ['activee', 'refusee'])->whereNull('student_id')
             ->whereNotIn('email', User::whereHas('student')->whereNotNull('email')->select('email'));
+    }
+
+    /** Dossiers reçus il y a plus de 30 jours et jamais étudiés. */
+    public function scopeAnciens($q)
+    {
+        return $q->where('stage', 'recue')->where('created_at', '<', now()->subDays(self::JOURS_ANCIEN));
+    }
+
+    public function scopeSaufAnciens($q)
+    {
+        return $q->where(fn ($w) => $w->where('stage', '!=', 'recue')->orWhere('created_at', '>=', now()->subDays(self::JOURS_ANCIEN)));
     }
 
     /** Tests terminés (envoyés, ou temps écoulé) que l'équipe n'a pas encore évalués. */

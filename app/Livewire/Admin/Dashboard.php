@@ -21,7 +21,7 @@ class Dashboard extends Page
     {
         $u = auth()->user();
         $actifs = Student::actifs()->count();
-        $aTraiter = Candidature::whereIn('stage', ['recue', 'paiement'])->count();
+        $aTraiter = Candidature::saufAnciens()->whereIn('stage', ['recue', 'paiement'])->count();
         // Agrégats coûteux mis en cache 60 s : la page reste fluide à chaque navigation.
         $caisse = $u->can('admin.finances')
             ? cache()->remember('dash:caisse', 60, fn () => app(\App\Services\CashService::class)->summary(now()->startOfMonth(), now()->endOfMonth()))
@@ -87,7 +87,7 @@ class Dashboard extends Page
 
         // Bandeau « À traiter » : chiffres transformés en actions concrètes.
         $actions = collect([
-            $u->can('admin.candidatures') ? ['fa-user-plus', Candidature::where('stage', 'recue')->count(), 'dossier(s) à qualifier', route('admin.candidatures', ['etape' => 'recue'])] : null,
+            $u->can('admin.candidatures') ? ['fa-user-plus', Candidature::saufAnciens()->where('stage', 'recue')->count(), 'dossier(s) à qualifier', route('admin.candidatures', ['etape' => 'recue'])] : null,
             $u->can('admin.candidatures') ? ['fa-money-bill-wave', Candidature::where('stage', 'paiement')->count(), '1er(s) versement(s) à confirmer', route('admin.candidatures', ['etape' => 'paiement'])] : null,
             $u->can('admin.projets') ? ['fa-pen-to-square', $aValider, 'projet(s) à valider', route('admin.projets')] : null,
             $u->can('admin.qcm') ? ['fa-list-check', \App\Models\Quiz::where('published', false)->count(), 'quiz à publier', route('admin.quiz')] : null,
