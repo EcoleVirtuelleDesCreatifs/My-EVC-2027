@@ -104,9 +104,11 @@ class Lecteur
 
     private static function listeNovojob(string $html): array
     {
-        preg_match_all('#Annonce consultée sur Novojob\.com - (.+?)&(?:amp;)?body=.*?(https://www\.novojob\.com/cote-d-ivoire/offres-d-emploi/offre-d-emploi/cote-d-ivoire/\d+-[a-z0-9-]+)#su', $html, $m, PREG_SET_ORDER);
+        // L'adresse porte parfois la ville : …/cote-d-ivoire/abidjan/136934-poste. Titre et lien viennent du même bouton « envoyer ».
+        preg_match_all('#Annonce consultée sur Novojob\.com - ([^"]+?)&(?:amp;)?body=[^"]*?(https://www\.novojob\.com/cote-d-ivoire/offres-d-emploi/offre-d-emploi/cote-d-ivoire/(?:([a-z][a-z-]*)/)?\d+-[a-z0-9-]+)#su', $html, $m, PREG_SET_ORDER);
 
-        return array_map(fn ($x) => ['url' => $x[2], 'title' => self::titre(rawurldecode($x[1])), 'location' => 'Côte d’Ivoire'], $m);
+        return array_map(fn ($x) => ['url' => $x[2], 'title' => self::titre(rawurldecode($x[1])),
+            'location' => ($x[3] ?? '') !== '' ? mb_convert_case(str_replace('-', ' ', $x[3]), MB_CASE_TITLE).', Côte d’Ivoire' : 'Côte d’Ivoire'], $m);
     }
 
     private static function remotive(string $json): array
@@ -173,12 +175,12 @@ class Lecteur
 
     private static function titre(string $t): string
     {
-        return mb_substr(trim(preg_replace('/\s+/u', ' ', self::texte($t))), 0, 190);
+        return (string) mb_substr((string) self::court(self::texte($t)), 0, 190);
     }
 
     public static function court(?string $t): ?string
     {
-        $t = trim(preg_replace('/\s+/u', ' ', (string) $t));
+        $t = trim(preg_replace(['/\s+/u', '/^[\s•]+|[\s•]+$/u'], [' ', ''], stripslashes((string) $t)));
 
         return $t === '' ? null : mb_substr($t, 0, 180);
     }

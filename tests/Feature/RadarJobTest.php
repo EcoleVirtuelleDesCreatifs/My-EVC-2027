@@ -67,6 +67,10 @@ class RadarJobTest extends TestCase
 
         $n = Lecteur::liste('novojob', '<a href="mailto:?subject=Annonce consultée sur Novojob.com - Graphiste PAO&body=Bonjour,%0D%0AVoici une annonce : Graphiste PAO : https://www.novojob.com/cote-d-ivoire/offres-d-emploi/offre-d-emploi/cote-d-ivoire/136902-graphiste-pao">x</a>');
         $this->assertSame('Graphiste PAO', $n[0]['title']);
+        $lien = fn ($t, $u) => '<a href="mailto:?subject=Annonce consultée sur Novojob.com - '.$t.'&body=Bonjour : https://www.novojob.com/cote-d-ivoire/offres-d-emploi/offre-d-emploi/cote-d-ivoire/'.$u.'">x</a>';
+        $n = Lecteur::liste('novojob', $lien('AGENT DE PAIE', 'abidjan/12-agent-de-paie').$lien('Directeur', '11-directeur'));
+        $this->assertSame([['AGENT DE PAIE', 'Abidjan, Côte d’Ivoire'], ['Directeur', 'Côte d’Ivoire']], array_map(fn ($o) => [$o['title'], $o['location']], $n));
+        $this->assertStringEndsWith('/abidjan/12-agent-de-paie', $n[0]['url']);
         $d = Lecteur::detail('novojob', '<p>Lieu de travail</p><p>Abidjan</p><p>Date d\'expiration</p><p>24 Février 2027</p><p>Niveau de poste Confirmé</p><p>Type de contrat</p><p>CDD</p><p>Créer des maquettes.</p><p>Postuler</p>');
         $this->assertSame(['2027-02-24', 'CDD'], [$d['expires_on'], $d['contract_type']]);
         $this->assertStringContainsString('Créer des maquettes.', $d['description']);
