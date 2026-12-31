@@ -23,7 +23,8 @@ class ColonnesReellesTest extends TestCase
             if (substr_count($q->sql, 'from ') !== 1 || str_contains($q->sql, ' join ') || ! preg_match('/from "(\w+)" where (.*)$/', $q->sql, $m)) {
                 return;
             }
-            preg_match_all('/(?<!\.)"(\w+)"(?!\.)/', $m[2], $c);
+            $filtre = preg_split('/ (?:group|order) by /', $m[2])[0];
+            preg_match_all('/(?<!\.)"(\w+)"(?!\.)/', $filtre, $c);
             foreach (array_diff($c[1], $colonnes[$m[1]] ?? []) as $absente) {
                 $inconnues[] = $m[1].'.'.$absente;
             }
