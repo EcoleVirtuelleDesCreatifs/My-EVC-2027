@@ -123,7 +123,9 @@ class ModulesTest extends TestCase
         $admin = $this->makeStaff('Super Administrateur');
         $this->actingAs($admin)->get(route('admin.certificats'))->assertOk()
             ->assertSee('Formation soldée')->assertSee('RECO 60 évalué')->assertSee('Toutes les séances réalisées')
-            ->assertSee('p-mute text-white', false);
+            ->assertSee('Éligibilité en cours')->assertSee('Il reste')->assertSee('elig-l', false);
+        Livewire::actingAs($admin)->test(\App\Livewire\Admin\Certificats::class)->set('etat', 'eligible')->assertSee('Aucun étudiant ici')
+            ->set('etat', 'encours')->assertSee('Décision du jury')->set('q', 'personne de ce nom')->assertDontSee('Décision du jury');
     }
 
     public function test_lecteur_youtube_et_acces_direct_sans_parametres_de_playlist(): void

@@ -19,6 +19,13 @@ class Certificats extends Page
     #[Url(except: '')]
     public string $formation = '';
 
+    /** Filtre du suivi : eligible, encours, transmis, certifie ou tous. */
+    #[Url(except: '')]
+    public string $etat = '';
+
+    #[Url(except: '')]
+    public string $q = '';
+
     public ?string $delivrer = null;   // « studentId-formationId »
 
     public string $appreciation = 'Très bien';
@@ -85,15 +92,24 @@ class Certificats extends Page
                         continue;
                     }
                     $cert = $s->certificates->firstWhere('formation_id', $f->id);
-                    $checks = $cert ? [] : $s->certificationChecks($f);
-                    $eligibles->push(['s' => $s, 'f' => $f, 'cert' => $cert, 'checks' => $checks,
-                        'ok' => collect($checks)->filter()->count(), 'request' => $requests->get($s->id.'-'.$f->id)]);
+                    $e = $s->eligibilite($f);
+                    $request = $requests->get($s->id.'-'.$f->id);
+                    if (! $cert && $request?->registry_document_id) {
+                        $e = ['etat' => 'transmis', 'libelle' => $request->statusLabel(), 'ton' => 'info', 'icone' => 'fa-paper-plane'] + $e;
+                    }
+                    $eligibles->push(['s' => $s, 'f' => $f, 'cert' => $cert, 'e' => $e, 'request' => $request]);
                 }
             }
-            $eligibles = $eligibles->sortBy(fn ($r) => [$r['cert'] ? 1 : 0, -$r['ok']])->values();
         }
+        $compteurs = $eligibles->countBy(fn ($r) => $r['e']['etat']);
+        $ordre = ['eligible' => 0, 'encours' => 1, 'transmis' => 2, 'certifie' => 3];
+        $cherche = mb_strtolower(trim($this->q));
+        $eligibles = $eligibles
+            ->when($this->etat, fn ($x) => $x->where('e.etat', $this->etat))
+            ->when($cherche !== '', fn ($x) => $x->filter(fn ($r) => str_contains(mb_strtolower($r['s']->user->name.' '.$r['s']->matricule), $cherche)))
+            ->sortBy(fn ($r) => [$ordre[$r['e']['etat']], count($r['e']['manque']), $r['s']->user->name])->values();
         $issued = Certificate::with('student.user', 'formation', 'registryRequest')->when($this->formation, fn ($q) => $q->where('formation_id', $this->formation))->latest('issued_on')->get();
 
-        return $this->page('livewire.admin.certificats', ['eligibles' => $eligibles, 'issued' => $issued, 'formations' => Formation::active()->get()], 'Certificats', 'Administration <span class="sep">›</span> Scolarité <span class="sep">›</span> Certificats');
+        return $this->page('livewire.admin.certificats', ['eligibles' => $eligibles, 'compteurs' => $compteurs, 'issued' => $issued, 'formations' => Formation::active()->get()], 'Certificats', 'Administration <span class="sep">›</span> Scolarité <span class="sep">›</span> Certificats');
     }
 }
