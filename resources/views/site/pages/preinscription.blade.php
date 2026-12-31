@@ -50,6 +50,7 @@
           <!-- 2 IDENTITÉ -->
           <fieldset class="pi-step" data-step="1" hidden>
             <legend>Faisons connaissance</legend>
+            <p class="pi-help">Tous les champs sont obligatoires.</p>
             <div class="row g-4 align-items-start">
               <div class="col-md-4">
                 <label class="form-label">Photo d'identité *</label>
@@ -60,16 +61,16 @@
               <div class="col-md-8"><div class="row g-3">
                 <div class="col-md-6"><label class="form-label" for="piNom">Nom *</label><input class="form-control" id="piNom" name="Nom" required autocomplete="family-name"></div>
                 <div class="col-md-6"><label class="form-label" for="piPrenom">Prénoms *</label><input class="form-control" id="piPrenom" name="Prénoms" required autocomplete="given-name"></div>
-                <div class="col-md-6"><label class="form-label">Genre</label><div class="chips-in"><label class="cin"><input type="radio" name="Genre" value="Femme"><span>Femme</span></label><label class="cin"><input type="radio" name="Genre" value="Homme"><span>Homme</span></label></div></div>
+                <div class="col-md-6"><label class="form-label">Genre *</label><div class="chips-in"><label class="cin"><input type="radio" name="Genre" value="Femme" required><span>Femme</span></label><label class="cin"><input type="radio" name="Genre" value="Homme"><span>Homme</span></label></div></div>
                 <div class="col-md-6"><label class="form-label" for="piNais">Date de naissance *</label><input class="form-control" id="piNais" name="Date de naissance" type="date" required></div>
-                <div class="col-md-6"><label class="form-label" for="piNat">Nationalité</label><input class="form-control" id="piNat" name="Nationalité" placeholder="Ivoirienne"></div>
+                <div class="col-md-6"><label class="form-label" for="piNat">Nationalité *</label><input class="form-control" id="piNat" name="Nationalité" required placeholder="Exemple : Ivoirienne"></div>
                 <div class="col-md-6"><label class="form-label" for="piTel">Téléphone / WhatsApp *</label><input class="form-control" id="piTel" name="Téléphone" type="tel" inputmode="tel" required placeholder="+225 …" autocomplete="tel"></div>
                 <div class="col-12"><label class="form-label" for="piMail">E-mail *</label><input class="form-control" id="piMail" name="E-mail" type="email" inputmode="email" required autocomplete="email"></div>
               </div></div>
               <div class="col-12"><h6 class="pi-sub">Lieu de résidence</h6><div class="row g-3">
                 <div class="col-md-4"><label class="form-label" for="piPays">Pays *</label><input class="form-control" id="piPays" name="Pays" required value="Côte d'Ivoire"></div>
-                <div class="col-md-4"><label class="form-label" for="piVille">Ville *</label><input class="form-control" id="piVille" name="Ville" required placeholder="Abidjan"></div>
-                <div class="col-md-4"><label class="form-label" for="piCommune">Commune / quartier</label><input class="form-control" id="piCommune" name="Commune" placeholder="Cocody, Yopougon…"></div>
+                <div class="col-md-4"><label class="form-label" for="piVille">Ville *</label><input class="form-control" id="piVille" name="Ville" required placeholder="Exemple : Abidjan"></div>
+                <div class="col-md-4"><label class="form-label" for="piCommune">Commune / quartier *</label><input class="form-control" id="piCommune" name="Commune" required placeholder="Exemple : Cocody"></div>
               </div></div>
             </div>
           </fieldset>
@@ -77,11 +78,12 @@
           <!-- 3 PROJET -->
           <fieldset class="pi-step" data-step="2" hidden>
             <legend>Votre projet</legend>
+            <p class="pi-help">Tous les champs sont obligatoires.</p>
             <div class="row g-3">
               <div class="col-md-6"><label class="form-label">Situation actuelle *</label><div class="chips-in"><label class="cin"><input type="radio" name="Situation" value="Élève" required><span>Élève</span></label><label class="cin"><input type="radio" name="Situation" value="Étudiant(e)"><span>Étudiant(e)</span></label><label class="cin"><input type="radio" name="Situation" value="Salarié(e)"><span>Salarié(e)</span></label><label class="cin"><input type="radio" name="Situation" value="En recherche"><span>En recherche</span></label></div></div>
               <div class="col-md-6"><label class="form-label" for="piNiv">Niveau d'études *</label><select class="form-select" id="piNiv" name="Niveau d'études" required><option value="">Choisir…</option><option>Sans diplôme</option><option>BEPC</option><option>BAC</option><option>BTS / BAC+2</option><option>Licence / BAC+3</option><option>Master / BAC+5</option><option>Autre</option></select></div>
-              <div class="col-md-6"><label class="form-label" for="piObj">Votre objectif principal</label><select class="form-select" id="piObj" name="Objectif"><option>Trouver un emploi</option><option>Obtenir un stage</option><option>Me lancer en freelance</option><option>Évoluer dans mon poste</option><option>Développer mon entreprise</option><option>Me reconvertir</option></select></div>
-              <div class="col-md-6"><label class="form-label" for="piSrc">Comment avez-vous connu l'EVC ?</label><select class="form-select" id="piSrc" name="Source"><option>Réseaux sociaux</option><option>Bouche-à-oreille</option><option>Ancien apprenant</option><option>Recherche Google</option><option>Événement / Caravane Digitale</option><option>Autre</option></select></div>
+              <div class="col-md-6"><label class="form-label" for="piObj">Votre objectif principal *</label><select class="form-select" id="piObj" name="Objectif" required><option value="">Choisir…</option><option>Trouver un emploi</option><option>Obtenir un stage</option><option>Me lancer en freelance</option><option>Évoluer dans mon poste</option><option>Développer mon entreprise</option><option>Me reconvertir</option></select></div>
+              <div class="col-md-6"><label class="form-label" for="piSrc">Comment avez-vous connu l'EVC ? *</label><select class="form-select" id="piSrc" name="Source" required><option value="">Choisir…</option><option>Réseaux sociaux</option><option>Bouche-à-oreille</option><option>Ancien apprenant</option><option>Recherche Google</option><option>Événement / Caravane Digitale</option><option>Autre</option></select></div>
               <div class="col-12"><label class="form-label" for="piMotiv">Pourquoi voulez-vous suivre cette formation ? *</label><textarea class="form-control" id="piMotiv" name="Motivation" rows="3" required minlength="20" placeholder="Votre projet, ce que vous voulez faire après…"></textarea><small class="pi-help">20 caractères minimum.</small></div>
               @endverbatim
               <div class="col-12"><label class="form-label" for="piInscription">Date souhaitée d’inscription et de paiement *</label><input class="form-control" id="piInscription" name="Date souhaitée d’inscription et de paiement" type="date" required min="{{ now()->toDateString() }}">

@@ -49,7 +49,7 @@ function show(i){cur=i;miss.hidden=true;steps.forEach((s,k)=>s.hidden=k!==i);
   const f=steps[i].querySelector('input:not([type=file]):not([type=checkbox]):not([type=radio]),select,textarea'); }
 /* Chaque blocage est expliqué : message sous le champ, et liste de ce qui manque à côté du bouton. */
 const miss=document.createElement('p');miss.className='pi-miss';miss.setAttribute('role','alert');miss.hidden=true;$('.pi-nav',form).prepend(miss);
-const NAMES={c1:'conditions d’inscription',c2:'données personnelles',c4:'conditions du certificat',c3:'droit à l’image',Photo:'photo d’identité',Formations:'formation'};
+const NAMES={c1:'conditions d’inscription',c2:'données personnelles',c4:'conditions du certificat',c3:'droit à l’image',Photo:'photo d’identité',Formations:'formation',Objectif:'objectif principal',Source:'comment vous avez connu l’EVC',Commune:'commune / quartier'};
 const nameOf=el=>NAMES[el.id]||NAMES[el.name]||el.name.replace(/^Contact - (.+)$/,(m,x)=>x+' (contact d’urgence)').toLowerCase();
 function why(el){const v=el.validity;
   if(v.valueMissing) return el.type==='checkbox'?'Cochez cette case pour continuer.':'Champ obligatoire.';
@@ -70,6 +70,7 @@ function valid(i){const s=steps[i],manque=[],seen=new Set();
     if(el.type==='radio'){if(seen.has(el.name)) return;seen.add(el.name);
       const g=$$(`[name="${CSS.escape(el.name)}"]`,s),box=el.closest('.chips-in'),ok=!g.some(x=>x.required)||g.some(x=>x.checked);
       box.classList.toggle('bad',!ok);fieldMsg(box,ok?'':'Choisissez une réponse.');if(!ok) manque.push(nameOf(el));return}
+    if(/^(text|tel|email|textarea)$/.test(el.type)&&el.value!==el.value.trim()) el.value=el.value.trim();   // des espaces seuls ne remplissent pas un champ
     const ok=el.checkValidity();mark(el,ok);if(!ok) manque.push(nameOf(el))});
   $$('[data-need-files]',s).filter(g=>!g.closest('[hidden]')).forEach(g=>{const n=g.dataset.needFiles,ok=(files[n]||[]).length>0;g.classList.toggle('bad',!ok);err(n,!ok);if(!ok) manque.push(n.toLowerCase())});
   miss.hidden=true;void miss.offsetWidth;miss.hidden=!manque.length;   // relance l'animation à chaque essai
