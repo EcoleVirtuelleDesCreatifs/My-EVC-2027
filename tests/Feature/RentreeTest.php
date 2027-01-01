@@ -115,4 +115,26 @@ class RentreeTest extends TestCase
         $this->artisan('evc:articles-moteurs')->assertOk();   // rien de nouveau : aucun appel
         Http::assertSentCount(2);
     }
+
+    public function test_offres_publiques_sans_les_offres_personnelles(): void
+    {
+        $this->seedBase();
+        $this->get('/offres-emploi')->assertOk()->assertSee('content="noindex"', false);
+        $base = ['contract_type' => 'CDI', 'status' => 'publiee', 'published_at' => now(), 'description' => 'Texte complet confidentiel'];
+        \App\Models\JobOffer::create(['title' => 'Graphiste Cocody'] + $base);
+        \App\Models\JobOffer::create(['title' => 'Offre dépassée', 'expires_on' => now()->subDay()] + $base);
+        \App\Models\JobOffer::create(['title' => 'Offre en brouillon', 'status' => 'brouillon'] + $base);
+        $perso = \App\Models\JobOffer::create(['title' => 'Offre personnelle'] + $base);
+        $perso->targets()->create(['target_type' => 'student', 'target_id' => $this->makeStudent(['DG'])->id]);
+        $this->get('/offres-emploi')->assertOk()->assertSee('Graphiste Cocody')->assertDontSee('Offre dépassée')->assertDontSee('Offre en brouillon')
+            ->assertDontSee('Offre personnelle')->assertDontSee('Texte complet confidentiel')->assertDontSee('content="noindex"', false);
+        $this->get('/sitemap.xml')->assertOk()->assertSee('/offres-emploi');
+    }
+
+    public function test_tableau_de_bord_sans_lien_interdit_vers_les_versements(): void
+    {
+        $this->seedBase();
+        $this->actingAs($this->makeStaff('Responsable pédagogique'))->get(route('admin.dashboard'))->assertOk()->assertDontSee('vue=versements', false);
+        $this->actingAs($this->makeStaff('Super Administrateur'))->get(route('admin.dashboard'))->assertOk()->assertSee('vue=versements', false);
+    }
 }

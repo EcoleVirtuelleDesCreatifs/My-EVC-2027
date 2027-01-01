@@ -34,6 +34,7 @@ class SiteSeo
                 'actualites' => 'Actualités de l’école de design à Abidjan | EVC Abidjan',
                 'formations' => 'Formations design graphique, CM, bureautique | EVC Abidjan',
                 'preinscription' => 'Préinscription en ligne aux formations à Abidjan | EVC',
+                'offres-emploi' => 'Offres d’emploi design et digital à Abidjan | EVC',
                 'livres' => 'Livres PDF : design graphique, marketing, IA | EVC Abidjan',
                 'conditions-generales-vente' => 'Conditions d’inscription et de vente | EVC Abidjan',
                 default => $label.' | EVC Abidjan',

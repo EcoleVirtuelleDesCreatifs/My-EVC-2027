@@ -32,6 +32,7 @@ Route::middleware(['signed', 'throttle:120,1'])->group(function () {
     Route::post('/candidature/{candidature}/questionnaire', [\App\Http\Controllers\Site\SaopController::class, 'save']);
 });
 Route::get('/certificats/verifier', [FormController::class, 'verifier'])->name('certificat.verifier');
+Route::get('/offres-emploi', [PageController::class, 'offres'])->name('site.offres');
 Route::get('/sitemap.xml', [PageController::class, 'sitemap'])->name('site.sitemap');
 
 // Hébergements sans suivi de symlinks (LWS) : sert le disque « public » via PHP

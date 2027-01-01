@@ -32,6 +32,12 @@ class PageController extends Controller
         ]);
     }
 
+    /** Offres validées par l'équipe : l'essentiel seulement, la candidature se fait dans MY EVC. */
+    public function offres()
+    {
+        return view('site.offres', ['offres' => \App\Models\JobOffer::publiques()->orderByDesc('published_at')->orderByDesc('id')->limit(60)->get()]);
+    }
+
     public function sitemap()
     {
         $news = News::published()->get();
@@ -49,6 +55,10 @@ class PageController extends Controller
 
             return ['loc' => \App\Support\SiteSeo::absolute($path), 'lastmod' => $modified->toAtomString()];
         });
+
+        if ($offre = \App\Models\JobOffer::publiques()->max('updated_at')) {
+            $urls->put('offres-emploi', ['loc' => \App\Support\SiteSeo::absolute('/offres-emploi'), 'lastmod' => \Illuminate\Support\Carbon::parse($offre)->toAtomString()]);
+        }
 
         return response()->view('site.sitemap', compact('urls', 'news') + ['livres' => \App\Models\Resource::enVente()->orderBy('id')->get()])->header('Content-Type', 'application/xml');
     }

@@ -1358,7 +1358,8 @@ span.flag svg{display:block}
 .ck-opt b{display:block;color:var(--navy)}.ck-opt small{color:var(--muted)}
 .ck-actions{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end}
 .ck-actions .btn{flex:1 1 auto;font-weight:700}
-@media(max-width:991px){.ck-banner{bottom:calc(92px + env(safe-area-inset-bottom))}}
+@media(max-width:991px){.ck-banner{bottom:calc(92px + env(safe-area-inset-bottom))}.pg-preinscription .ck-banner{bottom:calc(.6rem + env(safe-area-inset-bottom))}}
+@media(max-width:575px){.ck-banner{padding:.7rem .8rem;max-height:70vh;overflow:auto}.ck-title{font-size:.88rem;margin-bottom:.15rem}.ck-text{font-size:.74rem;line-height:1.4;margin-bottom:.5rem}.ck-actions{flex-wrap:nowrap;gap:.35rem}.ck-actions .btn{font-size:.74rem;padding:.55rem .3rem;min-height:44px;white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){.ck-banner{transition:none}}
 .sc-note{font-size:.8rem;color:#CDD4EC;border-left:2px solid var(--orange);padding-left:.6rem;line-height:1.5}
 

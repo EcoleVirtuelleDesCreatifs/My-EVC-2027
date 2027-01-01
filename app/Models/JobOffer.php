@@ -44,6 +44,14 @@ class JobOffer extends Model
             });
     }
 
+    /** Offres montrées sur le site public : publiées, en cours, et jamais celles réservées à des étudiants précis. */
+    public function scopePubliques($q)
+    {
+        return $q->where('status', 'publiee')
+            ->where(fn ($w) => $w->whereNull('expires_on')->orWhere('expires_on', '>=', now()->toDateString()))
+            ->whereDoesntHave('targets', fn ($t) => $t->where('target_type', 'student'));
+    }
+
     public function isPublished(): bool
     {
         return $this->status === 'publiee' && (! $this->expires_on || $this->expires_on->isFuture());
