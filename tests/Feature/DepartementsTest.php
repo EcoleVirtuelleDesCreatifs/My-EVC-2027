@@ -67,4 +67,36 @@ class DepartementsTest extends TestCase
         app(\App\Services\MessagingService::class)->start($dg, [$s->user_id], 'Cours', 'À jeudi');
         Livewire::actingAs($s->user)->test(Messagerie::class)->assertSet('volet', 'conversations')->assertSee('À jeudi');
     }
+
+    public function test_les_administrateurs_sont_prevenus_par_e_mail_quel_que_soit_le_departement(): void
+    {
+        $this->withoutDefer();
+        $s = $this->makeStudent(['DG']);
+        $finance = $this->makeStaff('Responsable financier');
+        $admin = $this->makeStaff('Super Administrateur');
+        $this->makeStaff('Super Administrateur')->update(['status' => 'suspendu']);
+        $svc = app(\App\Services\MessagingService::class);
+        $envoyes = fn () => collect(app('mailer')->getSymfonyTransport()->messages());
+        $n = $envoyes()->count();
+        $nouveaux = function () use ($envoyes, &$n) { $l = $envoyes()->slice($n)->values(); $n += $l->count(); return $l; };
+
+        $c = $svc->departement($s->user, 'finances', 'Où est mon reçu ?');
+        $l = $nouveaux();
+        $this->assertCount(1, $l);
+        $mail = $l[0]->getOriginalMessage();
+        $this->assertSame($admin->email, $mail->getTo()[0]->getAddress());
+        $this->assertStringContainsString('Finances', $mail->getSubject());
+        foreach ([$s->user->name, 'Où est mon reçu', $finance->name, $s->matricule] as $t) {
+            $this->assertStringContainsString($t, html_entity_decode($mail->getHtmlBody(), ENT_QUOTES));
+        }
+
+        $svc->departement($s->user, 'finances', 'Je précise…');
+        $this->assertCount(0, $nouveaux(), 'messages à la suite : un seul e-mail');
+        $svc->send($c, $finance, 'Le voici');
+        $this->assertCount(0, $nouveaux(), 'une réponse de l’école ne prévient pas');
+        $svc->departement($s->user, 'finances', 'Merci, autre question');
+        $this->assertCount(1, $nouveaux());
+        $svc->departement($s->user, 'technique', 'Page bloquée');
+        $this->assertCount(1, $nouveaux(), 'service sans responsable : l’administrateur reçoit aussi l’e-mail');
+    }
 }
