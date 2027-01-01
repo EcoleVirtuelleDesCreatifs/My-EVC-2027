@@ -15,7 +15,9 @@ class Projets extends Page
     public function render()
     {
         $s = $this->student();
-        $base = $s->assignments()->with('project.formation')->whereHas('project', fn ($q) => $q->whereIn('formation_id', $this->formationIds()));
+        $base = $s->assignments()->with('project.formation')
+            // Sans filtre, tout est montré : un projet reste visible même après un changement de formation
+            ->when($s->formations->contains('code', $this->f), fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('formation_id', $this->formationIds())));
         $groups = ['afaire' => ['afaire', 'encours', 'reprendre'], 'rendus' => ['soumis'], 'valides' => ['valide'], 'tous' => null];
         $counts = collect($groups)->map(fn ($st) => (clone $base)->when($st, fn ($q) => $q->whereIn('status', $st))->count());
         $items = (clone $base)->when($groups[$this->etat] ?? null, fn ($q, $st) => $q->whereIn('status', $st))

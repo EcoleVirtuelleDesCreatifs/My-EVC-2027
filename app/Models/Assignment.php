@@ -25,7 +25,7 @@ class Assignment extends Model
 
     protected function casts(): array
     {
-        return ['due_on' => 'date', 'started_at' => 'datetime', 'submitted_at' => 'datetime', 'validated_at' => 'datetime'];
+        return ['due_on' => 'date', 'rappel_avant' => 'date', 'rappel_retard' => 'date', 'started_at' => 'datetime', 'submitted_at' => 'datetime', 'validated_at' => 'datetime'];
     }
 
     public function project(): BelongsTo

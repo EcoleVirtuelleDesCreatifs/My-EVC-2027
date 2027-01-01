@@ -42,10 +42,11 @@ class Accueil extends Page
         $checklist = [
             ['Coordonnées et dossier complétés', (bool) ($s->user->phone && $s->birth_date && $s->country && $s->city), 'myevc.profil'],
             ['Photo de profil ajoutée', (bool) $s->user->avatarUrl(), 'myevc.profil'],
+            ['Réseaux sociaux et contact d’urgence', $s->liensReseaux() && $s->contactUrgence()['tel'] !== '', 'myevc.profil'],
             ['CV déposé dans mon dossier pro', (bool) $s->cv_path, 'etudiant.dossier'],
             ['Biographie rédigée', (bool) $s->biography, 'etudiant.dossier'],
             ['Premier cours rejoint', $s->presences()->exists(), 'etudiant.cours'],
-            ['Premier projet démarré', $s->assignments()->whereHas('submissions')->exists(), 'etudiant.projets'],
+            ['Premier projet démarré', $s->assignments()->where('status', '!=', 'afaire')->exists(), 'etudiant.projets'],
         ];
         // E-convention : seulement quand l'étudiant a quelque chose à faire
         $stage = $s->conventions()->get()->first(fn ($c) => $c->attendEtudiant());

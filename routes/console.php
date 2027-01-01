@@ -8,6 +8,7 @@ Schedule::command('evc:penalites')->dailyAt('06:00')->timezone('Africa/Abidjan')
 Schedule::command('evc:relances')->dailyAt('08:30')->timezone('Africa/Abidjan')->withoutOverlapping();
 Schedule::command('evc:excellence')->dailyAt('08:50')->timezone('Africa/Abidjan')->withoutOverlapping();
 Schedule::command('evc:stages')->dailyAt('08:40')->timezone('Africa/Abidjan')->withoutOverlapping();
+Schedule::command('evc:rappels-projets')->dailyAt('09:10')->timezone('Africa/Abidjan')->withoutOverlapping();
 Schedule::command('evc:projets-auto')->everyMinute()->withoutOverlapping();
 Schedule::command('evc:paiements')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('evc:relances-test')->hourly()->between('8:00', '19:00')->timezone('Africa/Abidjan')->withoutOverlapping();

@@ -20,7 +20,7 @@
           <div class="ce-cols mt-2">
             @if ($e['manque'])<div><h4>Il vous reste</h4><ul class="elig-l">@foreach ($e['manque'] as $l)
               @php($va = collect($aller)->first(fn ($x, $k) => str_starts_with($l, $k)))
-              <li class="non"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i><span>{{ $l }}@if ($va && in_array($va[0], $menu, true))<br><a class="link-evc" href="{{ route($va[0], $va[0] === 'etudiant.convention' ? ['formation' => $f->id] : []) }}" wire:navigate>{{ $va[1] }}</a>@endif</span></li>@endforeach</ul></div>@endif
+              <li class="non"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i><span>{{ $l }}@if ($va && in_array($va[0], $menu, true)) <a class="link-evc" href="{{ route($va[0], $va[0] === 'etudiant.convention' ? ['formation' => $f->id] : []) }}" wire:navigate>{{ $va[1] }}</a>@endif</span></li>@endforeach</ul></div>@endif
             @if ($fait = array_keys(array_filter($e['checks'])))<div><h4>Déjà rempli</h4><ul class="elig-l">@foreach ($fait as $l)<li class="ok"><i class="fa-solid fa-circle-check" aria-hidden="true"></i>{{ $l }}</li>@endforeach</ul></div>@endif
           </div>
         @endif

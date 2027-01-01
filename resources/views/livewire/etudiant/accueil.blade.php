@@ -34,20 +34,20 @@
       <span class="ec-bar"><x-bar :pct="$s->totalDue() ? $s->totalPaid() / $s->totalDue() * 100 : 100" tone="ok" /></span></a>
   </div>
 
-  <x-mon-eligibilite :s="$s" class="mb-3" />
-
   @php($checklistTodo = collect($checklist)->where(fn ($c) => ! $c[1]))
   @if (! $readOnly && $checklistTodo->isNotEmpty())
     <section class="e-progress mb-3">
-      <div class="ep-h"><span>Bienvenue — complétez votre espace</span><b>{{ count($checklist) - $checklistTodo->count() }} / {{ count($checklist) }}</b></div>
+      <div class="ep-h"><span>Complétez votre espace</span><b>{{ count($checklist) - $checklistTodo->count() }} / {{ count($checklist) }}</b></div>
       @foreach ($checklist as [$label, $ok, $route])
-        <a class="ep-row text-decoration-none" href="{{ route($route) }}" wire:navigate>
-          <i class="fa-solid {{ $ok ? 'fa-circle-check text-success' : 'fa-circle muted' }} me-1"></i><span class="ep-f flex-grow-1 {{ $ok ? 'muted' : '' }}" style="{{ $ok ? 'text-decoration:line-through' : '' }}">{{ $label }}</span>
-          @unless ($ok)<span class="small" style="color:var(--cor,#F39822)">À faire</span>@endunless
+        <a class="ep-todo {{ $ok ? 'ok' : '' }}" href="{{ route($route) }}" wire:navigate>
+          <i class="{{ $ok ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle' }}" aria-hidden="true"></i><span>{{ $label }}</span>
+          <small>{{ $ok ? 'Fait' : 'À faire' }}</small>
         </a>
       @endforeach
     </section>
   @endif
+
+  <x-mon-eligibilite :s="$s" class="mb-3" />
 
   <section class="e-progress">
     <div class="ep-h"><span>Ma progression</span><b>{{ $progress->count() ? round($progress->avg('pct')) : 0 }} %</b></div>

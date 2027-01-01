@@ -144,6 +144,8 @@ class ParcoursTest extends TestCase
             ->call('demarrer')
             ->set('fichiers', [UploadedFile::fake()->create('logo.pdf', 200, 'application/pdf')])
             ->set('liens', 'https://behance.net/demo pas-un-lien')
+            ->call('deposer')->assertHasErrors('liens')   // signalé, au lieu d'être perdu sans rien dire
+            ->set('liens', 'https://behance.net/demo')
             ->call('deposer')->assertHasNoErrors();
         $a->refresh();
         $this->assertSame('soumis', $a->status);

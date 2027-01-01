@@ -95,9 +95,13 @@ class AuthController extends Controller
         ], [], ['password' => 'mot de passe']);
 
         $status = Password::broker($request->boolean('activation') ? 'activations' : null)->reset($request->only('email', 'password', 'password_confirmation', 'token'), function (User $user, string $password) {
+            $premiere = ! $user->email_verified_at;
             $user->forceFill(['password' => $password, 'email_verified_at' => $user->email_verified_at ?? now()])->setRememberToken(str()->random(60));
             $user->save();
             event(new PasswordReset($user));
+            if ($premiere && $user->student) {
+                rescue(fn () => app(\App\Services\ProjectService::class)->recalerDelais($user->student));
+            }
         });
 
         if ($status === Password::PASSWORD_RESET) {
@@ -105,9 +109,9 @@ class AuthController extends Controller
                 $activated = User::where('email', $request->input('email'))->first();
                 if ($activated) {
                     $url = $activated->student ? route('admin.etudiant', $activated->student) : route('admin.utilisateurs');
-                    User::permission('admin.etudiants')->where('status', 'actif')->whereKeyNot($activated->id)->get()->each->notify(
+                    User::permission('admin.etudiants')->where('status', 'actif')->whereKeyNot($activated->id)->get()->each(fn (User $u) => rescue(fn () => $u->notify(
                         new Avis('Compte activé', $activated->name.' ('.$activated->email.') a activé son espace MY EVC.',
-                            $url, 'fa-user-check', 'ok', true));
+                            $url, 'fa-user-check', 'ok', true))));
                 }
             }
 

@@ -39,7 +39,7 @@ class Student extends Model
 
     protected function casts(): array
     {
-        return ['birth_date' => 'date', 'access_until' => 'date', 'debt_frozen_at' => 'date'];
+        return ['birth_date' => 'date', 'access_until' => 'date', 'debt_frozen_at' => 'date', 'reseaux' => 'array', 'urgence' => 'array'];
     }
 
     public function user(): BelongsTo
@@ -80,6 +80,62 @@ class Student extends Model
         }
 
         return $this->photoCandidature() ? route('fichier.photo', $this) : null;
+    }
+
+    /** Personne à prévenir : celle du profil, sinon celle donnée à la préinscription. @return array{nom: string, lien: string, tel: string, ville: string} */
+    public function contactUrgence(): array
+    {
+        $vide = ['nom' => '', 'lien' => '', 'tel' => '', 'ville' => ''];
+        if (array_filter($this->urgence ?? [])) {
+            return array_merge($vide, $this->urgence);
+        }
+        $r = $this->reponsesPreinscription();
+        $v = fn (string $k) => trim((string) ($r['Contact - '.$k][0] ?? ''));
+
+        return ['nom' => trim($v('Prénoms').' '.$v('Nom')), 'lien' => $v('Lien'), 'tel' => $v('WhatsApp') ?: $v('Téléphone'), 'ville' => $v('Ville')];
+    }
+
+    /** Liens vers les réseaux : ceux du profil (même vidés par l'étudiant), sinon ceux donnés à la préinscription. @return array<string, string> */
+    public function liensReseaux(): array
+    {
+        if ($this->reseaux !== null) {
+            return array_filter($this->reseaux);
+        }
+        $liens = [];
+        foreach (\App\Support\Liens::analyser((string) ($this->reponsesPreinscription()['Liens pages et profils'][0] ?? ''))[0] as $lien) {
+            $liens[\App\Support\Liens::reseau($lien) ?? 'site'] ??= $lien;
+        }
+
+        return $liens;
+    }
+
+    private function reponsesPreinscription(): array
+    {
+        return array_map(fn ($v) => array_values((array) $v), (array) ($this->candidatures->sortByDesc('id')->first()?->answers ?? []));
+    }
+
+    public const DISPONIBILITES = ['En journée', 'Le soir', 'Le week-end', 'À tout moment'];
+
+    /** Avancement du profil : [rubrique => [onglet, rempli ?]]. */
+    public function profilComplet(): array
+    {
+        $u = $this->contactUrgence();
+
+        return [
+            'Photo' => ['identite', (bool) $this->user->avatarUrl()],
+            'Date de naissance' => ['identite', (bool) $this->birth_date],
+            'Genre' => ['identite', (bool) $this->gender],
+            'Nationalité' => ['identite', (bool) $this->nationality],
+            'Téléphone' => ['coordonnees', (bool) $this->user->phone],
+            'Pays et ville' => ['coordonnees', $this->country && $this->city],
+            'Quartier' => ['coordonnees', (bool) $this->district],
+            'Situation actuelle' => ['coordonnees', (bool) $this->occupation],
+            'Niveau d’études' => ['coordonnees', (bool) $this->education_level],
+            'Disponibilité' => ['coordonnees', (bool) $this->disponibilite],
+            'Un réseau social' => ['reseaux', (bool) $this->liensReseaux()],
+            'Logiciels maîtrisés' => ['reseaux', (bool) $this->logiciels],
+            'Contact d’urgence' => ['urgence', $u['nom'] !== '' && $u['tel'] !== ''],
+        ];
     }
 
     private array $eligibiliteCache = [];

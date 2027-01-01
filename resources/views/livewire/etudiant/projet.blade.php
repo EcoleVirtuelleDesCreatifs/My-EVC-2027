@@ -27,16 +27,18 @@
     @if (in_array($a->status, ['encours', 'reprendre', 'afaire']))
       <x-panel title="Rendre mon travail" sub="Fichiers (50 Mo max. chacun) et/ou liens (Behance, Drive, Canva…)">
         <form wire:submit="deposer" class="d-flex flex-column gap-3">
-          <div>
+          <div x-data="{ trop: '', pct: 0, trier(e) { const g = [...e.target.files].filter(f => f.size > 52428800); this.trop = ''; if (g.length) { e.stopImmediatePropagation(); this.trop = '« ' + g[0].name + ' » dépasse 50 Mo. Compressez-le, ou déposez-le sur Google Drive et collez le lien.'; e.target.value = ''; } } }" x-on:change.capture="trier($event)" x-on:livewire-upload-progress="pct = $event.detail.progress">
             <label class="form-label" for="fichiers">Fichiers</label>
-            <input type="file" id="fichiers" class="form-control @error('fichiers.*') is-invalid @enderror" wire:model="fichiers" multiple>
-            <div wire:loading wire:target="fichiers" class="small muted mt-1"><i class="fa-solid fa-spinner fa-spin me-1"></i>Envoi des fichiers…</div>
+            <input type="file" id="fichiers" class="form-control @if ($errors->has('fichiers') || $errors->has('fichiers.*')) is-invalid @endif" wire:model="fichiers" multiple>
+            <div wire:loading wire:target="fichiers" class="small muted mt-1"><i class="fa-solid fa-spinner fa-spin me-1"></i>Envoi des fichiers… <span x-text="pct + ' %'"></span></div>
+            <div class="invalid-feedback d-block" role="alert" x-show="trop" x-cloak x-text="trop"></div>
+            @error('fichiers')<div class="invalid-feedback d-block" role="alert">L’envoi n’a pas abouti : fichier trop lourd ou connexion coupée. Réessayez, ou déposez le fichier sur Google Drive et collez le lien plus bas.</div>@enderror
             @error('fichiers.*')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
             @if ($fichiers)
               <div class="d-flex flex-wrap gap-2 mt-2">@foreach ($fichiers as $i => $fi)<span class="file-chip"><i class="fa-solid fa-paperclip"></i>{{ $fi->getClientOriginalName() }}<button type="button" class="btn-close btn-sm ms-1" style="font-size:9px" wire:click="retirerFichier({{ $i }})" aria-label="Retirer"></button></span>@endforeach</div>
             @endif
           </div>
-          <div><label class="form-label" for="liens">Liens <span class="small muted">(un par ligne)</span></label><textarea id="liens" class="form-control" rows="2" wire:model="liens" placeholder="https://"></textarea></div>
+          <div><label class="form-label" for="liens">Liens <span class="small muted">(un par ligne)</span></label><textarea id="liens" class="form-control @error('liens') is-invalid @enderror" rows="2" wire:model="liens" placeholder="behance.net/mon-projet"></textarea>@error('liens')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
           <div><label class="form-label" for="msg">Message pour le formateur <span class="small muted">(facultatif)</span></label><textarea id="msg" class="form-control" rows="2" wire:model="message"></textarea></div>
           @error('depot')<div class="alert alert-danger small mb-0">{{ $message }}</div>@enderror
           <div><button class="btn btn-primary btn-lg" type="submit" wire:loading.attr="disabled" wire:target="deposer,fichiers"><i class="fa-solid fa-cloud-arrow-up"></i>Rendre mon projet</button></div>
@@ -61,16 +63,18 @@
                   @endforeach
                 </div></div>
             @endif
-            <div>
+            <div x-data="{ trop: '', pct: 0, trier(e) { const g = [...e.target.files].filter(f => f.size > 52428800); this.trop = ''; if (g.length) { e.stopImmediatePropagation(); this.trop = '« ' + g[0].name + ' » dépasse 50 Mo. Compressez-le, ou déposez-le sur Google Drive et collez le lien.'; e.target.value = ''; } } }" x-on:change.capture="trier($event)" x-on:livewire-upload-progress="pct = $event.detail.progress">
               <label class="form-label" for="ajout">Ajouter des fichiers <span class="small muted">(50 Mo max. chacun)</span></label>
-              <input type="file" id="ajout" class="form-control @error('fichiers.*') is-invalid @enderror" wire:model="fichiers" multiple>
-              <div wire:loading wire:target="fichiers" class="small muted mt-1"><i class="fa-solid fa-spinner fa-spin me-1"></i>Envoi des fichiers…</div>
-              @error('fichiers.*')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+              <input type="file" id="ajout" class="form-control @if ($errors->has('fichiers') || $errors->has('fichiers.*')) is-invalid @endif" wire:model="fichiers" multiple>
+              <div wire:loading wire:target="fichiers" class="small muted mt-1"><i class="fa-solid fa-spinner fa-spin me-1"></i>Envoi des fichiers… <span x-text="pct + ' %'"></span></div>
+            <div class="invalid-feedback d-block" role="alert" x-show="trop" x-cloak x-text="trop"></div>
+            @error('fichiers')<div class="invalid-feedback d-block" role="alert">L’envoi n’a pas abouti : fichier trop lourd ou connexion coupée. Réessayez, ou déposez le fichier sur Google Drive et collez le lien plus bas.</div>@enderror
+            @error('fichiers.*')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
               @if ($fichiers)
                 <div class="d-flex flex-wrap gap-2 mt-2">@foreach ($fichiers as $i => $fi)<span class="file-chip"><i class="fa-solid fa-paperclip"></i>{{ $fi->getClientOriginalName() }}<button type="button" class="btn-close btn-sm ms-1" style="font-size:9px" wire:click="retirerFichier({{ $i }})" aria-label="Retirer"></button></span>@endforeach</div>
               @endif
             </div>
-            <div><label class="form-label" for="liensM">Liens <span class="small muted">(un par ligne)</span></label><textarea id="liensM" class="form-control" rows="2" wire:model="liens" placeholder="https://"></textarea></div>
+            <div><label class="form-label" for="liensM">Liens <span class="small muted">(un par ligne)</span></label><textarea id="liensM" class="form-control @error('liens') is-invalid @enderror" rows="2" wire:model="liens" placeholder="behance.net/mon-projet"></textarea>@error('liens')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
             <div><label class="form-label" for="msgM">Message pour le formateur</label><textarea id="msgM" class="form-control" rows="2" wire:model="message"></textarea></div>
             @error('depot')<div class="alert alert-danger small mb-0">{{ $message }}</div>@enderror
             <div class="d-flex gap-2 flex-wrap"><button class="btn btn-primary" type="submit" wire:loading.attr="disabled" wire:target="enregistrerModification,fichiers"><i class="fa-solid fa-floppy-disk"></i>Enregistrer les modifications</button>
@@ -106,7 +110,7 @@
     </ul>
     <form wire:submit="commenter" class="mt-2">
       <textarea class="form-control @error('commentaire') is-invalid @enderror" rows="2" wire:model="commentaire" placeholder="Une question sur ce projet ?"></textarea>
-      <button class="btn btn-ghost btn-sm mt-2" type="submit"><i class="fa-solid fa-paper-plane"></i>Envoyer</button>
+      <button class="btn btn-ghost btn-sm mt-2" type="submit" wire:loading.attr="disabled" wire:target="commenter"><i class="fa-solid fa-paper-plane"></i>Envoyer</button>
     </form>
   </x-panel>
 </div>

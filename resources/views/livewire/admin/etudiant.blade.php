@@ -207,6 +207,16 @@
           <button class="btn btn-danger btn-sm" wire:click="ouvrirSuppression"><i class="fa-solid fa-trash"></i>Supprimer le compte</button></div>
       </div>
     </x-panel>
+    @php($liens = $s->liensReseaux())
+    @php($urg = $s->contactUrgence())
+    <x-panel title="Réseaux, compétences et urgence" class="mt-3">
+      @if ($liens)<div class="d-flex flex-wrap gap-2 mb-3">@foreach (\App\Support\Liens::RESEAUX as $cle => [$nom, $ic])@isset($liens[$cle])<a class="file-chip" href="{{ $liens[$cle] }}" target="_blank" rel="noopener nofollow"><i class="{{ $ic }}" aria-hidden="true"></i>{{ $nom }}</a>@endisset @endforeach</div>@else<p class="small muted">Aucun réseau social renseigné.</p>@endif
+      <div class="lib-dl">
+        <div class="lib-dl-row"><span>Logiciels maîtrisés</span><b>{{ $s->logiciels ?: '—' }}</b></div>
+        <div class="lib-dl-row"><span>Disponibilité</span><b>{{ $s->disponibilite ?: '—' }}</b></div>
+        <div class="lib-dl-row"><span>À prévenir en cas d’urgence</span><b>{{ collect([$urg['nom'], $urg['lien'], $urg['tel'], $urg['ville']])->filter()->implode(' · ') ?: '—' }}</b></div>
+      </div>
+    </x-panel>
     <x-panel title="Dossier pro" class="mt-3">
       <div class="lib-dl mb-2">
         <div class="lib-dl-row"><span>CV</span><b>@if ($s->cv_path)<a href="{{ route('fichier.dossier', [$s, 'cv']) }}"><i class="fa-solid fa-download me-1"></i>{{ $s->cv_name }}</a>@else<span class="muted">Non déposé</span>@endif</b></div>

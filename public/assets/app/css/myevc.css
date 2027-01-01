@@ -119,7 +119,7 @@
 .bell .count { top: -5px; right: -5px; }
 .bottom-nav .count { top: 0; left: calc(50% + 6px); }
 
-.profile-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.profile-layout { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 24px; align-items: start; }
 .profile-layout > .panel { min-width: 0; }
 .profile-identity { display: flex; align-items: center; gap: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
 .profile-avatar.avatar.lg { width: 96px; height: 96px; flex: 0 0 96px; overflow: hidden; border-radius: 50%; background: var(--brand-soft); color: var(--fg); }
@@ -288,7 +288,6 @@
 }
 @media (max-width: 1199px) { .profile-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 575px) {
-  .profile-identity { align-items: flex-start; flex-direction: column; gap: 18px; }
   .profile-facts > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .profile-facts dd { text-align: left; }
   .profile-actions .btn { width: 100%; }
@@ -923,3 +922,44 @@ img.reco-logo.xl { background: #fff; }
 .wam-cnx{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}.wam-cnx h2{font-size:1.2rem}.wam-etapes{margin:14px 0 0;padding-left:22px}.wam-etapes li{margin-bottom:12px;line-height:1.5}
 @media(max-width:991px){.wam-cnx{grid-template-columns:minmax(0,1fr)}.wam-conv{grid-template-columns:minmax(0,1fr)}.wam-conv>section{display:none}.wam-conv.ouvert>aside{display:none}.wam-conv.ouvert>section{display:flex}.wam-retour{display:inline-flex}.wam-onglets{flex-wrap:nowrap;overflow-x:auto}.wam-onglets button{white-space:nowrap}}
 @media(max-width:767px){.wam-diff .ri-main{flex:1 1 100%}.wam-diff .ri-t{white-space:normal}}
+
+/* ---------- Profil : résumé à gauche, rubriques à droite ---------- */
+.profile-layout [x-cloak] { display: none !important; }
+.profile-side { padding: 22px; display: grid; gap: 20px; }
+.profile-side .profile-identity { gap: 16px; padding: 0; border: 0; }
+.profile-side .profile-avatar.avatar.lg { width: 76px; height: 76px; flex-basis: 76px; }
+.profile-side .profile-name { font-size: 18px; }
+.profile-pct .elig-bar { height: 8px; margin: 10px 0 12px; }
+.profile-manque { display: flex; flex-wrap: wrap; gap: 6px; }
+.profile-manque button { border: 1px dashed var(--line-2); background: none; color: var(--fg); border-radius: 99px; padding: 7px 12px; font-size: 12.5px; }
+.profile-manque button:hover { border-style: solid; background: var(--brand-soft); }
+.profile-manque i { margin-right: 6px; font-size: 10px; color: var(--brand); }
+.profile-main { scroll-margin-top: 90px; min-width: 0; }
+.profile-tabs { display: flex; gap: 4px; padding: 8px 14px 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.profile-tabs button { flex: 0 0 auto; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font-size: 14px; font-weight: 600; padding: 12px 12px 11px; white-space: nowrap; }
+.profile-tabs button i { margin-right: 7px; }
+.profile-tabs button:hover { color: var(--fg); }
+.profile-tabs button.on { color: var(--fg); border-bottom-color: var(--accent); }
+.profile-form { padding: 24px; }
+.profile-form > .profile-actions { margin-top: 24px; }
+.profile-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 20px; }
+.profile-ic { width: 18px; margin-right: 7px; color: var(--brand); }
+@media (max-width: 1199px) { .profile-parcours { display: none; } .profile-layout { gap: 16px; } }
+@media (max-width: 575.98px) {
+  .profile-side, .profile-form { padding: 16px; }
+  .profile-tabs { flex-wrap: wrap; gap: 6px; padding: 12px; }
+  .profile-tabs button { border: 1px solid var(--line-2); border-radius: 99px; padding: 8px 13px; font-size: 13px; } .profile-tabs button i { display: none; }
+  .profile-tabs button.on { background: var(--i900); border-color: var(--i900); color: #fff; }
+}
+/* ---------- Accueil étudiant : étapes à faire, certificat ---------- */
+.ep-todo { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: var(--fg); text-decoration: none; font-size: 14px; }
+.ep-todo + .ep-todo { border-top: 1px solid var(--line); }
+.ep-todo span { flex: 1; font-weight: 600; } .ep-todo i { color: var(--muted); font-size: 17px; }
+.ep-todo small { color: var(--accent); font-weight: 700; white-space: nowrap; } .ep-todo.ok small, .ep-todo.ok span { color: var(--muted); font-weight: 400; } .ep-todo.ok i { color: var(--ok); }
+.e-progress .ep-h { gap: 16px; } .e-progress .ep-h b { white-space: nowrap; }
+.mon-elig .elig-l .link-evc { margin-left: 4px; white-space: nowrap; }
+@media (max-width: 575.98px) {
+  .mon-elig .et-photo { display: none; }
+  .e-progress .ep-row { grid-template-columns: auto 1fr auto; } .e-progress .ep-n { grid-column: auto; }
+  .pj-go { display: none; }
+}

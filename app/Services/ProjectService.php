@@ -87,9 +87,46 @@ class ProjectService
         if (! $next || (! $force && $next['at']->isFuture())) {
             return null;
         }
-        $this->assign($next['project']->loadMissing('formation'), collect([$student]), now()->addDays(self::autoConfig()['days'])->startOfDay(), true, true);
+        $this->assign($next['project']->loadMissing('formation'), collect([$student]), $this->echeanceAuto($student, $formationId), true, true);
 
         return $student->assignments()->where('project_id', $next['project']->id)->first();
+    }
+
+    /** Date limite d'un projet automatique : le délai court à partir d'aujourd'hui, ou de la rentrée si la session n'a pas commencé. */
+    private function echeanceAuto(Student $student, int $formationId): Carbon
+    {
+        $student->loadMissing('enrollments.promotion', 'promotion');
+        $rentree = ($student->enrollments->firstWhere('formation_id', $formationId)?->promotion ?? $student->promotion)?->starts_on;
+
+        return ($rentree && $rentree->isFuture() ? $rentree->copy() : now())->addDays(self::autoConfig()['days'])->startOfDay();
+    }
+
+    /** Première connexion de l'étudiant : le délai des projets automatiques pas encore démarrés repart de ce jour. */
+    public function recalerDelais(Student $student): void
+    {
+        foreach ($student->assignments()->with('project')->where('status', 'afaire')->whereNull('assigned_by')->get() as $a) {
+            $due = $this->echeanceAuto($student, $a->project->formation_id);
+            if ($due->gt($a->due_on)) {
+                $a->update(['due_on' => $due]);
+                $a->log('attribution', 'Compte activé : nouvelle date limite, le '.$due->translatedFormat('j F Y').'.', null, true);
+            }
+        }
+    }
+
+    /** Une notification en échec (e-mail refusé, serveur de messagerie absent) ne bloque jamais l'action déjà enregistrée. */
+    private function prevenir(User $user, Avis $avis): void
+    {
+        rescue(fn () => $user->notify($avis));
+    }
+
+    /** Relit le projet en base, verrouillé : deux clics rapprochés ne passent pas deux fois. */
+    private function verrouiller(Assignment $a, array $statuts, string $champ, string $message): void
+    {
+        $frais = Assignment::whereKey($a->id)->lockForUpdate()->firstOrFail();
+        $a->setRawAttributes($frais->getAttributes(), true);
+        if (! in_array($a->status, $statuts, true)) {
+            throw ValidationException::withMessages([$champ => $message]);
+        }
     }
 
     /** Envois automatiques prévus pour tous les étudiants actifs : [student, project, at], par date. */
@@ -131,10 +168,10 @@ class ProjectService
             }
             $a->log('attribution', ($auto ? 'Projet attribué automatiquement (parcours des '.self::autoConfig()['count'].' premiers projets)' : 'Projet attribué').', à rendre le '.$due->translatedFormat('j F Y').'.', null, $auto);
             if ($notify) {
-                $s->user->notify(new Avis('Nouveau projet', '« '.$project->title.' » — à rendre le '.$due->translatedFormat('j F').'.', route('etudiant.projet', $a), 'fa-pen-nib', 'cor', true, mailData: [
+                $this->prevenir($s->user, new Avis('Nouveau projet', '« '.$project->title.' » — à rendre le '.$due->translatedFormat('j F').'.', route('etudiant.projet', $a), 'fa-pen-nib', 'cor', true, mailData: [
                     'titre' => 'Un nouveau projet vous attend', 'categorie' => 'VOTRE PARCOURS PÉDAGOGIQUE',
                     'introduction' => $auto
-                        ? 'Votre prochain projet pratique est disponible : il vous a été attribué automatiquement dans le cadre de votre parcours. Vous disposez de '.self::autoConfig()['days'].' jours pour le réaliser. Consultez sa fiche pour découvrir le brief, les livrables attendus et les critères d’évaluation.'
+                        ? 'Votre prochain projet pratique est disponible : il vous a été attribué automatiquement dans le cadre de votre parcours. Vous avez jusqu’au '.$due->translatedFormat('j F').' pour le réaliser. Consultez sa fiche pour découvrir le brief, les livrables attendus et les critères d’évaluation.'
                         : 'Un nouveau projet pratique vous a été attribué par l’équipe pédagogique. Consultez sa fiche pour découvrir le brief, les livrables attendus et les critères d’évaluation.',
                     'libelleMiseEnAvant' => 'PROJET À RÉALISER', 'miseEnAvant' => $project->title,
                     'details' => ['Formation' => $project->formation->name, 'Type / niveau' => $project->type,
@@ -163,13 +200,11 @@ class ProjectService
     /** @param  UploadedFile[]  $files */
     public function submit(Assignment $a, array $files, array $links, ?string $message): void
     {
-        if (! in_array($a->status, ['afaire', 'encours', 'reprendre'], true)) {
-            throw ValidationException::withMessages(['depot' => 'Ce projet ne peut plus être déposé.']);
-        }
         if (! $files && ! $links) {
             throw ValidationException::withMessages(['depot' => 'Ajoutez au moins un fichier ou un lien.']);
         }
         DB::transaction(function () use ($a, $files, $links, $message) {
+            $this->verrouiller($a, Assignment::OPEN, 'depot', 'Ce projet est déjà rendu ou validé : il ne peut plus être déposé.');
             $sub = $a->submissions()->create(['message' => $message, 'links' => array_values($links)]);
             foreach ($files as $file) {
                 $sub->files()->create(['path' => $file->store('depots/'.$a->id, 'local'), 'original_name' => $file->getClientOriginalName(), 'size' => $file->getSize()]);
@@ -178,10 +213,15 @@ class ProjectService
             $a->log('depot', $message ?: 'Travail déposé.');
         });
         if (self::autoConfig()['delay'] === 0) {
-            $this->assignNextAuto($a->student, $a->project->formation_id);
+            rescue(fn () => $this->assignNextAuto($a->student, $a->project->formation_id));
         }
-        $this->team($a)->each->notify(new Avis('Projet rendu', $a->student->name.' a rendu « '.$a->project->title.' ».',
-            route('formateur.corrections'), 'fa-cloud-arrow-up', 'info'));
+        foreach ($this->destinataires($a) as [$user, $url]) {
+            $this->prevenir($user, new Avis('Projet rendu', $a->student->name.' a rendu « '.$a->project->title.' ».', $url, 'fa-cloud-arrow-up', 'info', true, mailData: [
+                'categorie' => 'PROJETS À CORRIGER', 'libelleMiseEnAvant' => 'PROJET RENDU', 'miseEnAvant' => $a->project->title,
+                'details' => ['Étudiant' => $a->student->name, 'Matricule' => $a->student->matricule, 'Formation' => $a->project->formation->name],
+                'actionLabel' => 'Corriger ce projet',
+            ]));
+        }
     }
 
     /**
@@ -210,23 +250,30 @@ class ProjectService
             $a->log('depot', 'Rendu modifié par l’étudiant'.($remove->count() || $files ? ' ('.collect([$files ? count($files).' fichier(s) ajouté(s)' : null, $remove->count() ? $remove->count().' retiré(s)' : null])->filter()->implode(', ').')' : '').'.');
         });
         $remove->each(fn ($f) => \Illuminate\Support\Facades\Storage::disk('local')->delete($f->path));
-        $this->team($a)->each->notify(new Avis('Rendu modifié', $a->student->name.' a modifié son rendu « '.$a->project->title.' » avant correction.',
-            route('formateur.corrections'), 'fa-pen', 'info'));
+        foreach ($this->destinataires($a) as [$user, $url]) {
+            $this->prevenir($user, new Avis('Rendu modifié', $a->student->name.' a modifié son rendu « '.$a->project->title.' » avant correction.', $url, 'fa-pen', 'info'));
+        }
     }
 
     public function validate(Assignment $a, string $appreciation, ?string $comment): void
     {
-        $a->update(['status' => 'valide', 'appreciation' => $appreciation, 'validated_at' => now()]);
-        $a->log('validation', 'Projet validé — appréciation : '.$appreciation.'.'.($comment ? ' '.$comment : ''));
-        $a->student->user->notify(new Avis('Projet validé', '« '.$a->project->title.' » est validé : '.$appreciation.'. Bravo !', route('etudiant.projet', $a), 'fa-circle-check', 'ok', true));
+        DB::transaction(function () use ($a, $appreciation, $comment) {
+            $this->verrouiller($a, ['afaire', 'encours', 'soumis', 'reprendre'], 'commentaire', 'Ce projet est déjà validé.');
+            $a->update(['status' => 'valide', 'appreciation' => $appreciation, 'validated_at' => now()]);
+            $a->log('validation', 'Projet validé — appréciation : '.$appreciation.'.'.($comment ? ' '.$comment : ''));
+        });
+        $this->prevenir($a->student->user, new Avis('Projet validé', '« '.$a->project->title.' » est validé : '.$appreciation.'. Bravo !', route('etudiant.projet', $a), 'fa-circle-check', 'ok', true));
         AuditLog::record('Projet validé', $a->project->title.' — '.$a->student->name);
     }
 
     public function rework(Assignment $a, string $comment, ?Carbon $due = null): void
     {
-        $a->update(['status' => 'reprendre', 'due_on' => $due ?? $a->due_on->max(now()->addDays(3))]);
-        $a->log('reprise', $comment);
-        $a->student->user->notify(new Avis('Projet à reprendre', '« '.$a->project->title.' » : '.$comment, route('etudiant.projet', $a), 'fa-rotate', 'warn', true));
+        DB::transaction(function () use ($a, $comment, $due) {
+            $this->verrouiller($a, ['soumis'], 'commentaire', 'Ce projet n’attend plus de correction : il a déjà été traité.');
+            $a->update(['status' => 'reprendre', 'due_on' => $due ?? $a->due_on->max(now()->addDays(3))]);
+            $a->log('reprise', $comment);
+        });
+        $this->prevenir($a->student->user, new Avis('Projet à reprendre', '« '.$a->project->title.' » : '.$comment, route('etudiant.projet', $a), 'fa-rotate', 'warn', true));
     }
 
     public function comment(Assignment $a, string $body): void
@@ -243,12 +290,22 @@ class ProjectService
             : collect([$a->student->user]);
         foreach ($targets->where('status', 'actif')->where('id', '!=', $user->id) as $target) {
             $url = $mine ? route('projet.echanges', $a) : route('etudiant.projet', $a);
-            $target->notify(new Avis('Nouveau message sur un projet', $user->name.' — « '.$a->project->title.' » : '.str($body)->limit(160),
+            $this->prevenir($target, new Avis('Nouveau message sur un projet', $user->name.' — « '.$a->project->title.' » : '.str($body)->limit(160),
                 $url, 'fa-comment-dots', 'lav', true, mailData: [
                     'categorie' => 'ÉCHANGES PÉDAGOGIQUES', 'actionLabel' => 'Lire le message et répondre',
                     'details' => ['Étudiant' => $a->student->name, 'Projet' => $a->project->title],
                 ]));
         }
+    }
+
+    /** Qui prévenir d'un rendu : les formateurs de la formation, sinon l'administration des projets. @return array<int, array{0: User, 1: string}> */
+    private function destinataires(Assignment $a): array
+    {
+        $formateurs = $this->team($a)->where('status', 'actif');
+
+        return $formateurs->isNotEmpty()
+            ? $formateurs->map(fn (User $u) => [$u, route('formateur.corrections')])->values()->all()
+            : User::permission('admin.projets')->where('status', 'actif')->get()->map(fn (User $u) => [$u, route('admin.projets')])->all();
     }
 
     /** Formateurs de la formation du projet. */

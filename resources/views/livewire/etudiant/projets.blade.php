@@ -16,7 +16,7 @@
           <div class="small muted">{{ $a->status === 'valide' ? 'Validé le '.$a->validated_at?->translatedFormat('j F').($a->appreciation ? ' · '.$a->appreciation : '') : 'À rendre le '.$a->due_on->translatedFormat('j F').' · '.mb_strtolower($a->dueText()) }}</div>
         </div>
         <x-pill :tone="$a->tone()">{{ $a->isLate() ? 'En retard' : $a->label() }}</x-pill>
-        <i class="fa-solid fa-chevron-right muted"></i>
+        <i class="fa-solid fa-chevron-right muted pj-go" aria-hidden="true"></i>
       </div>
     </a>
   @empty
