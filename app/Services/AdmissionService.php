@@ -40,6 +40,12 @@ class AdmissionService
             if ($user->roles()->where('name', '!=', 'etudiant')->exists()) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['promotion' => 'L’adresse '.$user->email.' appartient déjà à un compte de l’équipe ou d’une entreprise. Demandez une autre adresse e-mail au candidat.']);
             }
+            // Deux personnes avec la même adresse : ne jamais inscrire la seconde dans le compte de la première.
+            $mots = fn (string $nom) => array_filter(explode(' ', Str::slug($nom, ' ')));
+            [$a, $b] = [$mots($user->name), $mots($c->full_name)];
+            if ($user->student && array_diff($a, $b) && array_diff($b, $a)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['promotion' => 'L’adresse '.$user->email.' est déjà celle de l’étudiant '.$user->name.' ('.$user->student->matricule.'). Demandez une autre adresse e-mail à '.$c->full_name.'.']);
+            }
             $user->syncRoles(['etudiant']);
 
             $answers = $c->answers ?? [];

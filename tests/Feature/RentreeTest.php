@@ -63,6 +63,14 @@ class RentreeTest extends TestCase
         }
         $this->assertTrue(User::find($finance->id)->hasRole('Responsable financier'));
         $this->assertNull($finance->fresh()->student);
+        $eleve = $this->makeStudent(['DG']);   // ancien dossier d'une autre personne avec l'adresse d'un étudiant
+        $avant = $eleve->enrollments()->count();
+        try {
+            app(AdmissionService::class)->activate($this->candidat('PRE-2027-0902', $eleve->user->email), $promo);
+            $this->fail('Deux personnes dans le même compte');
+        } catch (ValidationException) {
+        }
+        $this->assertSame($avant, $eleve->enrollments()->count());
 
         $this->panneMail();
         $svc = app(AdmissionService::class);
@@ -76,13 +84,21 @@ class RentreeTest extends TestCase
         $this->seedBase();
         $admin = $this->makeStaff('Super Administrateur');
         $this->panneMail('mauvais@example.test');
-        $envoi = fn (string $nom = 'Koné') => $this->post('/preinscription', ['answers' => ['Nom' => [$nom], 'Prénoms' => ['Awa'], 'E-mail' => ['mauvais@example.test'], 'Téléphone' => ['0102'],
-            'Formations' => ['design'], 'Date souhaitée d’inscription et de paiement' => [now()->toDateString()]], 'fichiers' => ['Photo' => [UploadedFile::fake()->image('p.jpg')]]], ['Accept' => 'application/json'])->assertOk()->json('reference');
+        $poster = fn (string $nom = 'Koné', string $mail = 'mauvais@example.test') => $this->post('/preinscription', ['answers' => ['Nom' => [$nom], 'Prénoms' => ['Awa'], 'E-mail' => [$mail], 'Téléphone' => ['0102'],
+            'Formations' => ['design'], 'Date souhaitée d’inscription et de paiement' => [now()->toDateString()]], 'fichiers' => ['Photo' => [UploadedFile::fake()->image('p.jpg')]]], ['Accept' => 'application/json']);
+        $envoi = fn () => $poster()->assertOk()->json('reference');
         $ref = $envoi();
         $this->assertSame(1, $admin->notifications()->count());
         $this->assertSame($ref, $envoi());
         $this->assertSame(1, Candidature::count());
-        $this->assertNotSame($ref, $envoi('Autre'));
+        // Une adresse e-mail = une personne : dossier en cours ou compte existant, même en majuscules.
+        $poster('Autre')->assertUnprocessable()->assertJsonValidationErrors('answers.E-mail.0');
+        $eleve = $this->makeStudent(['DG']);
+        $poster('Autre', strtoupper($eleve->user->email))->assertUnprocessable();
+        $this->assertSame(1, Candidature::count());
+        $poster('Autre', 'libre@example.test')->assertOk();
+        Candidature::where('reference', $ref)->update(['stage' => 'refusee']);   // un candidat refusé peut se représenter
+        $poster('Koné bis')->assertOk();
         foreach (range(1, 9) as $i) {   // les compteurs des formulaires sont séparés
             $this->postJson('/newsletter', ['email' => "u$i@example.test"])->assertOk();
         }

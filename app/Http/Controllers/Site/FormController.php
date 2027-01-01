@@ -11,11 +11,14 @@ use App\Models\NewsletterSubscriber;
 use App\Models\User;
 use App\Notifications\Avis;
 use App\Notifications\CandidatureRecue;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\ValidationException;
 
 /** Formulaires du site : préinscription, contact, newsletter, suivi de candidature, vérification de certificat. */
 class FormController extends Controller
@@ -75,32 +78,44 @@ class FormController extends Controller
         }
         $selected = collect($answers['Formations'])->map(fn ($label) => $labels[mb_strtolower(trim($label))] ?? null);
         if ($selected->contains(null)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['answers.Formations' => 'Choisissez une formation ouverte aux inscriptions.']);
+            throw ValidationException::withMessages(['answers.Formations' => 'Choisissez une formation ouverte aux inscriptions.']);
         }
         $codes = $selected->unique()->values()->all();
 
-        // Même formulaire renvoyé (double clic, réseau lent) : un seul dossier.
-        $deja = Candidature::where('email', strtolower($one('E-mail')))->where('created_at', '>=', now()->subMinutes(15))->latest('id')->get()->first(fn ($x) => $x->answers == $answers);
-        if ($deja) {
-            return response()->json(['reference' => $deja->reference, 'suivi' => self::suiviUrl($deja), 'formations' => $codes]);
+        // Une adresse e-mail = une seule personne : ni compte existant, ni autre dossier en cours. Le verrou couvre deux envois simultanés.
+        $email = strtolower($one('E-mail'));
+        $verrou = Cache::lock('preinscription:'.sha1($email), 30);
+        try {
+            $verrou->block(10);
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages(['answers.E-mail.0' => 'Votre demande est déjà en cours d’envoi. Patientez quelques secondes avant de réessayer.']);
         }
-
-        $c = DB::transaction(function () use ($request, $codes, $answers, $one) {
-            $c = Candidature::create([
-                'reference' => Candidature::nextReference(), 'first_name' => $one('Prénoms'), 'last_name' => $one('Nom'),
-                'email' => strtolower($one('E-mail')), 'phone' => $one('Téléphone'), 'country' => $one('Pays'), 'city' => $one('Ville'),
-                'formations' => $codes, 'mode' => $one('Modalité'), 'answers' => $answers,
-                'attribution' => $request->session()->get(\App\Http\Middleware\CaptureCampaign::KEY),
-            ]);
-            foreach ($request->file('fichiers', []) as $label => $files) {
-                foreach (Arr::wrap($files) as $file) {
-                    $c->files()->create(['label' => $label, 'path' => $file->store('candidatures/'.$c->reference, 'local'),
-                        'original_name' => $file->getClientOriginalName(), 'size' => $file->getSize()]);
-                }
+        try {
+            // Même formulaire renvoyé (double clic, réseau lent) : un seul dossier.
+            $deja = Candidature::where('email', $email)->where('created_at', '>=', now()->subMinutes(15))->latest('id')->get()->first(fn ($x) => $x->answers == $answers);
+            if ($deja) {
+                return response()->json(['reference' => $deja->reference, 'suivi' => self::suiviUrl($deja), 'formations' => $codes]);
             }
+            self::verifierEmailLibre($email);
+            $c = DB::transaction(function () use ($request, $codes, $answers, $one) {
+                $c = Candidature::create([
+                    'reference' => Candidature::nextReference(), 'first_name' => $one('Prénoms'), 'last_name' => $one('Nom'),
+                    'email' => strtolower($one('E-mail')), 'phone' => $one('Téléphone'), 'country' => $one('Pays'), 'city' => $one('Ville'),
+                    'formations' => $codes, 'mode' => $one('Modalité'), 'answers' => $answers,
+                    'attribution' => $request->session()->get(\App\Http\Middleware\CaptureCampaign::KEY),
+                ]);
+                foreach ($request->file('fichiers', []) as $label => $files) {
+                    foreach (Arr::wrap($files) as $file) {
+                        $c->files()->create(['label' => $label, 'path' => $file->store('candidatures/'.$c->reference, 'local'),
+                            'original_name' => $file->getClientOriginalName(), 'size' => $file->getSize()]);
+                    }
+                }
 
-            return $c;
-        });
+                return $c;
+            });
+        } finally {
+            $verrou->release();
+        }
 
         /* Le dossier est créé : un échec d'envoi d'e-mail ne doit pas faire échouer la demande. */
         rescue(fn () => Notification::route('mail', $c->email)->notify(new CandidatureRecue($c)));
@@ -109,6 +124,18 @@ class FormController extends Controller
         User::permission('admin.candidatures')->where('status', 'actif')->get()->each(fn (User $u) => rescue(fn () => $u->notify($avis)));
 
         return response()->json(['reference' => $c->reference, 'suivi' => self::suiviUrl($c), 'formations' => $codes]);
+    }
+
+    private static function verifierEmailLibre(string $email): void
+    {
+        $message = match (true) {
+            User::where('email', $email)->exists() => 'Cette adresse e-mail a déjà un compte MY EVC. Connectez-vous à votre espace, ou écrivez-nous sur WhatsApp au +225 07 47 25 95 07 pour une nouvelle formation. Chaque personne doit avoir sa propre adresse.',
+            Candidature::where('email', $email)->where('stage', '!=', 'refusee')->exists() => 'Un dossier existe déjà avec cette adresse e-mail. Retrouvez-le avec le lien de suivi reçu par e-mail, ou écrivez-nous sur WhatsApp au +225 07 47 25 95 07.',
+            default => null,
+        };
+        if ($message) {
+            throw ValidationException::withMessages(['answers.E-mail.0' => $message]);
+        }
     }
 
     public static function suiviUrl(Candidature $c): string
