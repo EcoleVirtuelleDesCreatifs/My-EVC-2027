@@ -963,3 +963,8 @@ img.reco-logo.xl { background: #fff; }
   .e-progress .ep-row { grid-template-columns: auto 1fr auto; } .e-progress .ep-n { grid-column: auto; }
   .pj-go { display: none; }
 }
+
+/* Messagerie : départements joignables par les étudiants */
+.msg-dep{align-items:center}.msg-dep .mi-main b{font-size:14.5px;line-height:1.3}.msg-dep .mi-prev{white-space:normal}.msg-dep>i{color:var(--muted);font-size:12px}
+.msg-dep-ico{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);font-size:17px}.msg-item.on .msg-dep-ico{background:var(--surface)}
+.msg-dep-grand{display:block;font-size:34px;color:var(--brand);margin-bottom:12px}

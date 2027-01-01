@@ -267,7 +267,7 @@ class SuiviEtudiantTest extends TestCase
         $this->assertEqualsCanonicalizing([$admin->id, $b->user_id], $c->participants->pluck('id')->all());
         $p->call('fermer')->call('ecrire', $b->user_id)->assertSet('conversation', $c->id)->set('texte', 'Suite')->call('envoyer');
         $this->assertDatabaseCount('conversations', 1);   // même conversation la fois suivante
-        Livewire::actingAs($b->user)->test($M)->assertSee('Suite')->assertDontSee('msg-volets', false)->call('ecrire', $a->user_id)->assertForbidden();
+        Livewire::actingAs($b->user)->test($M)->assertSee('Suite')->assertDontSee("'volet','etudiants'", false)->call('ecrire', $a->user_id)->assertForbidden();
         Livewire::actingAs($this->makeStaff('formateur', 'DG'))->test($M)->set('volet', 'etudiants')->assertSee('Zoé Graphiste')->assertDontSee($a->user->name)->call('ecrire', $a->user_id)->assertStatus(404);
     }
 

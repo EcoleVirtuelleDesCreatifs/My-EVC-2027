@@ -8,6 +8,7 @@ use App\Models\Student;
 use App\Models\Trainer;
 use App\Models\User;
 use App\Notifications\Avis;
+use App\Support\Departements;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -50,9 +51,30 @@ class MessagingService
         return $c;
     }
 
+    /** Écrire à un département : une seule conversation par étudiant et par département, lue par tous ses membres. */
+    public function departement(User $etudiant, string $cle, string $body, ?UploadedFile $file = null): Conversation
+    {
+        $d = $etudiant->space() === 'etudiant' ? Departements::pour($etudiant)->get($cle) : null;
+        abort_unless($d, 404);
+        $c = Conversation::firstOrCreate(['created_by' => $etudiant->id, 'departement' => $cle], ['subject' => $d->nom]);
+        $c->participants()->syncWithoutDetaching([$etudiant->id]);
+        $this->send($c, $etudiant, $body, $file);
+
+        return $c;
+    }
+
+    /** Un responsable nommé après coup rejoint la conversation au message suivant de l'étudiant. */
+    private function completerDepartement(Conversation $c, User $from): array
+    {
+        $d = $c->departement && $c->created_by === $from->id ? Departements::pour($from)->get($c->departement) : null;
+
+        return $d ? $c->participants()->syncWithoutDetaching($d->membres->pluck('id')->all())['attached'] : [];
+    }
+
     public function send(Conversation $c, User $from, string $body, ?UploadedFile $file = null): Message
     {
         abort_unless($c->participants()->where('users.id', $from->id)->exists(), 403);
+        $arrives = $this->completerDepartement($c, $from);
         $m = $c->messages()->create(['user_id' => $from->id, 'body' => $body,
             'file_path' => $file?->store('messagerie/'.$c->id, 'local'), 'file_name' => $file?->getClientOriginalName()]);
         $previous = $c->messages()->where('id', '<', $m->id)->max('id');
@@ -62,7 +84,7 @@ class MessagingService
         /* Une notification seulement quand la conversation passe de « lue » à « non lue » (pas une par message) */
         foreach ($c->participants()->where('users.id', '!=', $from->id)->get() as $p) {
             $read = $p->pivot->last_read_id;
-            if (! $previous || ($read && $read >= $previous)) {
+            if (! $previous || in_array($p->id, $arrives) || ($read && $read >= $previous)) {
                 $p->notify(new Avis('Nouveau message', $from->name.' : « '.str($body)->limit(80).' »', route('myevc.messagerie', ['c' => $c->id]), 'fa-message', 'lav'));
             }
         }
