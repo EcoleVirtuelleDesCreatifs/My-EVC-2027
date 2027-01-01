@@ -91,31 +91,32 @@ class MessagingService
         }
 
         if ($c->departement && $c->created_by === $from->id) {
-            $this->avertirAdministrateurs($c, $from, $m);
+            $this->avertirEquipe($c, $from, $m);
         }
 
         return $m;
     }
 
     /**
-     * Quel que soit le département choisi, les administrateurs reçoivent un e-mail. Plusieurs messages à la suite
+     * Quel que soit le département choisi, ses responsables et les administrateurs reçoivent un e-mail. Plusieurs messages à la suite
      * comptent pour une seule demande : nouvel e-mail après une réponse de l'école ou une demi-heure de silence.
      */
-    private function avertirAdministrateurs(Conversation $c, User $etudiant, Message $m): void
+    private function avertirEquipe(Conversation $c, User $etudiant, Message $m): void
     {
         $avant = $c->messages()->where('id', '<', $m->id)->reorder()->latest('id')->first();
         if ($avant && $avant->user_id === $etudiant->id && $avant->created_at->gt(now()->subMinutes(30))) {
             return;
         }
-        $admins = User::where('status', 'actif')->whereHas('roles', fn ($q) => $q->where('name', 'Super Administrateur'))->get();
         $participants = $c->participants()->where('users.id', '!=', $etudiant->id)->pluck('name', 'users.id');
+        // Une seule fois chacun, même administrateur et responsable à la fois
+        $equipe = User::where('status', 'actif')->where(fn ($w) => $w->whereIn('id', $participants->keys())->orWhereHas('roles', fn ($q) => $q->where('name', 'Super Administrateur')))->get();
         $s = $etudiant->student;
-        foreach ($admins as $admin) {
-            $dedans = $participants->has($admin->id);
+        foreach ($equipe as $membre) {
+            $dedans = $participants->has($membre->id);
             $avis = new Avis('Message de '.$etudiant->name.' au département '.$c->subject,
                 $etudiant->name.' vient d’écrire au département '.$c->subject.' depuis sa messagerie MY EVC.',
                 $dedans ? route('myevc.messagerie', ['c' => $c->id]) : route('admin.etudiant', $s), 'fa-message', 'lav', true, [
-                    'nom' => $admin->name, 'categorie' => 'MESSAGERIE ÉTUDIANTE',
+                    'nom' => $membre->name, 'categorie' => 'MESSAGERIE ÉTUDIANTE',
                     'libelleMiseEnAvant' => 'Son message', 'miseEnAvant' => (string) str($m->body)->limit(600),
                     'details' => array_filter([
                         'Étudiant' => $etudiant->name, 'Matricule' => $s->matricule, 'Formation' => $s->formations->pluck('short_name')->implode(', '),
@@ -125,7 +126,7 @@ class MessagingService
                     'actionLabel' => $dedans ? 'Lire et répondre' : 'Ouvrir la fiche de l’étudiant',
                 ]);
             // Après la réponse à l'étudiant : un serveur d'e-mail lent ne retarde jamais l'envoi de son message
-            defer(fn () => rescue(fn () => Notification::route('mail', [$admin->email => $admin->name])->notify($avis)));
+            defer(fn () => rescue(fn () => Notification::route('mail', [$membre->email => $membre->name])->notify($avis)));
         }
     }
 

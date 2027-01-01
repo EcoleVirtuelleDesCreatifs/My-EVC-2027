@@ -68,7 +68,7 @@ class DepartementsTest extends TestCase
         Livewire::actingAs($s->user)->test(Messagerie::class)->assertSet('volet', 'conversations')->assertSee('À jeudi');
     }
 
-    public function test_les_administrateurs_sont_prevenus_par_e_mail_quel_que_soit_le_departement(): void
+    public function test_responsables_et_administrateurs_sont_prevenus_par_e_mail_quel_que_soit_le_departement(): void
     {
         $this->withoutDefer();
         $s = $this->makeStudent(['DG']);
@@ -82,9 +82,11 @@ class DepartementsTest extends TestCase
 
         $c = $svc->departement($s->user, 'finances', 'Où est mon reçu ?');
         $l = $nouveaux();
-        $this->assertCount(1, $l);
-        $mail = $l[0]->getOriginalMessage();
-        $this->assertSame($admin->email, $mail->getTo()[0]->getAddress());
+        $this->assertCount(2, $l);
+        $l = $l->keyBy(fn ($x) => $x->getOriginalMessage()->getTo()[0]->getAddress());
+        $this->assertStringContainsString('Lire et répondre', $l[$finance->email]->getOriginalMessage()->getHtmlBody());
+        $mail = $l[$admin->email]->getOriginalMessage();
+        $this->assertStringContainsString('Ouvrir la fiche', $mail->getHtmlBody());
         $this->assertStringContainsString('Finances', $mail->getSubject());
         foreach ([$s->user->name, 'Où est mon reçu', $finance->name, $s->matricule] as $t) {
             $this->assertStringContainsString($t, html_entity_decode($mail->getHtmlBody(), ENT_QUOTES));
@@ -95,8 +97,8 @@ class DepartementsTest extends TestCase
         $svc->send($c, $finance, 'Le voici');
         $this->assertCount(0, $nouveaux(), 'une réponse de l’école ne prévient pas');
         $svc->departement($s->user, 'finances', 'Merci, autre question');
-        $this->assertCount(1, $nouveaux());
+        $this->assertCount(2, $nouveaux());
         $svc->departement($s->user, 'technique', 'Page bloquée');
-        $this->assertCount(1, $nouveaux(), 'service sans responsable : l’administrateur reçoit aussi l’e-mail');
+        $this->assertCount(1, $nouveaux(), 'service sans responsable : l’administrateur, aussi responsable, reçoit un seul e-mail');
     }
 }
