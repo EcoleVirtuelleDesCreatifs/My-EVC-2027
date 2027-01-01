@@ -173,6 +173,21 @@ class ProjetsFiablesTest extends TestCase
         $this->artisan('evc:rappels-projets')->expectsOutputToContain('0 rappel');
     }
 
+    public function test_plusieurs_projets_en_retard_donnent_un_seul_email(): void
+    {
+        Notification::fake();
+        $s = $this->makeStudent();
+        $autre = $this->makeStudent();
+        $lot = collect([2, 3, 5])->map(fn ($j) => $this->attribue($s, 'afaire', -$j));
+        $this->attribue($autre, 'afaire', -3);
+        $this->artisan('evc:rappels-projets')->expectsOutputToContain('2 rappel');
+        $this->artisan('evc:rappels-projets')->expectsOutputToContain('0 rappel');
+        Notification::assertSentToTimes($s->user, Avis::class, 1);
+        Notification::assertSentTo($s->user, Avis::class, fn (Avis $n) => $n->title === '3 projets en retard' && str_contains($n->toMail($s->user)->render(), 'Ouvrir mes projets'));
+        Notification::assertSentTo($autre->user, Avis::class, fn (Avis $n) => $n->title === 'Projet en retard');
+        $lot->each(fn ($a) => $this->assertNotNull($a->fresh()->rappel_retard));
+    }
+
     public function test_un_projet_reste_visible_apres_un_changement_de_formation(): void
     {
         $s = $this->makeStudent();

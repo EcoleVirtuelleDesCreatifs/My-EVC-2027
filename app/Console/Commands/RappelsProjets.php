@@ -6,6 +6,7 @@ use App\Models\Assignment;
 use App\Models\Student;
 use App\Notifications\Avis;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 
 /** Projets à rendre : un rappel deux jours avant la date limite, un autre quand elle est dépassée. Un seul envoi par date limite. */
 class RappelsProjets extends Command
@@ -32,17 +33,17 @@ class RappelsProjets extends Command
 
         $total = 0;
         foreach (['rappel_avant' => $bientot, 'rappel_retard' => $retard] as $colonne => $projets) {
-            foreach ($projets as $a) {
-                if ($a->student->isReadOnly()) {
-                    continue;
-                }
+            // Un seul e-mail par étudiant, même s'il a plusieurs projets concernés
+            foreach ($projets->reject(fn ($a) => $a->student->isReadOnly())->sortBy('due_on')->groupBy('student_id') as $lot) {
                 $total++;
-                $this->line($a->student->user->name.' — '.$a->project->title.' — '.mb_strtolower($a->dueText()));
+                $eleve = $lot->first()->student->user;
+                $this->line($eleve->name.' — '.$lot->map(fn ($a) => $a->project->title.' ('.mb_strtolower($a->dueText()).')')->implode(', '));
                 if ($this->option('dry-run')) {
                     continue;
                 }
-                $a->update([$colonne => $a->due_on]);   // noté avant l'envoi : jamais deux fois le même rappel
-                rescue(fn () => $a->student->user->notify($this->avis($a, $colonne === 'rappel_retard')));
+                $lot->each(fn ($a) => $a->update([$colonne => $a->due_on]));   // noté avant l'envoi : jamais deux fois le même rappel
+                $retardataire = $colonne === 'rappel_retard';
+                rescue(fn () => $eleve->notify($lot->count() > 1 ? $this->avisGroupe($lot, $retardataire) : $this->avis($lot->first(), $retardataire)));
             }
         }
         $this->info($total.' rappel(s) de projet'.($this->option('dry-run') ? ' (test, rien envoyé)' : '').'.');
@@ -62,6 +63,20 @@ class RappelsProjets extends Command
                 'details' => ['Formation' => $a->project->formation->name, 'Date limite de remise' => $a->due_on->translatedFormat('j F Y')],
                 'actionLabel' => 'Ouvrir mon projet',
                 'conseil' => 'Vous êtes bloqué ? Écrivez à votre formateur depuis la fiche du projet.',
+            ]);
+    }
+
+    private function avisGroupe(Collection $lot, bool $retard): Avis
+    {
+        $n = $lot->count();
+
+        return new Avis($retard ? $n.' projets en retard' : $n.' projets à rendre bientôt',
+            ($retard ? 'La date limite est dépassée pour ' : 'La date limite approche pour ').$n.' projets : '.$lot->map(fn ($a) => '« '.$a->project->title.' »')->implode(', ').'.',
+            route('etudiant.projets'), 'fa-clock', $retard ? 'bad' : 'warn', true, mailData: [
+                'categorie' => 'VOTRE PARCOURS PÉDAGOGIQUE',
+                'introduction' => $retard ? 'La date limite est dépassée pour les projets ci-dessous. Déposez vos travaux dès que possible.' : 'Voici les projets à rendre bientôt.',
+                'details' => $lot->mapWithKeys(fn ($a) => [$a->project->title => $a->due_on->translatedFormat('j F Y')])->all(),
+                'actionLabel' => 'Ouvrir mes projets', 'conseil' => 'Vous êtes bloqué ? Écrivez à votre formateur depuis la fiche du projet.',
             ]);
     }
 }
