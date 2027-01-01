@@ -100,7 +100,7 @@
     <div class="col-lg-5">
       <div class="stack">
         <x-panel title="Séances du jour" :p0="true">
-          <x-slot:tools><a class="btn btn-quiet btn-sm" href="{{ route('admin.seances') }}" wire:navigate>Planning</a></x-slot:tools>
+          <x-slot:tools>@can('admin.formations')<a class="btn btn-quiet btn-sm" href="{{ route('admin.seances') }}" wire:navigate>Planning</a>@endcan</x-slot:tools>
           @forelse ($today as $x)
             <div class="row-item c-{{ $x->formation->code }}"><x-fchip :code="$x->formation->code" /><div class="ri-main"><div class="ri-t">{{ $x->title }}</div><div class="ri-s">{{ $x->hours() }} · {{ $x->trainer?->name }} · {{ $x->modeLabel() }}</div></div>@if ($x->isLive())<x-pill tone="acc">En cours</x-pill>@endif</div>
           @empty

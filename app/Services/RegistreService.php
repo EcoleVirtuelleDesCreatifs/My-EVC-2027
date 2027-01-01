@@ -155,13 +155,14 @@ class RegistreService
 
     public function synchroniserTout(): array
     {
-        $counts = ['ok' => 0, 'echecs' => 0];
+        $counts = ['ok' => 0, 'echecs' => 0, 'raisons' => []];
         foreach (CertificateRequest::whereNotNull('registry_document_id')->lazyById() as $request) {
             try {
                 $this->synchroniser($request);
                 $counts['ok']++;
-            } catch (ValidationException|\Symfony\Component\Mailer\Exception\TransportExceptionInterface) {
+            } catch (ValidationException|\Symfony\Component\Mailer\Exception\TransportExceptionInterface $e) {
                 $counts['echecs']++;
+                $counts['raisons'][$request->id] = $e->getMessage();
             }
         }
 

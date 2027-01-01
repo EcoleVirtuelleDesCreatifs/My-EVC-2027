@@ -15,7 +15,7 @@
             <div class="small muted">@if ($x->mode === 'virtuel'){{ $x->meet_url ? 'Lien Meet ✓' : 'Lien Meet manquant' }}@else{{ $x->room ?: 'Salle à préciser' }}@endif</div></td>
           <td class="text-end">{{ $x->presences_count ?: '—' }}</td>
           <td class="table-actions">
-            @if ($x->starts_at && $x->starts_at->subMinutes(30)->isPast())<a class="btn btn-ghost btn-sm" href="{{ route('formateur.appel', $x) }}" wire:navigate>Appel</a>@endif
+            @if ($x->starts_at && $x->starts_at->subMinutes(30)->isPast())<a class="btn btn-ghost btn-sm" href="{{ route('admin.appel', $x) }}" wire:navigate>Appel</a>@endif
             <button class="btn btn-quiet btn-sm btn-icon" wire:click="modifier({{ $x->id }})" aria-label="Modifier"><i class="fa-solid fa-pen"></i></button>
             <button class="btn btn-quiet btn-sm btn-icon" wire:click="annuler({{ $x->id }})" @unless ($x->cancelled) wire:confirm="Annuler cette séance ? Les étudiants seront prévenus." @endunless aria-label="{{ $x->cancelled ? 'Rétablir' : 'Annuler' }}"><i class="fa-solid {{ $x->cancelled ? 'fa-rotate-left' : 'fa-ban' }}"></i></button>
             @unless ($x->presences_count)<button class="btn btn-quiet btn-sm btn-icon text-danger" wire:click="supprimer({{ $x->id }})" wire:confirm="Supprimer définitivement cette séance ?" aria-label="Supprimer"><i class="fa-solid fa-trash"></i></button>@endunless

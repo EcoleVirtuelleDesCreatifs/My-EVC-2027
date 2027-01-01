@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Storage;
    ========================================================================== */
 Route::get('/', [PageController::class, 'home'])->name('site.accueil');
 Route::get('/actualites', [NewsController::class, 'index'])->name('site.actualites');
+Route::get('/actualites/flux.xml', [NewsController::class, 'flux'])->name('site.actualites.flux');
 Route::get('/actualites/{news}', [NewsController::class, 'show'])->name('site.actualite');
 /* Librairie : livres vendus à tous, sans compte */
 Route::get('/livres', [\App\Http\Controllers\Site\LivreController::class, 'index'])->name('livres');
@@ -40,11 +41,10 @@ Route::get('/storage/{path}', function (string $path) {
     return response()->file(Storage::disk('public')->path($path), ['Cache-Control' => str_starts_with($path, \App\Support\ResponsiveImages::STORAGE_OUTPUT.'/') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400']);
 })->where('path', '.+')->name('storage.public');
 
-Route::middleware('throttle:10,1')->group(function () {
-    Route::post('/preinscription', [FormController::class, 'preinscription'])->name('preinscription.store');
-    Route::post('/contact', [FormController::class, 'contact'])->name('contact.store');
-    Route::post('/newsletter', [FormController::class, 'newsletter'])->name('newsletter.store');
-});
+// Un compteur par formulaire : sur mobile, beaucoup de visiteurs partagent la même adresse IP de l'opérateur.
+Route::post('/preinscription', [FormController::class, 'preinscription'])->middleware('throttle:40,1,preinscription')->name('preinscription.store');
+Route::post('/contact', [FormController::class, 'contact'])->middleware('throttle:10,1,contact')->name('contact.store');
+Route::post('/newsletter', [FormController::class, 'newsletter'])->middleware('throttle:10,1,newsletter')->name('newsletter.store');
 Route::get('/newsletter/desinscription', [FormController::class, 'desinscriptionNewsletter'])->name('newsletter.desinscription');
 
 /* Anciennes adresses de la maquette (…/page.html) et préfixe /fr hérité */
@@ -205,6 +205,7 @@ Route::prefix('myevc')->group(function () {
             Route::get('/etudiants/{student}/publications', Etudiant\Publications::class)->middleware('can:admin.etudiants')->name('etudiant.publications');
             Route::get('/formations', Admin\Formations::class)->middleware('can:admin.formations')->name('formations');
             Route::get('/seances', Admin\Seances::class)->middleware('can:admin.formations')->name('seances');
+            Route::get('/seances/{seance}/appel', Formateur\Appel::class)->middleware('can:admin.formations')->name('appel');
             Route::get('/projets', Admin\Projets::class)->middleware('can:admin.projets')->name('projets');
             Route::get('/projets/nouveau', Admin\ProjetEditeur::class)->middleware('can:admin.projets')->name('projet.nouveau');
             Route::get('/projets/{project}/modifier', Admin\ProjetEditeur::class)->middleware('can:admin.projets')->name('projet.modifier');

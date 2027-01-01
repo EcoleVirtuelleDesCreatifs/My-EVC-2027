@@ -38,6 +38,12 @@ class NewsController extends Controller
         return view('site.news.show', compact('news', 'others'));
     }
 
+    /** Flux RSS des 30 derniers articles, lu par les moteurs et les agrégateurs d'actualités. */
+    public function flux()
+    {
+        return response()->view('site.news.flux', ['news' => News::published()->take(30)->get()])->header('Content-Type', 'application/rss+xml; charset=UTF-8');
+    }
+
     /**
      * Compte un lecteur : une fois par session et par article, hors robots et hors équipe connectée
      * (sans modifier la date de mise à jour de l'article, utilisée pour le référencement).

@@ -230,7 +230,7 @@ class SaopTest extends TestCase
 
     public function test_les_dossiers_recus_passent_avant_les_dossiers_traites(): void
     {
-        $this->candidate(['last_name' => 'Recu', 'stage' => 'recue'])->forceFill(['created_at' => now()->subMonth()])->save();
+        $this->candidate(['last_name' => 'Recu', 'stage' => 'recue'])->forceFill(['created_at' => now()->subDays(20)])->save();
         $this->candidate(['last_name' => 'Repondu', 'saop_started_at' => now()->subDay(), 'saop_submitted_at' => now()->subDay()])->forceFill(['created_at' => now()->subWeek()])->save();
         $this->candidate(['last_name' => 'Eligible']);
         $page = Livewire::actingAs($this->makeStaff('Super Administrateur'))->test(\App\Livewire\Admin\Candidatures::class);

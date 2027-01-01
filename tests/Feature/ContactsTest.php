@@ -77,12 +77,12 @@ class ContactsTest extends TestCase
 
     public function test_statistiques_globales_sur_le_tableau_de_bord(): void
     {
+        $this->travelTo('2026-12-31 10:00:00');
         $this->seedBase();
         $s = $this->makeStudent(['DG']);
         $s->update(['country' => 'Côte d\'Ivoire']);
         Contact::create(['email' => mb_strtolower($s->user->email), 'country' => 'Guinée', 'formations' => ['CM'], 'origines' => ['ancien_etudiant']]);   // même personne
         Contact::create(['email' => 'b@example.test', 'country' => 'Mali', 'formations' => ['DG'], 'origines' => ['ancien_etudiant', 'programme']]);
-        $this->travelTo('2026-12-31 10:00:00');
         $x = StatsGlobales::tout();
         $this->assertSame([2, 1, 1130, 851, 1], [$x['etudiants'], $x['actifs'], $x['projets'], $x['valides'], $x['programmes']]);
         $this->assertSame(['DG' => 2, 'CM' => 1], $x['formations']->pluck('etudiants', 'code')->only(['DG', 'CM'])->all());

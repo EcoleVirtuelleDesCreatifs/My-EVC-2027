@@ -18,6 +18,9 @@ use Illuminate\Support\Str;
 /** Transforme une candidature acceptée en étudiant : compte, inscriptions, échéancier, e-mail d'activation. */
 class AdmissionService
 {
+    /** Faux si l'e-mail d'activation du dernier compte n'est pas parti. */
+    public bool $mailEnvoye = true;
+
     public function activate(Candidature $c, Promotion $promotion, string $mode = 'En ligne'): Student
     {
         [$student, $activated] = DB::transaction(function () use ($c, $promotion, $mode) {
@@ -33,6 +36,10 @@ class AdmissionService
             $user = User::firstOrCreate(['email' => strtolower($c->email)], [
                 'name' => $c->full_name, 'phone' => $c->phone, 'password' => Str::random(40),
             ]);
+            // Une préinscription faite avec l'adresse d'un membre de l'équipe ne doit jamais lui retirer ses droits.
+            if ($user->roles()->where('name', '!=', 'etudiant')->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['promotion' => 'L’adresse '.$user->email.' appartient déjà à un compte de l’équipe ou d’une entreprise. Demandez une autre adresse e-mail au candidat.']);
+            }
             $user->syncRoles(['etudiant']);
 
             $answers = $c->answers ?? [];
@@ -66,7 +73,13 @@ class AdmissionService
         }
 
         self::importPhoto($c, $student->user);
-        $student->user->notify(new CompteActive(Password::broker('activations')->createToken($student->user), $student->matricule));
+        try {
+            $student->user->notify(new CompteActive(Password::broker('activations')->createToken($student->user), $student->matricule));
+        } catch (\Throwable $e) {   // le compte existe : le lien se renvoie depuis la liste des étudiants
+            report($e);
+            $this->mailEnvoye = false;
+            AuditLog::record('E-mail d’activation non envoyé', $student->matricule.' — '.$student->user->email);
+        }
         $fresh = $student->fresh(['formations', 'user']);
         foreach ($fresh->formations as $f) {
             app(ProjectService::class)->assignNextAuto($fresh, $f->id);

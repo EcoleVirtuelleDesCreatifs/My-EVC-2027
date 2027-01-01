@@ -2,7 +2,7 @@
   $u = auth()->user();
   $groups = \App\Support\Menu::groups($u);
   $current = request()->route()?->getName();
-  $parents = ['etudiant.projet' => 'etudiant.projets', 'admin.candidature' => 'admin.candidatures', 'admin.convention' => 'admin.conventions', 'admin.etudiant' => 'admin.etudiants', 'admin.portfolio' => 'admin.portfolios', 'formateur.appel' => 'formateur.seances',
+  $parents = ['etudiant.projet' => 'etudiant.projets', 'admin.candidature' => 'admin.candidatures', 'admin.convention' => 'admin.conventions', 'admin.etudiant' => 'admin.etudiants', 'admin.portfolio' => 'admin.portfolios', 'formateur.appel' => 'formateur.seances', 'admin.appel' => 'admin.seances',
     'etudiant.video' => 'etudiant.webtv', 'etudiant.quiz.passer' => 'etudiant.quiz', 'formateur.reco.fiche' => 'formateur.reco', 'admin.reco.fiche' => 'admin.reco', 'admin.reco.entreprises' => 'admin.reco',
     'formateur.quiz.editeur' => 'formateur.quiz', 'admin.quiz.editeur' => 'admin.quiz', 'admin.projet.nouveau' => 'admin.projets', 'admin.projet.modifier' => 'admin.projets',
     'admin.ressource.nouvelle' => 'admin.bibliotheque', 'admin.ressource.modifier' => 'admin.bibliotheque',
@@ -23,10 +23,10 @@
 <link rel="icon" type="image/svg+xml" href="/assets/app/img/symbole-couleur.svg">
 <link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css?v={{ filemtime(public_path('assets/vendor/bootstrap/bootstrap.min.css')) }}">
 <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css?v={{ filemtime(public_path('assets/vendor/fontawesome/css/all.min.css')) }}">
-<link rel="stylesheet" href="/assets/app/css/tokens.css">
+<link rel="stylesheet" href="/assets/app/css/tokens.css?v={{ filemtime(public_path('assets/app/css/tokens.css')) }}">
 <link rel="stylesheet" href="/assets/app/css/app.css?v={{ filemtime(public_path('assets/app/css/app.css')) }}">
-<link rel="stylesheet" href="/assets/app/css/complements.css">
-<link rel="stylesheet" href="/assets/app/css/bibliotheque.css">
+<link rel="stylesheet" href="/assets/app/css/complements.css?v={{ filemtime(public_path('assets/app/css/complements.css')) }}">
+<link rel="stylesheet" href="/assets/app/css/bibliotheque.css?v={{ filemtime(public_path('assets/app/css/bibliotheque.css')) }}">
 <link rel="stylesheet" href="{{ asset('assets/app/css/myevc.css') }}?v={{ filemtime(public_path('assets/app/css/myevc.css')) }}">
 <script data-navigate-once>try{const t=localStorage.getItem('myevc-theme');if(t&&t!=='auto')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <script src="/assets/vendor/bootstrap/bootstrap.bundle.min.js?v={{ filemtime(public_path('assets/vendor/bootstrap/bootstrap.bundle.min.js')) }}" data-navigate-once></script>

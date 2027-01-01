@@ -79,6 +79,12 @@ class FormController extends Controller
         }
         $codes = $selected->unique()->values()->all();
 
+        // Même formulaire renvoyé (double clic, réseau lent) : un seul dossier.
+        $deja = Candidature::where('email', strtolower($one('E-mail')))->where('created_at', '>=', now()->subMinutes(15))->latest('id')->get()->first(fn ($x) => $x->answers == $answers);
+        if ($deja) {
+            return response()->json(['reference' => $deja->reference, 'suivi' => self::suiviUrl($deja), 'formations' => $codes]);
+        }
+
         $c = DB::transaction(function () use ($request, $codes, $answers, $one) {
             $c = Candidature::create([
                 'reference' => Candidature::nextReference(), 'first_name' => $one('Prénoms'), 'last_name' => $one('Nom'),
@@ -97,13 +103,10 @@ class FormController extends Controller
         });
 
         /* Le dossier est créé : un échec d'envoi d'e-mail ne doit pas faire échouer la demande. */
-        try {
-            Notification::route('mail', $c->email)->notify(new CandidatureRecue($c));
-            User::permission('admin.candidatures')->get()->each->notify(new Avis('Nouvelle préinscription',
-                $c->full_name.' — '.implode(' + ', $codes).' ('.$c->reference.')', route('admin.candidature', $c), 'fa-user-plus', 'cor', true));
-        } catch (\Throwable $e) {
-            report($e);
-        }
+        rescue(fn () => Notification::route('mail', $c->email)->notify(new CandidatureRecue($c)));
+        $avis = new Avis('Nouvelle préinscription', $c->full_name.' — '.implode(' + ', $codes).' ('.$c->reference.')', route('admin.candidature', $c), 'fa-user-plus', 'cor', true);
+        // Chacun est prévenu, même si l'adresse du candidat ou d'un collègue est refusée.
+        User::permission('admin.candidatures')->where('status', 'actif')->get()->each(fn (User $u) => rescue(fn () => $u->notify($avis)));
 
         return response()->json(['reference' => $c->reference, 'suivi' => self::suiviUrl($c), 'formations' => $codes]);
     }

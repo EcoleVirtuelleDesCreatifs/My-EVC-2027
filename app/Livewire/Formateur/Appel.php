@@ -52,6 +52,8 @@ class Appel extends Page
         $counts = collect($this->statuts)->countBy();
 
         return $this->page('livewire.formateur.appel', ['students' => $students, 'counts' => $counts, 'x' => $this->seance->load('formation')],
-            'Appel : '.$this->seance->title, 'Espace formateur <span class="sep">›</span> <a href="'.route('formateur.seances').'" wire:navigate>Séances</a>');
+            'Appel : '.$this->seance->title, auth()->user()->space() === 'admin'
+                ? 'Administration <span class="sep">›</span> <a href="'.route('admin.seances').'" wire:navigate>Séances</a>'
+                : 'Espace formateur <span class="sep">›</span> <a href="'.route('formateur.seances').'" wire:navigate>Séances</a>');
     }
 }

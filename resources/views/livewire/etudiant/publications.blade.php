@@ -4,7 +4,7 @@
     <span class="rp-hero-i"><i class="fa-solid fa-images"></i></span>
     <div>
       <h2>Mes publications</h2>
-      <p class="mb-0">Choisissez les travaux affichés dans votre portfolio et publiez vos propres réalisations : affiches, vidéos, documents ou liens. Tout ce qui est visible ici apparaît dans <a href="{{ route('etudiant.portfolio') }}" wire:navigate>Mon portfolio</a>.</p>
+      <p class="mb-0">Choisissez les travaux affichés dans votre portfolio et publiez vos propres réalisations : affiches, vidéos, documents ou liens. Tout ce qui est visible ici apparaît dans <a href="{{ ($apercu ?? false) ? route('admin.portfolio', $s) : route('etudiant.portfolio') }}" wire:navigate>Mon portfolio</a>.</p>
     </div>
   </section>
 

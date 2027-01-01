@@ -14,5 +14,6 @@ Schedule::command('evc:relances-test')->hourly()->between('8:00', '19:00')->time
 Schedule::command('evc:radar')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('evc:campagnes')->everyMinute()->withoutOverlapping(10);
 Schedule::command('evc:whatsapp')->everyMinute()->withoutOverlapping(10);
+Schedule::command('evc:articles-moteurs')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('queue:prune-failed')->weekly();
-Schedule::command('registre:sync')->everyMinute()->withoutOverlapping();
+Schedule::command('registre:sync')->everyTenMinutes()->withoutOverlapping();

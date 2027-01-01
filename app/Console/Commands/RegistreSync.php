@@ -16,6 +16,9 @@ class RegistreSync extends Command
         do {
             $counts = $registre->synchroniserTout();
             $this->info($counts['ok'].' dossier(s) synchronisé(s), '.$counts['echecs'].' échec(s).');
+            foreach ($counts['raisons'] as $id => $raison) {
+                $this->warn('Dossier '.$id.' : '.$raison);
+            }
             if (! $this->option('watch')) {
                 return $counts['echecs'] ? self::FAILURE : self::SUCCESS;
             }

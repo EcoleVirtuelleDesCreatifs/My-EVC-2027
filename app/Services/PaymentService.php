@@ -33,7 +33,7 @@ class PaymentService
         AuditLog::record('Paiement enregistré', $payment->receipt_number.' — '.$student->name.' — '.number_format($amount, 0, ',', ' ').' FCFA');
         $suite = $student->nextSchedule();
         $prochain = $suite && ! $suite->isPenalty() ? fcfa($suite->remaining()).'. '.PenaltyService::rappelDate($suite) : null;
-        DB::afterCommit(fn () => $student->user->notify(new Avis('Paiement reçu', number_format($amount, 0, ',', ' ').' FCFA reçus par '.$method.'. Reçu '.$payment->receipt_number.' disponible.'.($prochain ? ' Prochain versement : '.$prochain : ''),
+        DB::afterCommit(fn () => $this->prevenir($student, new Avis('Paiement reçu', number_format($amount, 0, ',', ' ').' FCFA reçus par '.$method.'. Reçu '.$payment->receipt_number.' disponible.'.($prochain ? ' Prochain versement : '.$prochain : ''),
             route('etudiant.paiements'), 'fa-receipt', 'ok', true, mailData: [
                 'titre' => 'Votre paiement a bien été enregistré', 'categorie' => 'CONFIRMATION DE PAIEMENT',
                 'introduction' => 'Merci pour votre versement. L’administration de l’EVC a enregistré votre paiement. Retrouvez son récapitulatif ci-dessous et votre reçu dans votre espace étudiant.',
@@ -50,6 +50,12 @@ class PaymentService
             ])));
 
         return $payment;
+    }
+
+    /** L'argent est déjà enregistré : un e-mail refusé est signalé dans le journal, jamais présenté comme un échec (risque de double saisie). */
+    private function prevenir(Student $student, Avis $avis): void
+    {
+        rescue(fn () => $student->user->notify($avis));
     }
 
     /** Correction d'un versement mal saisi. Le numéro de reçu ne change pas ; solde, échéancier et reçu PDF suivent. */
@@ -71,7 +77,7 @@ class PaymentService
             return;
         }
         AuditLog::record('Versement modifié', $student->matricule.' — '.$payment->receipt_number.' : '.$avant.' → '.$apres);
-        $student->user->notify(new Avis('Versement corrigé', 'Le reçu '.$payment->receipt_number.' a été corrigé : '.$apres.'. Reste à régler : '.fcfa($student->balance()).'.', route('etudiant.paiements'), 'fa-pen', 'info', true));
+        $this->prevenir($student, new Avis('Versement corrigé', 'Le reçu '.$payment->receipt_number.' a été corrigé : '.$apres.'. Reste à régler : '.fcfa($student->balance()).'.', route('etudiant.paiements'), 'fa-pen', 'info', true));
     }
 
     /** Suppression d'un versement enregistré par erreur ; la trace complète reste dans le journal. */
@@ -89,7 +95,7 @@ class PaymentService
         });
         $this->apresCorrection($student, $dates);
         AuditLog::record('Versement supprimé', $student->matricule.' — '.$payment->receipt_number.' : '.$this->resume($payment));
-        $student->user->notify(new Avis('Versement annulé', 'Le reçu '.$payment->receipt_number.' ('.fcfa($payment->amount).') avait été enregistré par erreur et n’est plus valable. Reste à régler : '.fcfa($student->balance()).'.', route('etudiant.paiements'), 'fa-rotate-left', 'warn', true));
+        $this->prevenir($student, new Avis('Versement annulé', 'Le reçu '.$payment->receipt_number.' ('.fcfa($payment->amount).') avait été enregistré par erreur et n’est plus valable. Reste à régler : '.fcfa($student->balance()).'.', route('etudiant.paiements'), 'fa-rotate-left', 'warn', true));
     }
 
     private function verrouiller(Payment $payment): void

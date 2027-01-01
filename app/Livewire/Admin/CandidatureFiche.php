@@ -179,7 +179,7 @@ class CandidatureFiche extends Page
     {
         $this->validate(['promotion' => 'required|exists:promotions,id', 'mode' => 'required|in:En ligne,Présentiel']);
         $student = $svc->activate($this->candidature, Promotion::findOrFail($this->promotion), $this->mode);
-        session()->flash('toast', 'Compte activé : '.$student->matricule.'. L\'e-mail d\'activation est envoyé.');
+        session()->flash('toast', 'Compte activé : '.$student->matricule.($svc->mailEnvoye ? '. L\'e-mail d\'activation est envoyé.' : '. L\'e-mail d\'activation n\'est pas parti : renvoyez-le depuis la liste des étudiants.'));
 
         return $this->redirect(route('admin.etudiant', $student), navigate: true);
     }

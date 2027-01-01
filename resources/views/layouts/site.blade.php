@@ -29,6 +29,12 @@
 <meta property="og:locale" content="fr_FR">
 <meta property="og:site_name" content="École Virtuelle des Créatifs">
 <meta name="twitter:card" content="summary_large_image">
+@if (request()->routeIs('candidature.*', 'newsletter.*'))
+<meta name="robots" content="noindex">
+@else
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+@endif
+<link rel="alternate" type="application/rss+xml" title="Actualités de l’EVC" href="{{ \App\Support\SiteSeo::absolute('/actualites/flux.xml') }}">
 <link rel="canonical" href="{{ $canonical ?? \App\Support\SiteSeo::absolute(request()->path()) }}">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/site/img/favicon-32.png?v={{ filemtime(public_path('assets/site/img/favicon-32.png')) }}">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/site/img/favicon-48.png?v={{ filemtime(public_path('assets/site/img/favicon-48.png')) }}">
